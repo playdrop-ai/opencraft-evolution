@@ -40,6 +40,8 @@ export interface Surroundings {
   /** Null while swimming, flying, crouching or in the air. */
   feet: { x: number; y: number; z: number; vx?: number; vz?: number } | null;
   bodies: Iterable<AimBody>;
+  /** Direct melee contact can see a shoulder even when the centre is behind cover. */
+  foe?: boolean;
   visible?(body: AimBody): boolean;
   reach: number;
   height: HeightAt;
@@ -204,11 +206,11 @@ export class InputHub {
     const { around } = this;
     if (this.turn?.tap) this.arrive();
     this.turn = null; this.taps.length = 0;
-    if (!around?.under || this.laying || this.holdAction === "place" || this.tapAction === "dig" || this.strikeTurn() || this.foeAhead(around)) return "now";
+    if (!around?.under || this.laying || this.holdAction === "place" || this.strikeTurn() || this.foeAhead(around)) return "now";
     const to = around.under(x, y);
-    if (to === "body") return "none";
+    if (to === "body") return this.tapAction === "dig" ? "now" : "none";
     if (!to) { this.emit({ type: "beyond" }); return "none"; }
-    if (to.aimed) return "now";
+    if (to.aimed) return this.tapAction === "dig" ? "none" : "now";
     this.turn = { to, at: 0, eased: 0, long: this.turnTime(around, to), state: "on" };
     return "turn";
   }
@@ -218,8 +220,13 @@ export class InputHub {
    * a finger that digs. What is used in the air, such as bread or a bow, needs no place, and a creature in front is struck as it stands.
    */
   private tapped(action: Action, x: number, y: number): void {
-    const { around } = this, to = action === "place" && this.mode === "play" ? around?.under?.(x, y) : "body";
+    const { around } = this;
+    // Outside a fight a finger can still open a gate beside livestock, even
+    // with a blade in hand. A near miss during combat keeps the strike.
+    const checkBlock = action === "place" || (action === "dig" && around?.taps && !this.strikeTurn() && !this.foeAhead(around));
+    const to = checkBlock && this.mode === "play" ? around?.under?.(x, y) : "body";
     if (to && to !== "body" && (around!.taps?.(to.cell) ?? true)) {
+      action = "place";
       if ((!to.aimed || !to.side || this.turn?.tap) && this.taps.length < WAITING) { this.taps.push(to); return; }
     } else if (to === null && around?.sets) { this.emit({ type: "beyond" }); return; }
     this.tap(action, action === "dig" && this.land() ? STRIKE_TICKS : TAP_TICKS);
@@ -237,7 +244,8 @@ export class InputHub {
     const to = this.mode === "play" && !this.laying ? this.around?.under?.(x, y) : null;
     if (to && to !== "body") this.emit({ type: "walkSide" });
   }
-  private foeAhead({ bodies, eye, visible }: Surroundings): boolean {
+  private foeAhead({ bodies, eye, visible, foe }: Surroundings): boolean {
+    if (foe) return true;
     for (const b of bodies) {
       const x = b.x - eye.x, z = b.z - eye.z;
       if (b.foe && Math.hypot(x, b.y - eye.y, z) < FOE_NEAR && -x * Math.sin(this.yaw) - z * Math.cos(this.yaw) > 0 && (!visible || visible(b))) return true;

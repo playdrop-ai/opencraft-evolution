@@ -174,15 +174,17 @@ export async function inPieces(ctx: Pace, materials: readonly THREE.Material[], 
 }
 
 /** One drawable per distinct pipeline: same material, same vertex layout, same kind of object. `also` can split them further. */
-export function distinctDrawables(scene: THREE.Object3D, also?: (o: THREE.Object3D) => string): THREE.Object3D[] {
+export function distinctDrawables(scene: THREE.Object3D | readonly THREE.Object3D[], also?: (o: THREE.Object3D) => string): THREE.Object3D[] {
   const found = new Map<string, THREE.Object3D>();
-  scene.traverse((o) => {
+  const visit = (o: THREE.Object3D) => {
     const m = o as THREE.Mesh & { isSkinnedMesh?: boolean; isInstancedMesh?: boolean; isSprite?: boolean; isLine?: boolean; isPoints?: boolean };
     if (!(m.isMesh || m.isSprite || m.isLine || m.isPoints)) return;
     const layout = m.geometry ? Object.entries(m.geometry.attributes).map(([k, a]) => `${k}${a.itemSize}${a.normalized ? "n" : ""}`).sort().join() + (m.geometry.index ? "i" : "") : "";
     const materials = Array.isArray(m.material) ? m.material : [m.material];
     const key = [materials.map((x) => x.uuid).join(), layout, (m as unknown as THREE.SkinnedMesh).skeleton?.bones.length ?? "", m.isInstancedMesh ? m.uuid : "", m.receiveShadow, also?.(o)].join("|");
     if (!found.has(key)) found.set(key, o);
-  });
+  };
+  if ("traverse" in scene) scene.traverse(visit);
+  else for (const object of scene) object.traverse(visit);
   return [...found.values()];
 }

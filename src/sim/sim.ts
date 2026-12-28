@@ -134,7 +134,7 @@ export class Sim {
   private later: { id: NoticeId; tick: number } | null = null;
   aim: RayHit | null = null;
   /** The same unobstructed contact used for attacks, touch and the crosshair. */
-  meleeAim: { id: number; hostile: boolean; distance: number } | null = null;
+  meleeAim: { id: number; hostile: boolean; armed: boolean; distance: number } | null = null;
   readonly name: string;
   private events: SimEvent[] = [];
   private cues: SimCue[] = [];

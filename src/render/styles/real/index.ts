@@ -134,11 +134,10 @@ class RealStyle implements StyleRenderer {
     // No region has arrived yet, so the terrain is warmed with sample meshes. Everything goes to the target it is really
     // drawn into: solid things to `main`, see-through ones to `scene`, or the first real frame would build them again.
     const clear = (o: THREE.Object3D): boolean => ((m) => (Array.isArray(m) ? m.some((x) => x.transparent) : m.transparent))((o as THREE.Mesh).material);
-    const things = distinctDrawables(this.scene);
+    const things = distinctDrawables(this.scene, (o) => `${o.castShadow}:${o.layers.mask}`);
     // Bodies wear one plain material in the shadow maps. Without this the first creature that came near built it in play.
-    this.scene.overrideMaterial = shadow.movers;
-    try { await ctx.compile(things.filter((o) => o.castShadow), this.scene, shadow.target, shadow.camera); } finally { this.scene.overrideMaterial = null; }
-    await ctx.compile([...this.terrain.warmObjects(), ...things.filter((o) => !clear(o))], this.scene, post.main, this.view.camera);
+    await ctx.compile(things.filter((o) => o.castShadow), this.scene, shadow.target, shadow.camera, shadow.movers);
+    await ctx.compile([...this.terrain.warmObjects(), ...things.filter((o) => o.layers.test(this.view.camera.layers) && !clear(o))], this.scene, post.main, this.view.camera);
     await ctx.compile(this.fluidTerrain.warmObjects(), this.fluidScene, post.scene, this.view.camera);
     await ctx.compile(things.filter(clear), this.scene, post.scene, this.view.camera);
     progress(0.6);

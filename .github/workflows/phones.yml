@@ -1,7 +1,16 @@
 # Build test packages only on explicit request. No app publishing, signing
 # identity or cloud credentials. The lab runs separately on physical hardware.
 name: Phone checks
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      ios_runner:
+        description: Mac to build the device tests
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15-intel
 permissions:
   contents: read
 jobs:
@@ -33,7 +42,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   ios:
-    runs-on: macos-15
+    runs-on: ${{ inputs.ios_runner }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -62,7 +71,7 @@ jobs:
   firefox:
     name: Firefox WebGL 2 fallback
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:

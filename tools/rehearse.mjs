@@ -50,6 +50,9 @@ if (useWebKit && useFirefox) throw new Error("Choose one browser at a time");
 // A software WebGL renderer can still exercise the low-detail materials and all four avatar levels.
 const gamePage = "/play/index.html?debug=1" + (useFirefox ? "&tier=low" : "");
 const compact = { width: 768, height: 448 };
+// A hosted Linux runner draws WebGL on the CPU. Still run every shader,
+// camera and outfit, with a smaller viewport and time for software draws.
+const software = useFirefox && process.env.LIBGL_ALWAYS_SOFTWARE === "1";
 if (useFirefox && !wanted.length) wanted.push("looks", "icons");
 if (useWebKit && !wanted.length) wanted.push("looks", "icons", "recovery");
 if ((useWebKit || useFirefox) && wanted.includes("slow")) throw new Error("The slow network simulation requires Chrome");
@@ -192,7 +195,7 @@ async function newRoom(p) { await p.press(WAY.friends); await p.press(".oc-door.
 const parts = {
   async looks() {
     for (const gl of useFirefox ? [true] : [false, true]) {
-      const context = await desk({ viewport: useFirefox ? compact : { width: 1504, height: 846 } });
+      const context = await desk({ viewport: software ? { width: 480, height: 320 } : useFirefox ? compact : { width: 1504, height: 846 } });
       try {
         if (gl) await context.addInitScript(() => {
           Object.defineProperty(navigator, "gpu", { value: undefined });
@@ -225,12 +228,27 @@ const parts = {
         });
         check("starts in first person on " + backend, await p.ask(() => window.__game.rig.atEyes && window.__oce.stats().style === "pixel") && backend === (gl ? "webgl2" : "webgpu"));
         for (const style of ["pixel", "voxel", "toon", "real"]) {
+          const began = Date.now();
           await p.ask((id) => window.__game.looks.pick(id), style);
-          await p.until((id) => (window.__oce.stats().style === id && !window.__game.core.styles.switching) || window.gpuErrors?.length, style, useFirefox ? 180_000 : 60_000);
+          const waiting = software ? setInterval(() => {
+            void p.ask((id) => {
+              const { styles } = window.__game.core;
+              return { ...styles.status(id), active: styles.active, switching: styles.switching };
+            }, style).then((status) => console.log("warm-up", Date.now() - began, status), () => {});
+          }, 30_000) : null;
+          try {
+            const result = await p.until((id) => {
+              const { styles } = window.__game.core;
+              if (styles.status(id).state === "failed") return { error: styles.errorOf(id) || "loading failed" };
+              return (window.__oce.stats().style === id && !styles.switching) || window.gpuErrors?.length;
+            }, style, software ? 360_000 : useFirefox ? 180_000 : 60_000);
+            if (result.error) throw new Error(style + ": " + result.error);
+          } finally { if (waiting) clearInterval(waiting); }
+          console.log("look", backend, style, Date.now() - began, "ms");
           const failure = await p.ask(() => window.gpuErrors?.[0]);
           if (failure) throw new Error(failure);
           const level = { pixel: 1, voxel: 3, toon: 4, real: 5 }[style];
-          await p.until((l) => window.__game.actors.people.wardrobe.best("player", l)?.level === l, level, 12_000);
+          await p.until((l) => window.__game.actors.people.wardrobe.best("player", l)?.level === l, level, software ? 45_000 : 12_000);
           await p.key("KeyN");
           await p.until(() => !window.__game.rig.atEyes, null, 5000);
           await p.shot(backend + "-" + style + "-third");

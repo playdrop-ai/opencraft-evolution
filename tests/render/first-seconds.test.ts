@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FrameView, StyleId } from "../../src/contract";
 import { Compositor, turnedAt } from "../../src/render/core/compositor";
 import { Drops } from "../../src/render/core/drops";
-import { Breather, compileObjects } from "../../src/render/core/warmup";
+import { Breather, compileObjects, distinctDrawables } from "../../src/render/core/warmup";
 import { WorkClock } from "../../src/render/core/work-clock";
 import type { RenderContext, StyleRenderer } from "../../src/render/types";
 import { shaderText } from "./shader-text";
@@ -76,6 +76,18 @@ describe("warm-up breathes with the frames", () => {
     for (let i = 0; i < 3; i++) b.frameDone(10);
     expect(b.quiet).toBe(true);
   });
+});
+
+it("shares shadow work across repeated crops and limbs without losing a casting copy or a different layout", () => {
+  const material = new THREE.MeshBasicMaterial(), patch = new THREE.BoxGeometry();
+  const still = new THREE.Mesh(patch, material), moves = still.clone(), more = still.clone(), second = moves.clone();
+  moves.layers.enable(1); second.layers.enable(1);
+  const extra = new THREE.Mesh(patch.clone().toNonIndexed(), material);
+  expect(distinctDrawables([still, moves, more, second, extra])).toEqual([still, extra]);
+  const scene = new THREE.Scene();
+  scene.add(still, moves, more, second, extra);
+  const groups = distinctDrawables(scene, (o) => String(o.layers.isEnabled(1)));
+  expect(groups).toEqual([still, moves, extra]);
 });
 
 it("a style is compiled inside its own scene, with its fog and its lights, and the scene is whole again at once", async () => {

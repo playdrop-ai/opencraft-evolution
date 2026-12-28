@@ -981,7 +981,11 @@ export class App {
       this.ui.update(hud);
       this.lay.update(sim.player.slots[this.hub.slot]?.item);
       const hand = sim.player.slots[this.hub.slot]?.item ?? null, puts = sets(hand);
-      const glass: Glass = { box: () => this.canvas.getBoundingClientRect(), lens: camera, reach: workshop ? REACH.workshop : REACH.dig, aim: sim.aim, sets: puts, taps: (at) => puts || !inAir(hand) || answers(sim, at.x, at.y, at.z) };
+      const glass: Glass = {
+        box: () => this.canvas.getBoundingClientRect(), lens: camera, reach: workshop ? REACH.workshop : REACH.dig,
+        aim: sim.aim, foe: sim.meleeAim?.hostile, sets: puts,
+        taps: (at) => puts || (!sim.meleeAim?.armed && !inAir(hand)) || answers(sim, at.x, at.y, at.z),
+      };
       this.hub.guide(surroundings(sim.player, v, world, glass));  // what a thumb is aiming at, and what the ground does ahead
       this.setMarks(session);
       if (this.ui.current === "map") { const map = this.quilt.view(sim, this.hub.yaw); this.ui.setMap(session.shared ? { ...map, marks: [...map.marks, ...this.friends.marks()] } : map); }

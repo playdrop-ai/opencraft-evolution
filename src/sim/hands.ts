@@ -73,7 +73,12 @@ export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
   if (p.fishing) tendLine(sim, p, tool?.kind === "rod" ? tool.range : 0, reeling);
   const near = aimCreature(sim, p, d, Math.min(blade.range, hit?.distance ?? Infinity));
 
-  sim.meleeAim = near && { id: near.creature.id, distance: near.distance, hostile: !!CREATURES[near.creature.kind].hostile };
+  // An intentional sword or axe tap also strikes wild animals. Keep feeding,
+  // shearing, mounting and commands available on their normal interaction tap.
+  sim.meleeAim = near && {
+    id: near.creature.id, distance: near.distance, hostile: !!CREATURES[near.creature.kind].hostile,
+    armed: !near.creature.friend && !near.creature.owner && (tool?.kind === "sword" || tool?.kind === "axe"),
+  };
   const swing = p.stroke, first = input.primary && !p.primaryHeld;
   p.primaryHeld = input.primary;
   // The room may receive zero or several inputs in a single step. Count

@@ -8,7 +8,7 @@ import { fr } from "../src/ui/text/fr";
 import { itemName, pickLanguage, setLanguage, t } from "../src/ui/text";
 import { hudFromSim, type HudSource } from "../src/ui/from-sim";
 import { Sim } from "../src/sim";
-import { FakeWorld, quietSim, FLOOR, aimAt, run } from "./sim-fake-world";
+import { FakeWorld, quietSim, FLOOR, aimAt, run, give } from "./sim-fake-world";
 import { CARRIED, GRID, MOST, makeState } from "../src/contract";
 import { BLOCK } from "../src/content/blocks";
 import { isDimmed, setDimmed } from "../src/sim/variants";
@@ -105,6 +105,20 @@ describe("simulation to interface", () => {
     const coal = { item: "coal", count: 3 }, open = (station: string, more: object = {}) => hudFromSim(source({}, { open: { station, x: 0, y: 0, z: 0 }, ...more })).open;
     expect(open("crafting_table")).toMatchObject({ station: "crafting_table", slots: [] }); expect(open("chest", { container: [coal, null] })).toMatchObject({ station: "chest", slots: [coal, null] });
     expect(open("furnace", { furnace: { input: null, fuel: coal, output: null, burn: 0.5, cook: 0.25 } })).toEqual({ station: "furnace", slots: [null, coal, null], burn: 0.5, cook: 0.25 }); expect(open("bed")).toBeNull();
+  });
+  it("taps a wild animal with a blade but keeps using food, shears and pets", () => {
+    const look = (item: string, pet = false) => {
+      const sim = quietSim(), c = sim.addCreature(pet ? "wolf" : "sheep", .5, FLOOR + 1, -1.6);
+      c.friend = pet;
+      give(sim, 0, item);
+      run(sim, 1, aimAt(sim, c.x, c.y + .45, c.z));
+      return hudFromSim(source({ melee: sim.meleeAim, view: sim.view(1) })).aim;
+    };
+    expect(look("iron_sword")).toBe("creature");
+    expect(look("wood_axe")).toBe("creature");
+    expect(look("wheat")).toBe("friend");
+    expect(look("shears")).toBe("friend");
+    expect(look("iron_sword", true)).toBe("friend");
   });
   it("aims at creatures in front and not at those behind a wall or too far", () => {
     const aim = (kind: "spider" | "sheep", z: number, wall = false) => {

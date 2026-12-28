@@ -100,12 +100,14 @@ class VoxelStyle implements StyleRenderer {
     await ctx.compile(this.heaven.children, this.heaven, this.far);
     await ctx.compileScene(this.scene, this.solid);
     progress(0.6);
-    await ctx.compile([...this.views.shadow.warmObjects(), ...this.vegetation.casters()], this.shadow.scene, this.shadow.target, this.shadow.camera);
-    // Movable objects go into the sun map with one plain material.
-    const movers: THREE.Object3D[] = [];
-    this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(1)) movers.push(o); });
-    this.scene.overrideMaterial = this.caster;
-    try { await ctx.compile(movers, this.scene, this.shadow.target, this.shadow.camera); } finally { this.scene.overrideMaterial = null; }
+    // Each crop stage and each limb used to wait a separate turn for a pipeline
+    // shared by the whole row or outfit. Keep layer membership in the key so
+    // a non-casting copy can never displace the copy the light actually sees.
+    const plants = distinctDrawables(this.vegetation.casters());
+    await ctx.compile([...this.views.shadow.warmObjects(), ...plants], this.shadow.scene, this.shadow.target, this.shadow.camera);
+    const movers = distinctDrawables(this.scene, (o) => String(o.layers.isEnabled(1)))
+      .filter((o) => (o as THREE.Mesh).isMesh && o.layers.isEnabled(1));
+    await ctx.compile(movers, this.scene, this.shadow.target, this.shadow.camera, this.caster);
     progress(0.75);
     const out = new THREE.RenderTarget(4, 4, { depthBuffer: true, generateMipmaps: false, type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace });
     try {

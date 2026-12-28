@@ -25,7 +25,7 @@ export interface HudSource {
   /** Block and creature interactions originate at the player even when the lens follows behind. */
   shoulder?: { eye: { x: number; y: number; z: number }; distance?: number };
   /** Resolved by the same eye ray as the swing, independent of the camera. */
-  melee?: { hostile: boolean; distance: number } | null;
+  melee?: { hostile: boolean; armed: boolean; distance: number } | null;
   aspect: number;
   /** Ids of the recipes that this player has come upon. */
   known: ReadonlySet<string>;
@@ -40,7 +40,7 @@ export interface HudSource {
 export function hudFromSim({ hud, view, camera, shoulder, melee, aspect, known, world, brazier, flying, online }: HudSource): HudState {
   const m = hud.guide?.marker, { fallen: f } = hud;
   const distance = melee?.distance ?? shoulder?.distance ?? REACH;
-  const aim = hud.kindle > 0 ? "kindle" : melee ? (melee.hostile ? "creature" : "friend") : blockAim(view.target, world, brazier);
+  const aim = hud.kindle > 0 ? "kindle" : melee ? (melee.hostile || melee.armed ? "creature" : "friend") : blockAim(view.target, world, brazier);
   return {
     mode: hud.mode, health: hud.health, food: hud.food, air: hud.air, armor: hud.armor, resting: hud.resting, hush: view.hush, eye: camera, flying: flying ?? false,
     day: hud.day, dayPhase: view.dayPhase, region: view.region, slots: hud.slots, grid: hud.grid, slot: hud.slot, known, open: openView(hud),

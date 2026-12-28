@@ -10,7 +10,7 @@ import type { Surroundings } from "./hub";
 interface Me { x: number; y: number; z: number; vx: number; vz: number; ground: boolean; flying: boolean; liquid: number; crouching: boolean }
 
 /** The picture on the glass: where it lies, the camera it was drawn with, and what the arms reach. */
-export interface Glass { box(): { left: number; top: number; width: number; height: number }; lens: Lens; reach: number; aim: (Vec3 & { face?: number }) | null; /** What is in hand is meant to be set down. */ sets?: boolean; /** Whether a tap on this block does something there: it opens, or what is in hand is used on it. */ taps?(at: Vec3): boolean }
+export interface Glass { box(): { left: number; top: number; width: number; height: number }; lens: Lens; reach: number; aim: (Vec3 & { face?: number }) | null; foe?: boolean; /** What is in hand is meant to be set down. */ sets?: boolean; /** Whether a tap on this block does something there: it opens, or what is in hand is used on it. */ taps?(at: Vec3): boolean }
 
 /** Reads the running game for InputHub.guide(): who can be aimed at, and what the ground does ahead. */
 export function surroundings(me: Me, view: { eye: Vec3; actors: readonly ActorView[] }, world: Scene["world"], glass?: Glass): Surroundings {
@@ -27,7 +27,7 @@ export function surroundings(me: Me, view: { eye: Vec3; actors: readonly ActorVi
       const radius = Math.min(b.wide / Math.max(Math.abs(dx), Math.abs(dz)), b.tall / Math.abs(dy)) / 2;
       return radius >= 1 || !world.raycast(eye.x, eye.y, eye.z, dx / far, dy / far, dz / far, far * (1 - radius));
     },
-    eye: view.eye, bodies, reach: 7, sets: glass?.sets, taps: glass?.taps,
+    eye: view.eye, bodies, reach: 7, foe: glass?.foe, sets: glass?.sets, taps: glass?.taps,
     under: glass && ((x, y) => {
       const { left, top, width, height } = glass.box();
       return underFinger({ ...glass, eye: view.eye, aspect: width / Math.max(1, height), world, bodies }, ((x - left) / Math.max(1, width)) * 2 - 1, 1 - ((y - top) / Math.max(1, height)) * 2);

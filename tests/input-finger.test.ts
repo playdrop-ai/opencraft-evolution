@@ -23,7 +23,7 @@ const WIDE = { width: 844, height: 390 }, TALL = { width: 390, height: 844 }, FR
 type Rays = { get(x: number, y: number, z: number): number; raycast(x: number, y: number, z: number, dx: number, dy: number, dz: number, reach: number): { x: number; y: number; z: number; face: number; distance: number } | null };
 
 /** A phone in front of a running world: a frame reads the fingers, runs a tick and shows the picture, as the game does. */
-function phone(sim: Sim, world: Rays, glass = TALL, back = 0, hand: Pick<Glass, "sets" | "taps"> = {}) {
+function phone(sim: Sim, world: Rays, glass = TALL, back = 0, hand: Pick<Glass, "sets" | "taps" | "foe"> = {}) {
   let time = 0;
   const doc = Object.assign(new EventTarget(), { pointerLockElement: null, hidden: false, exitPointerLock() {} });
   const win = Object.assign(new EventTarget(), { document: doc, setTimeout, clearTimeout }) as unknown as Window;
@@ -169,6 +169,45 @@ describe("a finger that rests on a block", () => {
     p.frames(2);
     p.finger("pointerdown", 1, at.x, at.y); p.frames(35);
     expect(p.hub.yaw).toBeLessThan(-.1);
+  });
+  it.each(["tap", "hold"])("keeps a direct hit on the exposed side of a hostile during a %s", (kind) => {
+    const { w, sim } = wall();
+    w.put(1, FLOOR + 1, -1, "stone"); w.put(1, FLOOR + 2, -1, "stone");
+    sim.player.yaw = -.29;
+    const p = phone(sim, w, TALL, 0, { foe: true, taps: () => true });
+    p.extra.push({ id: 99, kind: "zombie", x: 1.25, y: FLOOR + 1, z: -1.5 } as ActorView);
+    p.frames(2); p.hub.tapAction = "dig";
+    const at = p.onGlass(1.5, FLOOR + 3.5, -2);
+    p.finger("pointerdown", 1, at.x, at.y); p.frames(3);
+    if (kind === "tap") p.finger("pointerup", 1, at.x, at.y);
+    const inputs = Array.from({ length: 35 }, () => p.frame());
+    expect(inputs.some(i => i.primary)).toBe(true);
+    expect(inputs.some(i => i.secondary)).toBe(false);
+    expect(p.hub.yaw).toBeCloseTo(-.29);
+  });
+  it("holds a side block with an axe even while a sheep is under the crosshair", () => {
+    const { w, sim } = wall();
+    give(sim, 0, "iron_axe");
+    const p = phone(sim, w), at = p.onGlass(1.5, FLOOR + 3.5, -2);
+    p.extra.push({ id: 99, kind: "sheep", x: .5, y: FLOOR + 1, z: -1.6 } as ActorView);
+    p.frames(2); p.hub.tapAction = "dig";
+    p.finger("pointerdown", 1, at.x, at.y); p.frames(40);
+    expect(p.hub.yaw).toBeLessThan(-.1);
+    expect(p.digs[0]).toEqual({ x: 1, y: FLOOR + 3, z: -3 });
+  });
+  it("honours a tap on a usable block beside livestock with a sword and still attacks on a body tap", () => {
+    for (const side of [true, false]) {
+      const { w, sim } = wall();
+      give(sim, 0, "iron_sword");
+      const p = phone(sim, w, TALL, 0, { taps: ({ x }) => x === 1 });
+      p.extra.push({ id: 99, kind: "sheep", x: .5, y: FLOOR + 1, z: -1.6 } as ActorView);
+      p.frames(2); p.hub.tapAction = "dig";
+      const at = side ? p.onGlass(1.5, FLOOR + 3.5, -2) : p.onGlass(.5, FLOOR + 1.9, -1.6);
+      p.finger("pointerdown", 1, at.x, at.y); p.frames(3); p.finger("pointerup", 1, at.x, at.y);
+      const inputs = Array.from({ length: 20 }, () => p.frame());
+      expect(inputs.some(i => i.primary)).toBe(!side);
+      expect(inputs.some(i => i.secondary)).toBe(side);
+    }
   });
   it("leaves the view alone in a fight, and leaves a creature under the finger in peace", () => {
     const { w, sim } = wall(), p = phone(sim, w), at = p.onGlass(1.5, FLOOR + 3.5, -2);
