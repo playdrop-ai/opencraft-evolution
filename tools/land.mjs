@@ -27,3 +27,14 @@ export async function sameLand(a, b, ms = 10_000) {
 }
 /** How many blocks of one kind have been laid, as this page knows it. The sources only read the list, so this also counts in a page of the finished package. */
 export const laid = (p, key) => p.ask(async (want) => { const { decodeEdits } = await import("/src/world/index.ts"), { blockDef } = await import("/src/content/blocks.ts"); return decodeEdits(window.__game.land.world.exportEdits()).cells.filter((c) => blockDef(c.state).key === want).length; }, key);
+
+/** The saved list can be right even when the terrain a player walks on is wrong. Check each placed block in that terrain. */
+export const keptBuild = (p, edits, key) => p.ask(async ([text, want]) => {
+  const { decodeEdits, fromBase64 } = await import("/src/world/index.ts"), { blockDef } = await import("/src/content/blocks.ts");
+  const { cells, seed } = decodeEdits(fromBase64(text)), world = window.__game.land.world;
+  const built = cells.filter((c) => blockDef(c.state).key === want);
+  return seed === world.seed && built.length > 0 && built.every(({ cx, cz, index, state }) => {
+    const x = cx * 16 + (index & 15), z = cz * 16 + ((index >> 4) & 15);
+    return world.isLoaded(x, z) && world.get(x, index >> 8, z) === state;
+  });
+}, [edits, key]);

@@ -22,6 +22,7 @@
  *
  *   --package dir  default dist/package     --port n  default 5341     --room n  default 2597     --out dir  default captures/rehearse
  *   --webkit       use Playwright WebKit for looks, icons and recovery by default
+ *   --firefox      use Playwright Firefox at low detail for WebGL 2 looks and icons by default
  *   --headed       show the windows
  *
  * The page is served under rules that a strict host might set: nothing from other servers, no code from text, no sound from
@@ -34,9 +35,9 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, webkit } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 import { createServer as createVite } from "vite";
-import { laid, sameLand } from "./land.mjs";
+import { keptBuild, laid, sameLand } from "./land.mjs";
 import { QUIET } from "./quiet.mjs";
 import { KEY, WAY } from "./ways.mjs";
 
@@ -44,9 +45,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), ".."), argv = proc
 const option = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i < 0 ? fallback : argv.splice(i, 2)[1]; };
 const pack = join(resolve(root, option("package", "dist/package")), "files"), port = Number(option("port", 5341)), roomPort = Number(option("room", 2597));
 const out = resolve(root, option("out", "captures/rehearse")), headed = argv.includes("--headed"), wanted = argv.filter((a) => !a.startsWith("--"));
-const useWebKit = argv.includes("--webkit");
+const useWebKit = argv.includes("--webkit"), useFirefox = argv.includes("--firefox");
+if (useWebKit && useFirefox) throw new Error("Choose one browser at a time");
+// A software WebGL renderer can still exercise the low-detail materials and all four avatar levels.
+const gamePage = "/play/index.html?debug=1" + (useFirefox ? "&tier=low" : "");
+const compact = { width: 768, height: 448 };
+if (useFirefox && !wanted.length) wanted.push("looks", "icons");
 if (useWebKit && !wanted.length) wanted.push("looks", "icons", "recovery");
-if (useWebKit && wanted.includes("slow")) throw new Error("The slow network simulation requires Chrome");
+if ((useWebKit || useFirefox) && wanted.includes("slow")) throw new Error("The slow network simulation requires Chrome");
 if (!existsSync(join(pack, "index.html"))) { console.error(`${pack} holds no package. Run npm run package first.`); process.exit(2); }
 await mkdir(out, { recursive: true });
 const base = `http://127.0.0.1:${port}`, rooms = `ws://127.0.0.1:${roomPort}`, pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -88,7 +94,9 @@ async function needRooms() {
 }
 
 // ---- Hands and eyes ------------------------------------------------------------------------------------------------
-const browser = useWebKit ? await webkit.launch({ headless: !headed }) : await chromium.launch({ channel: "chrome", headless: !headed, args: [QUIET, "--hide-scrollbars", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
+const engine = useWebKit ? webkit : useFirefox ? firefox : chromium;
+const browser = await engine.launch({ headless: !headed, ...(engine === chromium
+  ? { channel: "chrome", args: [QUIET, "--hide-scrollbars", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] } : {}) });
 const results = [], trouble = [], probes = [];
 // The mock host uses the Colyseus client for local rooms. It probes Node
 // headers, catches the rejection and uses a browser socket. WebKit reports
@@ -117,7 +125,9 @@ class Player {
   static async open(context, name, fields = null) {
     const p = new Player(await context.newPage(), name, !!fields);
     p.touch = await p.page.evaluate(() => navigator.maxTouchPoints > 0);
-    await p.page.goto(fields ? `${base}/tools/mock-host.html?${new URLSearchParams({ page: "/play/index.html?debug=1&seed=7", ...fields })}` : `${base}/play/index.html?debug=1&seed=7`, { waitUntil: "commit" });
+    const page = gamePage + "&seed=7";
+    const path = fields ? "/tools/mock-host.html?" + new URLSearchParams({ page, ...fields }) : page;
+    await p.page.goto(base + path, { waitUntil: "commit" });
     return p;
   }
   get game() { return this.hosted ? this.page.frames().find((f) => f.parentFrame()) ?? this.page.mainFrame() : this.page.mainFrame(); }
@@ -174,15 +184,15 @@ function failFirstSurface() {
   };
 }
 
-const desk = (o = {}) => browser.newContext({ viewport: { width: 1580, height: 760 }, ...o });
+const desk = (o = {}) => browser.newContext({ viewport: useFirefox ? { ...compact, width: compact.width + 300 } : { width: 1580, height: 760 }, ...o });
 const cloudHas = (p, who) => p.page.evaluate((o) => Object.keys(window.mockCloud.peek(o)?.worlds ?? {}).length, who);
 async function newRoom(p) { await p.press(WAY.friends); await p.press(".oc-door.is-open > .oc-btn"); await p.press(".oc-kind.is-workshop"); await p.press(".oc-newworld > .oc-btn"); await p.playing(); return p.ask(() => window.__game.friends.play.code); }
 
 // ---- What gets played ----------------------------------------------------------------------------------------------
 const parts = {
   async looks() {
-    for (const gl of [false, true]) {
-      const context = await desk({ viewport: { width: 1504, height: 846 } });
+    for (const gl of useFirefox ? [true] : [false, true]) {
+      const context = await desk({ viewport: useFirefox ? compact : { width: 1504, height: 846 } });
       try {
         if (gl) await context.addInitScript(() => {
           Object.defineProperty(navigator, "gpu", { value: undefined });
@@ -216,7 +226,7 @@ const parts = {
         check("starts in first person on " + backend, await p.ask(() => window.__game.rig.atEyes && window.__oce.stats().style === "pixel") && backend === (gl ? "webgl2" : "webgpu"));
         for (const style of ["pixel", "voxel", "toon", "real"]) {
           await p.ask((id) => window.__game.looks.pick(id), style);
-          await p.until((id) => (window.__oce.stats().style === id && !window.__game.core.styles.switching) || window.gpuErrors?.length, style);
+          await p.until((id) => (window.__oce.stats().style === id && !window.__game.core.styles.switching) || window.gpuErrors?.length, style, useFirefox ? 180_000 : 60_000);
           const failure = await p.ask(() => window.gpuErrors?.[0]);
           if (failure) throw new Error(failure);
           const level = { pixel: 1, voxel: 3, toon: 4, real: 5 }[style];
@@ -261,10 +271,20 @@ const parts = {
     }
   },
   async guest() {
-    const began = Date.now(), context = await desk({ viewport: { width: 1280, height: 720 } }), p = await Player.open(context, "guest");
+    const began = Date.now(), context = await desk({ viewport: useFirefox ? compact : { width: 1280, height: 720 } }), p = await Player.open(context, "guest");
     await p.title(); check("the packaged page reaches its title", true, `${((Date.now() - began) / 1000).toFixed(1)} s`); await p.shot("guest-1-title");
     await p.press(WAY.first); await p.playing();
-    const from = await p.spot(); await p.key("KeyW", 900); const to = await p.spot();
+    const from = await p.spot();
+    if (useFirefox) {
+      // A software rasterizer may still be on the first frame when a fixed press ends.
+      await p.page.keyboard.down("KeyW");
+      try {
+        const start = await p.ask(() => window.__game.frames);
+        await pause(900); await p.until((frame) => window.__game.frames >= frame + 8, start, 20_000);
+      }
+      finally { await p.page.keyboard.up("KeyW"); }
+    } else await p.key("KeyW", 900);
+    const to = await p.spot();
     check("a guest starts a Survival world and walks", Math.hypot(to.x - from.x, to.z - from.z) > 1.2);
     check("sound runs, although no sound may come from a data address", await p.sound());
     await p.shot("guest-2-survival"); await pause(3500);
@@ -280,12 +300,25 @@ const parts = {
     await p.press(WAY.second); await p.playing(); check("a guest builds in a Creative world", await p.build()); await pause(2500);
     await p.host("[data-player='1']"); await p.until(() => window.__game.platform.host.who.userId === 1); await p.until(() => window.__game.platform.saves.status.savedAt !== null);
     await pause(1500); check("after signing in the account holds the world", await cloudHas(p, "user1") === 1 && await p.ask(() => window.__game.stage) === "play");
-    const land = await p.land(); await p.ask(() => window.__game.platform.saves.flush()); await pause(500); await p.shot("account-1-signed-in");
+    // Grass under the new brick can turn to dirt during the wait for a cloud write.
+    // Stop simulation before recording the exact edits that must reach the second device.
+    await p.host("#pause"); await p.until(() => window.__game.platform.host.paused);
+    const land = await p.land(); await p.ask(() => window.__game.platform.saves.flush());
+    await p.until(() => window.__game.platform.saves.status.state === "saved");
+    await p.shot("account-1-signed-in");
     // A second device: its own storage is empty and only the account is the same.
     await p.page.evaluate(() => { document.getElementById("page").value = "about:blank"; document.getElementById("player").value = "1"; document.getElementById("start").click(); }); await pause(800);
-    await p.host("#forget"); await p.page.evaluate(() => { document.getElementById("page").value = "/play/index.html?debug=1"; document.getElementById("start").click(); });
-    await p.title(); await p.until(() => window.__game.platform.saves.worlds().length > 0); await p.press(WAY.first); await p.playing();
-    check("a second device opens the same land", await p.land() === land); await p.shot("account-2-second-device");
+    await p.host("#forget");
+    await p.page.evaluate((url) => { document.getElementById("page").value = url; document.getElementById("start").click(); }, gamePage);
+    await p.title(); await p.until(() => window.__game.platform.saves.worlds().length > 0);
+    check("the second device receives every edit before play resumes", await p.ask(async (expected) => {
+      const { toBase64 } = await import("/src/world/index.ts"), { saves } = window.__game.platform;
+      const { edits, damaged } = await saves.load(saves.worlds()[0].id);
+      return !damaged.length && edits && toBase64(edits) === expected;
+    }, land));
+    await p.press(WAY.first); await p.playing();
+    check("the brick is in its original place in the second world view", await keptBuild(p, land, "stone_bricks"));
+    await p.shot("account-2-second-device");
     await p.host("[data-player='2']"); await p.title(); check("another player starts with worlds of their own", await p.worlds() === 0);
     await context.close();
   },

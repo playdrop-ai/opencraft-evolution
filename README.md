@@ -224,6 +224,8 @@ The game can ask for a review after a player restores a Waylamp. PlayDrop contro
 The main browser checks use Google Chrome, including simulated touch and gamepad input.
 After `npm run package`, run `node tools/rehearse.mjs looks` to check both camera views and the player avatar in each graphics mode. This test needs WebGPU and WebGL 2.
 With Playwright WebKit installed, `node tools/rehearse.mjs --webkit` also covers interrupted downloads.
+For a WebGL 2 check on a computer without WebGPU, [install Playwright Firefox](tools/README.md) and run `node tools/rehearse.mjs --firefox`.
+This uses a smaller picture at low detail so even a software renderer can check each look.
 Actual phones, controllers, browsers and graphics drivers can behave differently. If you encounter a problem, include your device, browser, graphics style
 and steps to reproduce it when you [open an issue](https://github.com/playdrop-ai/opencraft-evolution/issues).
 Please keep account information and world invite codes out of reports.

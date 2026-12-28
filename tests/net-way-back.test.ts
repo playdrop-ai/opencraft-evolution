@@ -55,6 +55,23 @@ const visit = async (more: { tokens?: TokenBox; back?: boolean } = {}) => {
   return { play, code, links, o, connector };
 };
 
+describe("a held place that the room no longer knows", () => {
+  it.each([522, 524])("rejoins the same world once by code after a %i refusal", async (code) => {
+    await start();
+    const tokens = tab(), { connector, play } = await visit({ tokens });
+    const room = play.code;
+    const reconnect = vi.spyOn(connector, "reconnect").mockRejectedValue(Object.assign(new Error("seat refused"), { code }));
+    const join = vi.spyOn(connector, "join");
+    [...WorldRoom.open.get(room)!.seats][0].client.leave(4500);
+    await until("the player to be back in the world", () => join.mock.calls.length > 0 && play.status === "playing", 10_000);
+    expect(reconnect).toHaveBeenCalledTimes(1);
+    expect(join).toHaveBeenCalledTimes(1);
+    expect(join.mock.calls[0][0]).toEqual({ key: room });
+    expect(Friends.returnCode(tokens.now())).toBe(room);
+    expect(play.sim.frozen).toBe(false);
+  }, 20_000);
+});
+
 describe("moving to the next room", () => {
   it("goes on when the line of the next room ends before its welcome", async () => {
     await start();

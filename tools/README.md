@@ -8,6 +8,8 @@ what it does and which options it knows. Run them from the project folder, after
 | `node tools/package.mjs` | Packs the finished game for PlayDrop and checks the limits. `npm run package` does the builds first | |
 | `node tools/rehearse.mjs` | Plays the finished package from `dist/package`, page and room server, inside a pretend PlayDrop | Chrome, a package |
 | `node tools/rehearse.mjs --webkit` | Checks the matching player avatar and both cameras for every look on WebGPU and WebGL 2, plus retries and icons. Install the matching runtime with `node node_modules/playwright-core/cli.js install webkit` | Playwright WebKit, a package |
+| `node tools/rehearse.mjs --firefox` | Checks all four looks, cameras, avatars, texture units and the inventory icon fallback on WebGL 2 at low detail. Install Firefox with `node node_modules/playwright-core/cli.js install firefox`. | Playwright Firefox, a package |
+| `node tools/rehearse.mjs --firefox guest account party invite` | Walks and reloads a solo world, checks every saved edit on another device before play resumes and tests joining friends. Add `--headed` under a virtual display if needed. | Playwright Firefox, WebGL 2, an audio output, a package |
 | `node tools/rehearse.mjs --webkit room party invite` | Exercises joining, reconnecting, saved worlds and returning keyboard focus after a host declines an invitation. A local Colyseus header probe only passes if that page receives room data. | Playwright WebKit, a package |
 | `node tools/play.mjs` | Presses the real buttons in the real game, alone and with friends, and says what worked | Chrome |
 | `node tools/parity.mjs` | Plays the same minute in every look and compares the results | Chrome, macOS |
@@ -50,9 +52,12 @@ Pages to open while `npm run dev` runs, under http://127.0.0.1:5199/tools/:
 
 **Pictures and other output** go to `captures` or `shots`, which git ignores.
 
-**Chrome** means the installed one. The tools start it by themselves. They were written on a Mac and have not been tried on
-Windows or Linux. Those that say macOS cannot run anywhere else: `parity.mjs` starts Chrome with a graphics setting of
-macOS, and `film.mjs` and `shoot.mjs` in `listing` use file locks that exist only there.
+**Chrome** means the installed one. The tools start it by themselves. We tested Chrome and WebKit on macOS and
+Playwright Firefox in a Linux container with software rendering and a virtual audio output. A fresh Linux installation may need
+`node node_modules/playwright-core/cli.js install --with-deps firefox`. We have yet to test these tools on Windows.
+
+**macOS** is required for `parity.mjs`, which uses a Mac graphics setting, and for `film.mjs` and `shoot.mjs` in
+`listing`, which use Mac file locks.
 
 **If a tool has finished and then seems to hang** on a Mac, look whether the variable `NODE_USE_SYSTEM_CA` is set. With it, Node
 waits for the keychain before it ends. Start the tool with `env -u NODE_USE_SYSTEM_CA node ...` then.
