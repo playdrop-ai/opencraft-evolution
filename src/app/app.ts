@@ -59,6 +59,7 @@ const gone = overReload("oc-lost");
 
 class GraphicsDownloadError extends Error {}
 class GraphicsInitError extends Error {}
+const graphicsUnavailable = (cause: unknown): boolean => cause instanceof DOMException && cause.name === "NotSupportedError";
 
 /** Only fixed PlayDrop categories may leave the game. Keep driver errors in the local console. */
 function failureCode(error: unknown): string {
@@ -66,7 +67,7 @@ function failureCode(error: unknown): string {
   const renderer = error instanceof GraphicsInitError, cause = renderer ? error.cause : error;
   if (cause instanceof GraphicsLostError) return "game_render_failed: device_lost";
   const reason = cause instanceof TypeError ? "type_error" : cause instanceof RangeError ? "range_error"
-    : cause instanceof DOMException && cause.name === "NotSupportedError" ? "not_supported"
+    : graphicsUnavailable(cause) ? "not_supported"
     : cause instanceof DOMException && cause.name === "OperationError" ? "operation_error"
     : cause instanceof DOMException && cause.name === "InvalidStateError" ? "invalid_state" : "other";
   return `game_boot_failed: ${renderer ? "renderer_init" : "bootstrap"}:${reason}`;
@@ -238,7 +239,8 @@ export class App {
   private async boot(preferences?: Promise<void>): Promise<void> {
     try { this.bootDone(await this.openCore(preferences)); }
     catch (error) {
-      if (!this.dead) this.failed(error, error instanceof GraphicsDownloadError ? "download" : gone.read() ? "lost" : "failed");
+      const unavailable = error instanceof GraphicsInitError && graphicsUnavailable(error.cause);
+      if (!this.dead) this.failed(error, error instanceof GraphicsDownloadError ? "download" : gone.read() ? "lost" : unavailable ? "graphics" : "failed");
       this.bootFailed(error);
     }
   }
@@ -260,19 +262,31 @@ export class App {
       // Another look may stand in when the player's own does not start. That is not their choice, so it is not kept as one.
       onShow: (id) => { this.dark = false; this.setHands(); this.looks.shown(id); },
     });
-    let core: RenderCore;
-    try { core = await open(gl, first); } catch (error) {
-      if (this.dead || gl) throw new GraphicsInitError("Graphics startup failed", { cause: error });
-      // A WebGPU adapter can answer and still fail when the page creates the context or compiles the first scene.
-      // Start Pixel once on a fresh WebGL 2 surface. The world, first click and saved style stay with the same app.
-      console.warn("Retrying graphics on WebGL 2", error);
-      const next = this.canvas.cloneNode(false) as HTMLCanvasElement;
-      this.hub.mouse.replaceSurface(next);
-      this.canvas.replaceWith(next);
-      this.canvas = next;
-      this.looks.resetStatus();
-      this.lookDone = 0;
-      try { core = await open(true, "pixel"); } catch (cause) { throw new GraphicsInitError("Graphics retry failed", { cause }); }
+    // Switch to Pixel on WebGL 2 once. If either attempt meets a refused context, allow one short wait for
+    // the browser to release graphics resources. Healthy devices never wait, and a permanent refusal terminates.
+    let core: RenderCore, fallback = false, waited = false;
+    for (;;) {
+      try { core = await open(gl || fallback, fallback ? "pixel" : first); break; }
+      catch (cause) {
+        const pause = !waited && graphicsUnavailable(cause);
+        if (this.dead || ((gl || fallback) && !pause)) {
+          throw new GraphicsInitError(fallback ? "Graphics retry failed" : "Graphics startup failed", { cause });
+        }
+        if (pause) {
+          await wait(450);
+          waited = true;
+          if (this.dead) throw new Error("Opening cancelled");
+        }
+        // A WebGPU canvas cannot switch to WebGL. Keep the world, first click and chosen style on the same app.
+        console.warn("Retrying graphics on WebGL 2", cause);
+        const next = this.canvas.cloneNode(false) as HTMLCanvasElement;
+        this.hub.mouse.replaceSurface(next);
+        this.canvas.replaceWith(next);
+        this.canvas = next;
+        this.looks.resetStatus();
+        this.lookDone = 0;
+        fallback = true;
+      }
     }
     if (this.dead) { core.dispose(); throw new Error("Opening cancelled"); }
     gone.write(null);
@@ -330,7 +344,7 @@ export class App {
     this.restarting = true;
     void this.saves.beforeReload().finally(() => location.reload());
   };
-  private failed(error: unknown, how: "failed" | "lost" | "download" = "failed"): void {
+  private failed(error: unknown, how: "failed" | "lost" | "download" | "graphics" = "failed"): void {
     console.error(error);
     if (this.dead) return;
     this.dead = true; this.parties.clear(); this.terrain?.dispose();

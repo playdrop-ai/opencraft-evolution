@@ -4,7 +4,7 @@
  * installed Chrome, with tools/mock-host.html in the place of PlayDrop. Nothing leaves this machine.
  *
  *   npm run package                                   makes dist/package first
- *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, phone, conflict, recovery, adapter, slow. Default: all
+ *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, phone, conflict, recovery, adapter, webgl, slow. Default: all
  *
  *   guest     no host at all, nobody signed in: play, dig, load the page again, go on
  *   account   a guest signs in, the world joins the account and stands on a second device
@@ -14,6 +14,7 @@
  *   conflict  another device saves first
  *   recovery  a dropped renderer download, then two failures with a stalled cloud save
  *   adapter   an unusable first canvas and recovery on a fresh WebGL 2 canvas
+ *   webgl     a browser without WebGPU refuses WebGL 2 briefly or for the whole visit
  *   slow      a net of 1.6 Mbit/s with 150 ms delay, from an empty cache to play
  *
  *   --package dir  default dist/package     --port n  default 5341     --room n  default 2597     --out dir  default captures/rehearse
@@ -266,6 +267,50 @@ const parts = {
       });
       check("the fallback keeps the first click, with mouse handling on the new WebGL 2 surface", recovered);
     } finally { release(); await context.close(); }
+  },
+  async webgl() {
+    for (const mode of ["busy", "off", "after-gpu"]) {
+      const name = "webgl-" + mode;
+      const context = await desk({ locale: "en-US" });
+      let release;
+      const held = new Promise((done) => { release = done; });
+      try {
+        await context.route("**/assets/graphics-*.js", async (route) => { await held; await route.continue(); });
+        await context.addInitScript((mode) => {
+          if (mode !== "after-gpu") Object.defineProperty(navigator, "gpu", { value: undefined });
+          const get = HTMLCanvasElement.prototype.getContext;
+          window.attempts = [];
+          HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+            if (this.id === "game" && kind === "webgpu") {
+              window.refusedGPU = true;
+              throw new TypeError("Simulated adapter error");
+            }
+            if (this.id === "game" && kind === "webgl2") {
+              window.attempts.push(performance.now());
+              if (mode === "off" || performance.now() - window.attempts[0] < 200) return null;
+            }
+            return get.call(this, kind, ...args);
+          };
+        }, mode);
+        const p = await Player.open(context, name);
+        await p.title(); await p.press(WAY.first);
+        release();
+        if (mode === "off") {
+          await p.see(".oc-loading button").waitFor({ timeout: 8000 });
+          check("a disabled browser shows WebGL 2 guidance and a retry", await p.see(".oc-loading [role=alert]", "WebGL 2").isVisible()
+            && !await p.see(".oc-loading [role=progressbar]").count() && await p.see(".oc-loading button", "Try again").isVisible());
+          check("the host gets the cause without driver details", await p.ask(() => window.__game.platform.failure === "game_boot_failed: renderer_init:not_supported"));
+          for (let i = trouble.length - 1; i >= 0; i--) {
+            if (trouble[i].startsWith(name + ": ") && trouble[i].includes("Graphics retry failed")) trouble.splice(i, 1);
+          }
+        } else {
+          await p.playing({ direct: true });
+          if (mode === "after-gpu") check("the first WebGL refusal followed a WebGPU error", await p.ask(() => window.refusedGPU));
+          check("a temporary refusal keeps the first press and its one world", await p.worlds() === 1 && await p.ask(() => window.__oce.stats().backend === "webgl2"));
+        }
+        check(name + " retries once after the refusal", await p.ask(() => window.attempts.length === 2 && window.attempts[1] - window.attempts[0] >= 200));
+      } finally { release(); await context.close(); }
+    }
   },
   async recovery() {
     for (const failures of [1, 2]) {

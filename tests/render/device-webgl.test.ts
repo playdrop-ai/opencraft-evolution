@@ -49,6 +49,13 @@ beforeAll(() => {
   for (const name of ["ImageBitmap", "HTMLImageElement", "HTMLCanvasElement", "OffscreenCanvas", "VideoFrame", "HTMLVideoElement"]) g[name] ??= class {};
   g.self ??= g; g.requestAnimationFrame ??= () => 0; g.cancelAnimationFrame ??= () => 0; g.window ??= g;
 });
+it.each([null, { isContextLost: () => true }])("reports a refused or lost WebGL 2 context before Three reads its extensions (%#)", async (gl) => {
+  const requests: string[] = [];
+  const canvas = { getContext(kind: string) { requests.push(kind); return gl; } } as unknown as HTMLCanvasElement;
+  await expect(openDevice({ canvas, forceWebGL: true })).rejects.toMatchObject({ name: "NotSupportedError" });
+  expect(requests).toEqual(["webgl2"]);
+});
+
 async function open(): Promise<ReturnType<typeof context> & { device: Device; canvas: HTMLCanvasElement }> {
   const c = context(), canvas = { width: 64, height: 64, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => c.gl, getRootNode: () => ({}) } as unknown as HTMLCanvasElement;
   const device = await openDevice({ canvas, forceWebGL: true });

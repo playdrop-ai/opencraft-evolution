@@ -97,12 +97,12 @@ export class FaintPage implements Page {
 /** Loading: the bar follows real progress and never runs in circles. */
 export class LoadingPage implements Page {
   readonly el = h("div", { class: "oc-loading" });
-  progress = 0; stage: "building" | "world" | "look" | "gate" | "party" | "back" | "failed" | "lost" | "download" | "slow" = "building";
+  progress = 0; stage: "building" | "world" | "look" | "gate" | "party" | "back" | "failed" | "lost" | "download" | "graphics" | "slow" = "building";
   press: (() => void) | null = null;
   private words = h("p", { role: "status" }); private shown = "";
   render(): void {
     this.shown = "";
-    const failed = this.stage === "failed" || this.stage === "lost" || this.stage === "download";
+    const failed = this.stage === "failed" || this.stage === "lost" || this.stage === "download" || this.stage === "graphics";
     const retry = failed || this.stage === "slow";
     this.words.setAttribute("role", failed ? "alert" : "status");
     this.el.replaceChildren(wordmark(), failed ? "" : h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }, h("i")), this.words);

@@ -379,6 +379,7 @@
     "load.party": "파티를 기다리는 중",
     "load.back": "내 세계로 돌아가는 중",
     "load.failed": "이 기기에서 세계를 시작할 수 없었어요.",
+    "load.graphics": "3D 그래픽을 사용할 수 없어요. 그래픽 가속을 켜거나 WebGL 2를 지원하는 브라우저를 사용해 보세요.",
     "load.download": "그래픽을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
     "load.retry": "다시 시도",
     "worlds.title": "내 세계",

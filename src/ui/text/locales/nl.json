@@ -379,6 +379,7 @@
     "load.party": "Wachten op je groep",
     "load.back": "Terug naar je wereld",
     "load.failed": "Dit apparaat kon de wereld niet starten.",
+    "load.graphics": "3D-graphics zijn niet beschikbaar. Zet grafische versnelling aan of probeer een browser met WebGL 2.",
     "load.download": "De beelden konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     "load.retry": "Opnieuw",
     "worlds.title": "Je werelden",

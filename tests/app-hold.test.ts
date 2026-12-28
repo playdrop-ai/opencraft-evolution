@@ -73,17 +73,43 @@ describe("graphics that go away", () => {
     const next = Object.assign(new StandIn(), { ownerDocument: doc });
     const canvas = Object.assign(new StandIn(), { cloneNode: () => next, replaceWith: vi.fn() });
     Object.assign(k.a, { opening: {}, settings: { quality: "auto", look: "voxel" }, canvas, course: { failed() {} }, bootFailed() {} });
-    Object.assign(k.a.looks, { resetStatus: reset, dispose() {} }); k.a.platform.fail = fail; k.ui.loading = () => undefined;
-    const open = vi.spyOn(core.RenderCore, "open").mockRejectedValue(new DOMException("Sensitive driver text", "NotSupportedError"));
+    Object.assign(k.a.looks, { resetStatus: reset, dispose() {} }); k.a.platform.fail = fail;
+    const loading = vi.fn(); k.ui.loading = loading;
+    const attempts: number[] = [];
+    const open = vi.spyOn(core.RenderCore, "open").mockImplementation(async () => {
+      attempts.push(performance.now());
+      throw new DOMException("Sensitive driver text", "NotSupportedError");
+    });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined), log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       await k.a.boot();
       expect(open.mock.calls.map(([o]) => [o.style, o.forceWebGL, o.conservativeStart])).toEqual([["voxel", false, true], ["pixel", true, true]]);
       expect(canvas.replaceWith.mock.calls[0]?.[0] === next).toBe(true);
       expect(reset).toHaveBeenCalledTimes(1);
+      expect(attempts[1] - attempts[0]).toBeGreaterThanOrEqual(300);
+      expect(loading).toHaveBeenCalledWith(1, "graphics", expect.any(Function));
       expect(k.a.settings.look).toBe("voxel");
       expect(fail.mock.calls).toEqual([["game_boot_failed: renderer_init:not_supported"]]);
     } finally { open.mockRestore(); warn.mockRestore(); log.mockRestore(); }
+  });
+
+  it("does not replace the canvas or report a failure when the player leaves during the retry delay", async () => {
+    const k = app(), core = await import("../src/render/core"), bootFailed = vi.fn(), fail = vi.fn();
+    const canvas = Object.assign(new StandIn(), { cloneNode: vi.fn() });
+    Object.assign(k.a, { opening: {}, settings: { quality: "auto" }, canvas, bootFailed });
+    k.a.platform.fail = fail;
+    k.ui.loading = () => undefined;
+    const open = vi.spyOn(core.RenderCore, "open").mockImplementation(async () => {
+      setTimeout(() => { k.a.dead = true; }, 0);
+      throw new DOMException("No context", "NotSupportedError");
+    });
+    try {
+      await k.a.boot();
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(bootFailed).toHaveBeenCalledWith(expect.objectContaining({ message: "Opening cancelled" }));
+      expect(canvas.cloneNode).not.toHaveBeenCalled();
+      expect(fail).not.toHaveBeenCalled();
+    } finally { open.mockRestore(); }
   });
 
   it("hold the hands until a picture is there again, and the look that stands in is shown without being chosen", async () => {

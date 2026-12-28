@@ -83,6 +83,13 @@ shadows.setupRenderTarget = function (this: ShadowTargets, shadow, builder) {
  */
 const askBack = (event: Event): void => event.preventDefault();
 
+/** Match Three's framebuffer settings. A refused context is null, which Three would pass to its extension checks. */
+function webGLContext(canvas: HTMLCanvasElement): WebGL2RenderingContext {
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false });
+  if (!gl || gl.isContextLost()) throw new DOMException("WebGL 2 is unavailable", "NotSupportedError");
+  return gl;
+}
+
 export async function openDevice(options: DeviceOptions): Promise<Device> {
   const mobile = isMobile();
   const device = options.forceWebGL ? null : await requestWebGPU(options.timeoutMs ?? 4000);
@@ -91,7 +98,7 @@ export async function openDevice(options: DeviceOptions): Promise<Device> {
   let memory = device && Ledger.ofWebGPU(device);
   const renderer = new THREE.WebGPURenderer({
     canvas: options.canvas, antialias: false, alpha: false, depth: false, powerPreference: "high-performance",
-    ...(device ? { device } : { forceWebGL: true }),
+    ...(device ? { device } : { forceWebGL: true, context: webGLContext(options.canvas) }),
     ...(hdr ? { outputType: THREE.HalfFloatType } : {}),
   } as ConstructorParameters<typeof THREE.WebGPURenderer>[0]);
 

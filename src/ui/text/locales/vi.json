@@ -379,6 +379,7 @@
     "load.party": "Đang đợi nhóm",
     "load.back": "Đang trở về thế giới của bạn",
     "load.failed": "Thiết bị này không mở được thế giới.",
+    "load.graphics": "Đồ họa 3D không khả dụng. Hãy bật tăng tốc đồ họa hoặc thử trình duyệt hỗ trợ WebGL 2.",
     "load.download": "Không tải được đồ họa. Hãy kiểm tra kết nối và thử lại.",
     "load.retry": "Thử lại",
     "worlds.title": "Thế giới của bạn",

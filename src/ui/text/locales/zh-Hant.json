@@ -379,6 +379,7 @@
     "load.party": "正在等待派對成員",
     "load.back": "正在返回你的世界",
     "load.failed": "這部裝置無法啟動世界。",
+    "load.graphics": "無法使用 3D 圖形。請開啟圖形加速，或試用支援 WebGL 2 的瀏覽器。",
     "load.download": "無法載入畫面。請檢查網路連線後再試一次。",
     "load.retry": "重試",
     "worlds.title": "你的世界",

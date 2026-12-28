@@ -118,7 +118,7 @@ export const fr: Record<TextKey, string> = {
   "faint.by.zombie": "Un zombie vous a terrassé.", "faint.by.skeleton": "La flèche d’un squelette vous a trouvé.", "faint.by.spider": "Une araignée vous a mordu.", "faint.by.wolf": "Un loup vous a mordu.",
   "faint.by.emberwisp": "L’étincelle d’un feu follet vous a brûlé.", "faint.by.hushling": "Un voilombre vous a pris votre dernière chaleur.", "faint.by.dimming": "La tempête de l’Éteignoir vous a renversé.",
 
-  "load.building": "On se prépare", "load.world": "On fait monter les collines", "load.look": "On prépare le style", "load.gate": "On ouvre la porte", "load.party": "On attend votre groupe", "load.back": "Retour dans votre monde", "load.failed": "Cet appareil n’a pas pu lancer le monde.", "load.download": "Impossible de charger les graphismes. Vérifiez votre connexion et réessayez.", "load.retry": "Réessayer",
+  "load.building": "On se prépare", "load.world": "On fait monter les collines", "load.look": "On prépare le style", "load.gate": "On ouvre la porte", "load.party": "On attend votre groupe", "load.back": "Retour dans votre monde", "load.failed": "Cet appareil n’a pas pu lancer le monde.", "load.graphics": "La 3D est indisponible. Activez l’accélération graphique ou essayez un navigateur compatible avec WebGL 2.", "load.download": "Impossible de charger les graphismes. Vérifiez votre connexion et réessayez.", "load.retry": "Réessayer",
 
   // Mondes
   "worlds.title": "Vos mondes", "worlds.first": "Premier monde", "worlds.new": "Nouveau monde", "worlds.play": "Jouer", "worlds.more": "Plus d’options pour {name}", "worlds.meta.journey": "Survie, jour {day}", "worlds.meta.workshop": "Créatif",

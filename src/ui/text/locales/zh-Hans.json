@@ -379,6 +379,7 @@
     "load.party": "正在等待派对成员",
     "load.back": "正在返回你的世界",
     "load.failed": "这台设备无法启动世界。",
+    "load.graphics": "3D 图形不可用。请开启图形加速，或尝试使用支持 WebGL 2 的浏览器。",
     "load.download": "画面加载失败。请检查网络连接后重试。",
     "load.retry": "重试",
     "worlds.title": "你的世界",

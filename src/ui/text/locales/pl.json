@@ -379,6 +379,7 @@
     "load.party": "Czekam na grupę",
     "load.back": "Wracam do twojego świata",
     "load.failed": "To urządzenie nie mogło uruchomić świata.",
+    "load.graphics": "Grafika 3D jest niedostępna. Włącz przyspieszenie sprzętowe lub użyj przeglądarki z obsługą WebGL 2.",
     "load.download": "Nie udało się wczytać grafiki. Sprawdź połączenie i spróbuj ponownie.",
     "load.retry": "Spróbuj ponownie",
     "worlds.title": "Twoje światy",

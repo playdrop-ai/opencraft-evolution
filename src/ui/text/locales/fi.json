@@ -379,6 +379,7 @@
     "load.party": "Odotetaan ryhmääsi",
     "load.back": "Palataan maailmaasi",
     "load.failed": "Tämä laite ei pystynyt käynnistämään maailmaa.",
+    "load.graphics": "3D-grafiikka ei ole käytettävissä. Ota grafiikkakiihdytys käyttöön tai kokeile selainta, joka tukee WebGL 2:ta.",
     "load.download": "Grafiikan lataus epäonnistui. Tarkista verkkoyhteys ja yritä uudelleen.",
     "load.retry": "Yritä uudelleen",
     "worlds.title": "Omat maailmat",
