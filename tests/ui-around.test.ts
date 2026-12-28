@@ -145,9 +145,8 @@ describe.skipIf(!there)("around the game", () => {
     }
   });
 
-  it("compares title previews by touch without picking a look until a tap", async () => {
+  it.each(["slide", "hold", "cancel"] as const)("previews a look on touch %s, then selects only the next tap", async (gesture) => {
     const page = await open("screen=title", { look: "pixel", w: 375, h: 812, device: "touch" });
-    await page.waitForTimeout(540);
     const buttons = page.locator(".oc-minilooks button");
     const client = await page.context().newCDPSession(page);
     const spot = async (n: number) => {
@@ -156,16 +155,30 @@ describe.skipIf(!there)("around the game", () => {
     };
     const shown = () => page.locator(".oc-preview:visible b").allTextContents();
     const picks = () => page.evaluate(() => (window as any).sheet.log.filter((v: string) => v.startsWith("look ")));
-    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: await spot(1) });
-    await expect.poll(shown).toEqual(["Voxel preview"]);
-    await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: await spot(3) });
-    await expect.poll(shown).toEqual(["Real preview"]);
-    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(shown).toEqual([]);
-    expect(await picks()).toEqual([]);
-    await buttons.nth(1).tap();
-    await expect.poll(picks).toEqual(["look voxel"]);
-    await client.detach(); await page.close();
+    try {
+      await settled(page);
+      // Use a single input stream. A hold lasts 450 ms and the next tap lasts 70 ms,
+      // independent of how long Chrome spends drawing or the test runner spends polling.
+      const start = Date.now() / 1000;
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: await spot(1), timestamp: start });
+      await expect.poll(shown).toEqual(["Voxel preview"]);
+      if (gesture === "slide") {
+        await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: await spot(3), timestamp: start + 0.08 });
+        await expect.poll(shown).toEqual(["Real preview"]);
+      }
+      const type = gesture === "cancel" ? "touchCancel" : "touchEnd";
+      const end = start + (gesture === "hold" ? 0.45 : 0.14);
+      await client.send("Input.dispatchTouchEvent", { type, touchPoints: [], timestamp: end });
+      await expect.poll(shown).toEqual([]);
+      expect(await picks()).toEqual([]);
+      const tap = Math.max(Date.now() / 1000, end + 0.18);
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: await spot(1), timestamp: tap });
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: tap + 0.07 });
+      await expect.poll(picks).toEqual(["look voxel"]);
+    } finally {
+      await client.detach();
+      await page.close();
+    }
   });
 
   it("asks again for a look that did not load, from its page, the title and the keys, and says when it fails once more", async () => {

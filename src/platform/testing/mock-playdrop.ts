@@ -251,7 +251,7 @@ export class MockPlaydrop implements SdkGlobal {
             // A seat was given out by the room itself, which never hears what this page asked for.
             const { person } = mock, seat = await mock.o.parties?.seatFor(person.id) ?? null, party = mock.o.parties?.of(person.id);
             try {
-              return { room: await mock.o.rooms!.join({ ...person, party: !!seat }, room, seat?.roomId ? {} : options, seat?.roomId ?? null), ...(seat?.roomId && party ? { launch: launchOf(party) } : {}) };
+              return { room: await mock.o.rooms!.join({ ...person, party: !!seat, leader: party?.leaderUserId ?? undefined }, room, seat?.roomId ? {} : options, seat?.roomId ?? null), ...(seat?.roomId && party ? { launch: launchOf(party) } : {}) };
             } catch (error) {
               // The host ends this coordinated start on a refused leader join. A later start must survive a late rejection.
               const current = mock.o.parties?.of(person.id);

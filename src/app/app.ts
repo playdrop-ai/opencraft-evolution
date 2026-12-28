@@ -462,7 +462,8 @@ export class App {
     if (!await this.arrive(session, this.land!, false, still)) return;
     if (friends.play !== play) return;                    // the room has ended the visit meanwhile, and `Course` sees that nobody is here
     this.walk(); this.showFriends();
-    if (gate.fresh || gate.bring || gate.party) this.ui.go("friends");  // the code, the invitation and the crew come first
+    // Party members already accepted an invite. Show the code only to someone setting up manual sharing.
+    if (!gate.party && (gate.fresh || gate.bring)) this.ui.go("friends");
   }
   /** A copy of a solo world, ready for the journey. The world itself stays as it is. */
   private async pack(id: string): Promise<{ create: NewWorld; bring?: Uint8Array }> {

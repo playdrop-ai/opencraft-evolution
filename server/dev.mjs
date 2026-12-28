@@ -5,8 +5,8 @@
  * Prints one JSON line with the port when it is ready. Sign in with a token "dev:<name>@<id>".
  * OC_TUNING may hold JSON that replaces room timings; the bundle itself never reads it.
  */
-import { copyFile, mkdir, rm } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { defineServer } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
@@ -14,11 +14,20 @@ import { buildServer } from "./build.mjs";
 import { signIn } from "./testing/sign-in.mjs";
 
 const port = Number(process.argv[2] ?? 2577);
-// The bundle finds its bare imports from where it lies, so it has to lie inside the project for a moment.
-const file = resolve(import.meta.dirname, "dist", `dev-${process.pid}.mjs`);
-if (process.argv[3]) { await mkdir(dirname(file), { recursive: true }); await copyFile(resolve(process.argv[3]), file); } else await buildServer(file);
-const { rooms } = await import(pathToFileURL(file).href);
-await rm(file, { force: true });
+// The bundle resolves its hosted SDK through a private, temporary package self-reference.
+async function loadRooms(bundle) {
+  const dist = resolve(import.meta.dirname, "dist");
+  await mkdir(dist, { recursive: true });
+  const dir = await mkdtemp(resolve(dist, "dev-"));
+  try {
+    const file = resolve(dir, "index.mjs");
+    await writeFile(resolve(dir, "package.json"), JSON.stringify({ name: "@playdrop/server", exports: "./social.mjs" }));
+    await copyFile(new URL("./testing/social.mjs", import.meta.url), resolve(dir, "social.mjs"));
+    if (bundle) await copyFile(resolve(bundle), file); else await buildServer(file);
+    return (await import(pathToFileURL(file).href)).rooms;
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+const rooms = await loadRooms(process.argv[3]);
 
 for (const handler of Object.values(rooms)) {
   const Klass = handler.klass;

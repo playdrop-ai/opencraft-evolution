@@ -63,7 +63,7 @@ describe("a new world", () => {
     const { matchMaker } = await import("@colyseus/core");
     const room = await matchMaker.createRoom("world", { key: code, create: make });
     const { Client } = await import("@colyseus/sdk");
-    const c = new Client(host!.url); c.auth.token = "party:ann@ann";
+    const c = new Client(host!.url); c.auth.token = `party:ann@ann:${room.roomId}:77`;
     const r = await c.joinById(room.roomId, {}); r.onMessage("*", () => undefined);
     expect(inside(code)!.owner).toBe(String(numberFor("ann")));
     await r.leave(true);

@@ -213,6 +213,12 @@ Additions to `src/contract.ts` and facts that several folders rely on:
 - The app saves through `CloudSaves` in `src/platform/cloud`: one document for each player, in the PlayDrop cloud and as a copy
   on the device, joined region by region when two devices have changed it. `src/platform/save.ts` is an older store from
   before version 1.0.0. Only `src/app/import-local.ts` still reads it, to bring worlds from that time into the save.
+- Ordinary joins use a world code. A guest arriving on a PlayDrop reservation has empty options and may
+  lack the party launch hint. In that case `server/party.ts` asks the **host** for that player's current
+  party and checks both their membership and the launch's destination against this room. In an existing
+  world the leader must also be its owner or already known here. Closed worlds
+  and bans still apply. The local SDK in `server/testing/social.mjs` supplies this view only in tests and
+  the loopback server. The hosted bundle imports `@playdrop/server` directly.
 - A shared world stays on its land too. `server/room.ts` opens a stored world only when its `gen` is `GENERATOR_VERSION` and its
   storage has the present layout. Otherwise it lets go of the world without writing and refuses with `old_land`, or with
   `version_mismatch` when its land is newer than the server's. Such a world does not count among the places its owner has.

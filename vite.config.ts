@@ -15,5 +15,7 @@ export default defineConfig({
   build: { target: "es2022", chunkSizeWarningLimit: 2000, assetsInlineLimit: (file) => (file.endsWith("favicon.svg") ? false : undefined) },
   // The limits check nothing, they only end what hangs. Vitest's own five seconds are over before a crowded machine has made one piece of land.
   // The Boathouse has tests of its own, see boathouse/README.md.
-  test: { exclude: ["**/node_modules/**", "**/dist/**", "boathouse/**"], setupFiles: ["tests/breathe.ts"], testTimeout: 120_000, hookTimeout: 120_000 },
+  test: {
+    alias: { "@playdrop/server": fileURLToPath(new URL("./server/testing/social.mjs", import.meta.url)) },
+    exclude: ["**/node_modules/**", "**/dist/**", "boathouse/**"], setupFiles: ["tests/breathe.ts"], testTimeout: 120_000, hookTimeout: 120_000 },
 });

@@ -20,6 +20,7 @@ import { bringWorld, restoreWorld, takeDoor } from "./keeping";
 import { Land } from "./land";
 import { note, reason, worldMark, type Facts, type Level } from "./log";
 import { loadMember, packSlots, type SavedMember } from "./member";
+import { partySeat } from "./party";
 import { Pictures } from "./pictures";
 import { profileSkin } from "../src/content/avatars";
 import { accountOf, type PlayDropPlayer } from "./player";
@@ -235,12 +236,37 @@ export class WorldRoom extends Room {
     this.clock.setTimeout(() => { this.maxClients = MAX_MAKERS; }, 0);
   }
 
+  private async checkGuest(player: PlayDropPlayer): Promise<void> {
+    const seat = await partySeat(player, this.roomId);
+    if (typeof seat === "string") {
+      const retry = seat === "unavailable" || seat === "waiting";
+      this.log(retry ? "warn" : "info", "party_seat", { result: seat });
+      if (retry) throw refuse(409, "world_busy");
+      throw refuse(403, "bad_request");
+    }
+    // PlayDrop can reserve seats before the leader finishes joining. For an existing world
+    // the leader must have had access here. Starting a party is never a substitute for the code.
+    // A brand-new world has its own founder handoff below.
+    const { leader } = seat;
+    const known = () => !!this.founding || leader === this.owner || this.tonight.has(leader) ||
+      (this.expected.has(leader) && Date.now() <= this.expectedUntil);
+    const until = Date.now() + 2000;
+    while (!known() && this.phase !== "closing" && Date.now() < until) await wait(50);
+    if (!known() || this.banned.has(leader) || this.outTonight.has(leader)) {
+      this.log("info", "party_seat", { result: "no_host" });
+      throw refuse(403, "bad_request");
+    }
+    this.log("info", "party_seat", { result: "invited" });
+  }
+
   override async onJoin(client: Client, options: unknown): Promise<void> {
     const player = client.auth as PlayDropPlayer | undefined, userId = accountOf(player);
-    if (!userId) throw refuse(401, "signed_out");
+    if (!player || !userId) throw refuse(401, "signed_out");
     const join = checkJoin(options, this.t.bringBytes);
-    // Party members the host brings along arrive without options; everybody else must know the code.
-    if (join?.key !== this.code && player?.partyPlay !== true) throw refuse(403, "bad_request");
+    if (join?.key !== this.code) {
+      if (!options || typeof options !== "object" || Array.isArray(options) || Object.keys(options).length) throw refuse(403, "bad_request");
+      await this.checkGuest(player);
+    }
     this.admit(userId);
     if (this.founding) await this.waitForFounder(userId, join, this.founding);
     if (join?.create && this.owner !== userId) throw refuse(409, "code_taken");

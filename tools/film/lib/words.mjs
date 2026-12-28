@@ -118,7 +118,7 @@ export function svg(text, place, [w, h], share, { size = 1, x: middle = 0.5, y: 
     const layer = (style, dash) => paths.map((d, i) => { const k = eased(Math.min(1, part(from + i) * 1.6)); return k <= 0 ? "" : `<path d="${d}" style="${style}" ${dash ? `opacity="${k >= 1 ? 1 : 0}"` : k < 1 ? `pathLength="1" stroke-dasharray="${k} 2"` : ""}/>`; }).join("");
     return `<g transform="translate(${x} ${y}) scale(${scale})">${layer("stroke:#15171f;stroke-width:23")}${layer("stroke:#f7f1e2;stroke-width:12.5")}</g>`;
   });
-  const shade = plate ? `<div style="position:absolute;inset:0;opacity:${Math.min(1, share * 1.5)};background:radial-gradient(ellipse 48% 30% at ${middle * 100}% ${(PLACES[place].base - 0.06) * 100}%,rgba(10,14,30,${plate}) 0 35%,rgba(10,14,30,${plate * 0.6}) 60%,rgba(10,14,30,0) 100%)"></div>` : "";
+  const shade = plate ? `<div style="position:absolute;inset:0;opacity:${Math.min(1, share * 1.5)};background:radial-gradient(ellipse 48% 30% at ${middle * 100}% ${((baseline ?? PLACES[place].base ?? PLACES[place].top) - 0.06) * 100}%,rgba(10,14,30,${plate}) 0 35%,rgba(10,14,30,${plate * 0.6}) 60%,rgba(10,14,30,0) 100%)"></div>` : "";
   return `${shade}<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;inset:0;filter:drop-shadow(0 ${Math.min(w, h) * 0.004}px ${Math.min(w, h) * 0.012}px rgba(10,16,30,.55))">${parts.join("")}</svg>`;
 }
 

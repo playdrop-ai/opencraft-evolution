@@ -106,7 +106,12 @@ class Player {
   /** Presses a button of the mock host, which the captured pointer of a real click would never reach. */
   host(selector) { return this.page.evaluate((q) => document.querySelector(q).click(), selector); }
   title() { return this.until(() => window.__game?.marks.ready && window.__game.stage === "title" && window.__game.ui.current === "title"); }
-  async playing() { await this.until(() => window.__game?.stage === "play"); await pause(500); if (await this.ask(() => window.__game.ui.current)) { await this.ask(() => window.__game.ui.close()); await pause(400); } }
+  async playing({ direct = false } = {}) {
+    await this.until(() => window.__game?.stage === "play"); await pause(500);
+    const screen = await this.ask(() => window.__game.ui.current);
+    if (direct) check(this.name + " enters play without a menu", !screen, screen);
+    else if (screen) { await this.ask(() => window.__game.ui.close()); await pause(400); }
+  }
   see(selector, hasText) { return this.game.locator(`.oc-ui ${selector}`, hasText ? { hasText } : {}).first(); }
   /** Presses the middle of a thing. Swaying cloth never stands still enough for click(). */
   async press(selector, hasText) {
@@ -186,9 +191,9 @@ const parts = {
     await needRooms();
     // Windows of one browser share the pretend party, so both friends live in one context. Each still has an account of its own.
     const context = await desk(), a = await Player.open(context, "leader", { player: 1, rooms, party: "on" }); await a.title();
-    await a.host("#p-open"); await a.host("#p-invite"); await a.host("#p-accept"); await a.host("#p-start"); await a.playing();
-    check("the leader of a party lands in a shared world without a menu", await a.ask(() => window.__game.session.shared));
-    const b = await Player.open(context, "follower", { player: 2, rooms, party: "on" }); await b.playing();
+    await a.host("#p-open"); await a.host("#p-invite"); await a.host("#p-accept"); await a.host("#p-start"); await a.playing({ direct: true });
+    check("the leader of a party lands in a shared world", await a.ask(() => window.__game.session.shared));
+    const b = await Player.open(context, "follower", { player: 2, rooms, party: "on" }); await b.playing({ direct: true });
     const [x, y] = await Promise.all([a, b].map((p) => p.ask(() => window.__game.friends.play.code))); check("the friend who follows lands in the same one", x === y && await sameLand(a, b), `${x}, ${y}`); await b.shot("party-1-follower");
     await context.close();
   },

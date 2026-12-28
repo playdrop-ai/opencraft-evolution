@@ -10,8 +10,8 @@
       "searchDescription": "Build a cabin, mine diamonds and survive the night with friends. Play this free block sandbox in your browser and switch between four graphics styles.",
       "color": "#F3BD55",
       "file": "index.html",
-      "version": "2.1.1",
-      "releaseNotes": "A quick tap on the start screen now selects a style even if the preview takes a moment to load. Hold and slide across all four styles to compare them before you choose.",
+      "version": "2.1.2",
+      "releaseNotes": "A PlayDrop party invite now takes you straight into your host’s world. Guests can join without typing a world code or closing an extra menu.",
       "visibility": "PRIVATE",
       "license": "MIT",
       "sourceRepository": "https://github.com/playdrop-ai/opencraft-evolution",
@@ -122,7 +122,7 @@
           "controls": "Déplacez-vous avec ZQSD ou WASD et regardez autour de vous avec la souris. Clic gauche pour creuser, clic droit pour utiliser ou poser, Espace pour sauter, E pour le sac, B pour les recettes, V pour les styles, F1 à F4 pour en changer et N pour la caméra. Sur écran tactile, glissez à gauche pour marcher et à droite pour regarder. Touchez pour agir, maintenez pour creuser et touchez le pinceau pour changer de style. La manette est prise en charge.",
           "searchTitle": "OpenCraft Evolution – Jeu de construction gratuit en ligne",
           "searchDescription": "Construisez un refuge, trouvez des diamants et survivez à la nuit entre amis. Jouez gratuitement dans votre navigateur et passez d’un style à l’autre.",
-          "releaseNotes": "Sur l’écran d’accueil, un appui bref sélectionne le style même si l’aperçu tarde à charger. Gardez le doigt sur l’écran et faites-le glisser pour comparer les quatre styles.",
+          "releaseNotes": "Une invitation de groupe PlayDrop vous mène directement dans le monde de votre hôte. Plus besoin de saisir un code ni de fermer un menu.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -177,7 +177,7 @@
           "controls": "Laufe mit WASD und sieh dich mit der Maus um. Linksklick zum Abbauen, Rechtsklick zum Benutzen oder Platzieren. Leertaste zum Springen, E für den Rucksack, B für Rezepte, V für die Stilauswahl, F1–F4 für den Stilwechsel und N für die Kamera. Auf dem Touchscreen links ziehen zum Laufen und rechts zum Umsehen. Tippen zum Benutzen, gedrückt halten zum Abbauen. Der Pinsel wechselt den Stil. Auch mit Controller spielbar.",
           "searchTitle": "OpenCraft Evolution – Kostenloses Bauspiel im Browser",
           "searchDescription": "Baue eine Hütte, schürfe Diamanten und überstehe mit Freunden die Nacht. Spiele gratis im Browser und wechsle jederzeit den Grafikstil deiner Blockwelt.",
-          "releaseNotes": "Auf dem Startbildschirm wählst du den Stil jetzt auch dann mit kurzem Tippen, wenn die Vorschau noch lädt. Zum Vergleichen gedrückt halten.",
+          "releaseNotes": "Mit einer PlayDrop-Gruppeneinladung gelangst du jetzt direkt in die Welt deines Gastgebers. Du brauchst keinen Weltcode einzugeben und kein Menü zu schließen.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -232,7 +232,7 @@
           "controls": "WASDで移動、マウスで視点を操作。左クリックで掘り、右クリックで使用・設置。スペースでジャンプ、Eでバッグ、Bでレシピ、Vでスタイル一覧を開きます。F1～F4でスタイル、Nでカメラを切り替えます。タッチ操作では画面の左側をドラッグして移動、右側をドラッグして見回します。タップで使い、長押しで掘り、ブラシをタップしてスタイルを変更。コントローラーにも対応しています。",
           "searchTitle": "OpenCraft Evolution – 無料で遊べるオンラインブロック建築ゲーム",
           "searchDescription": "木の家を建て、ダイヤを掘り、仲間と夜を乗り切ろう。ブラウザで無料で遊べるサバイバル建築ゲーム。自分の世界をそのままに、4種類のグラフィックを切り替えられます。",
-          "releaseNotes": "スタート画面ではプレビューの読み込みに時間がかかっても、軽くタップするだけでスタイルを選べるようになりました。長押しで見比べられます。",
+          "releaseNotes": "PlayDropのパーティー招待を受けると、ホストのワールドに直接入れます。ワールドコードの入力やメニューを閉じる操作は不要です。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -287,7 +287,7 @@
           "controls": "WASD로 이동하고 마우스로 둘러보세요. 왼쪽 클릭으로 캐고 오른쪽 클릭으로 사용하거나 놓아요. 스페이스바로 점프하고 E로 가방, B로 제작법, V로 스타일 목록을 열어요. F1~F4로 스타일을, N으로 시점을 바꿔요. 터치 화면에서는 왼쪽을 밀어 이동하고 오른쪽을 밀어 둘러보세요. 탭하면 사용하고 길게 누르면 캐요. 붓을 탭해 스타일을 바꿔요. 컨트롤러도 지원해요.",
           "searchTitle": "OpenCraft Evolution – 무료 온라인 블록 건축 게임",
           "searchDescription": "친구와 함께 오두막을 짓고 다이아몬드를 캐며 밤을 무사히 넘겨 보세요. 브라우저에서 무료로 플레이하고 같은 블록 세계를 네 가지 그래픽 스타일로 즐길 수 있어요.",
-          "releaseNotes": "이제 시작 화면에서 미리보기가 늦게 떠도 짧게 탭하면 스타일이 선택돼요. 길게 눌러 비교해 보세요.",
+          "releaseNotes": "PlayDrop 파티 초대를 수락하면 호스트의 세계에 바로 입장해요. 세계 코드를 입력하거나 메뉴를 닫을 필요가 없어요.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -342,7 +342,7 @@
           "controls": "Muévete con WASD y mira con el ratón. Clic izquierdo para cavar, derecho para usar o colocar. Espacio para saltar, E para la mochila, B para las recetas, V para los estilos, F1–F4 para cambiarlos y N para la cámara. En pantalla táctil, desliza a la izquierda para moverte y a la derecha para mirar. Toca para usar, mantén pulsado para cavar y toca el pincel para cambiar de estilo. También puedes usar un mando.",
           "searchTitle": "OpenCraft Evolution – Juego de construcción gratis online",
           "searchDescription": "Construye una casa, busca diamantes y sobrevive a la noche con amigos. Juega gratis en el navegador y cambia de estilo sin salir de tu mundo de bloques.",
-          "releaseNotes": "En la pantalla de inicio, un toque breve ya permite elegir un estilo aunque tarde en cargar la vista previa. Mantén pulsado para comparar.",
+          "releaseNotes": "Al aceptar una invitación de grupo de PlayDrop entras directamente en el mundo de quien te invitó. Ya no hace falta escribir un código ni cerrar otro menú.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -397,7 +397,7 @@
           "controls": "Use WASD para andar e o mouse para olhar. Clique com o botão esquerdo para cavar e com o direito para usar ou colocar. Espaço pula, E abre a mochila, B mostra receitas, V abre os estilos, F1 a F4 trocam o visual e N muda a câmera. No celular, arraste à esquerda para andar e à direita para olhar. Toque para usar, segure para cavar e toque no pincel para mudar o estilo. Também aceita controle.",
           "searchTitle": "OpenCraft Evolution – Jogo de construção online grátis",
           "searchDescription": "Monte um abrigo, encontre diamantes e sobreviva à noite com amigos. Jogue grátis no navegador e alterne entre quatro estilos no mesmo mundo de blocos.",
-          "releaseNotes": "Na tela inicial, um toque rápido já seleciona o estilo mesmo se a prévia demorar para carregar. Toque e segure para comparar.",
+          "releaseNotes": "Ao aceitar um convite de grupo do PlayDrop, você entra direto no mundo de quem convidou você. Não é preciso digitar um código nem fechar outro menu.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -452,7 +452,7 @@
           "controls": "Bergerak dengan WASD dan arahkan pandangan dengan mouse. Klik kiri untuk menggali, klik kanan untuk memakai atau memasang. Spasi untuk melompat, E untuk tas, B untuk resep, V untuk menu gaya, F1–F4 untuk beralih gaya, dan N untuk kamera. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk melihat sekitar. Ketuk untuk memakai, tahan untuk menggali, dan ketuk kuas untuk berganti gaya. Kontroler juga didukung.",
           "searchTitle": "OpenCraft Evolution – Game Membangun Blok Gratis",
           "searchDescription": "Bangun rumah, tambang berlian, dan lalui malam bersama teman. Main gratis di browser dan ganti tampilan dunia blokmu dengan empat gaya visual.",
-          "releaseNotes": "Di layar awal, ketukan singkat kini memilih gaya meski pratinjau lambat dimuat. Tekan dan tahan untuk membandingkan.",
+          "releaseNotes": "Terima undangan grup PlayDrop untuk langsung masuk ke dunia tuan rumah. Kamu tak perlu mengetik kode dunia atau menutup menu tambahan.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -507,7 +507,7 @@
           "controls": "用 WASD 移動，滑鼠控制視角。左鍵挖掘，右鍵使用或放置，空白鍵跳躍，E 開啟背包，B 查看配方，V 開啟畫風選單，F1 到 F4 切換畫風，N 切換視角。使用觸控螢幕時，滑動左側移動，滑動右側轉動視角，輕點使用，長按挖掘，點選畫筆切換畫風。也支援遊戲控制器。",
           "searchTitle": "OpenCraft Evolution – 免費線上方塊建造遊戲",
           "searchDescription": "蓋小屋、挖鑽石，和朋友一起度過黑夜。打開瀏覽器就能免費玩這款沙盒生存遊戲，在同一個方塊世界隨時切換四種畫風。",
-          "releaseNotes": "現在即使預覽載入較慢，在開始畫面輕點一下也能選取風格。按住並滑動即可比較四種風格。",
+          "releaseNotes": "接受 PlayDrop 組隊邀請後，就能直接進入隊長的世界，不必輸入世界代碼或關閉額外的選單。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -562,7 +562,7 @@
           "controls": "用 WASD 移动，鼠标控制视角。左键挖掘，右键使用或放置，空格键跳跃，E 打开背包，B 查看配方，V 打开画风菜单，F1 至 F4 切换画风，N 切换视角。触屏上滑动左侧移动，滑动右侧转动视角，轻点使用，长按挖掘，点画笔切换画风。也支持手柄。",
           "searchTitle": "OpenCraft Evolution – 免费在线方块建造游戏",
           "searchDescription": "盖小屋、挖钻石，和朋友一起度过黑夜。打开浏览器就能免费玩这款沙盒生存游戏，在同一个方块世界里随时切换四种画风。",
-          "releaseNotes": "现在即使预览加载较慢，在开始画面轻点一下也能选中风格。按住并滑动即可比较四种风格。",
+          "releaseNotes": "接受 PlayDrop 组队邀请后，就能直接进入队长的世界，无需输入世界代码或关闭额外的菜单。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -617,7 +617,7 @@
           "controls": "Muoviti con WASD e guarda con il mouse. Clic sinistro per scavare, destro per usare o posare. Spazio per saltare, E per lo zaino, B per le ricette, V per gli stili, F1–F4 per cambiarli e N per la visuale. Sullo schermo tattile trascina a sinistra per muoverti e a destra per guardare. Tocca per usare, tieni premuto per scavare e tocca il pennello per cambiare stile. Puoi usare anche un controller.",
           "searchTitle": "OpenCraft Evolution – Gioco di costruzione gratis online",
           "searchDescription": "Costruisci una baita, cerca diamanti e supera la notte con gli amici. Gioca gratis nel browser e cambia stile senza lasciare il tuo mondo di blocchi.",
-          "releaseNotes": "Nella schermata iniziale ora basta un tocco per scegliere lo stile anche se l’anteprima tarda a caricarsi. Tieni premuto per confrontare.",
+          "releaseNotes": "Accetta un invito di gruppo di PlayDrop per entrare subito nel mondo di chi ti ha invitato. Non devi inserire un codice né chiudere un altro menu.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -672,7 +672,7 @@
           "controls": "Poruszaj się klawiszami WASD i rozglądaj myszą. Lewym przyciskiem kopiesz, prawym używasz lub stawiasz. Spacja to skok, E otwiera plecak, B pokazuje przepisy, V otwiera menu stylów, F1–F4 zmieniają styl, a N przełącza kamerę. Na ekranie dotykowym przeciągaj po lewej, by iść, i po prawej, by się rozglądać. Dotknij, by użyć, przytrzymaj, by kopać. Zmieniaj styl ikoną pędzla. Możesz też użyć kontrolera.",
           "searchTitle": "OpenCraft Evolution – Darmowa gra w budowanie online",
           "searchDescription": "Zbuduj dom, wydobywaj diamenty i przetrwaj noc ze znajomymi. Graj za darmo w przeglądarce i zmieniaj wygląd świata z bloków, wybierając spośród czterech stylów.",
-          "releaseNotes": "Na ekranie startowym wystarczy teraz krótkie dotknięcie, by wybrać styl, nawet gdy podgląd wolno się ładuje. Przytrzymaj, by porównać.",
+          "releaseNotes": "Po przyjęciu zaproszenia do grupy PlayDrop trafisz prosto do świata gospodarza. Nie musisz wpisywać kodu świata ani zamykać dodatkowego menu.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -727,7 +727,7 @@
           "controls": "Loop met WASD en kijk rond met de muis. Klik links om te graven en rechts om iets te gebruiken of te plaatsen. Spatie om te springen, E voor je rugzak, B voor recepten, V voor de stijlen, F1–F4 om te wisselen en N voor de camera. Op een aanraakscherm sleep je links om te lopen en rechts om te kijken. Tik om te gebruiken, houd vast om te graven en tik op het penseel om van stijl te wisselen. Je kunt ook een controller gebruiken.",
           "searchTitle": "OpenCraft Evolution – Gratis online bouwspel",
           "searchDescription": "Bouw een hut, delf diamanten en overleef samen de nacht. Speel gratis in je browser en wissel tussen vier grafische stijlen in dezelfde blokkenwereld.",
-          "releaseNotes": "Op het startscherm kies je nu met een korte tik een stijl, ook als het voorbeeld traag laadt. Houd ingedrukt om te vergelijken.",
+          "releaseNotes": "Als je een groepsuitnodiging op PlayDrop accepteert, kom je direct in de wereld van de gastheer. Je hoeft geen wereldcode in te voeren of een extra menu te sluiten.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -782,7 +782,7 @@
           "controls": "Gå med WASD och titta runt med musen. Vänsterklicka för att gräva och högerklicka för att använda eller placera. Hoppa med mellanslag. E öppnar ryggsäcken, B visar recept, V öppnar stilmenyn, F1–F4 byter stil och N byter kamera. På pekskärm drar du till vänster för att gå och till höger för att se dig om. Tryck för att använda, håll kvar för att gräva och tryck på penseln för att byta stil. Handkontroll fungerar också.",
           "searchTitle": "OpenCraft Evolution – Gratis byggspel online",
           "searchDescription": "Bygg en stuga, gräv efter diamanter och överlev natten med vänner. Spela gratis i webbläsaren och växla mellan fyra stilar i samma blockvärld.",
-          "releaseNotes": "På startskärmen räcker nu ett snabbt tryck för att välja stil även om förhandsvisningen laddar långsamt. Tryck och håll för att jämföra.",
+          "releaseNotes": "När du tackar ja till en gruppinbjudan på PlayDrop hamnar du direkt i värdens värld. Du behöver inte skriva in någon världskod eller stänga en extra meny.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -837,7 +837,7 @@
           "controls": "Bruk WASD til å gå og musen til å se deg rundt. Venstreklikk for å grave og høyreklikk for å bruke eller plassere. Hopp med mellomrom. E åpner sekken, B viser oppskrifter, V åpner stilmenyen, F1–F4 bytter stil og N bytter kamera. På berøringsskjerm drar du til venstre for å gå og til høyre for å se deg rundt. Trykk for å bruke, hold inne for å grave og trykk på penselen for å bytte stil. Du kan også bruke en håndkontroller.",
           "searchTitle": "OpenCraft Evolution – Gratis byggespill på nett",
           "searchDescription": "Bygg en hytte, grav etter diamanter og overlev natten med venner. Spill gratis i nettleseren og bytt mellom fire stiler i den samme blokkverdenen.",
-          "releaseNotes": "På startskjermen velger du nå stil med et kort trykk, selv om forhåndsvisningen lastes sakte. Hold inne for å sammenligne.",
+          "releaseNotes": "Når du godtar en gruppeinvitasjon på PlayDrop, kommer du rett inn i vertens verden. Du slipper å skrive inn en verdenskode eller lukke en ekstra meny.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -892,7 +892,7 @@
           "controls": "Liiku WASD-näppäimillä ja katsele ympärillesi hiirellä. Kaiva hiiren vasemmalla painikkeella ja käytä tai aseta esine oikealla. Hyppää välilyönnillä. E avaa repun, B näyttää reseptit, V avaa tyylivalikon, F1–F4 vaihtavat tyyliä ja N kuvakulmaa. Kosketusnäytöllä liikut vetämällä vasemmalla ja käännät katsetta oikealla. Käytä napauttamalla ja kaiva pitämällä sormi paikallaan. Vaihda tyyliä napauttamalla sivellintä. Myös peliohjain käy.",
           "searchTitle": "OpenCraft Evolution – Ilmainen rakentelupeli selaimessa",
           "searchDescription": "Rakenna mökki, louhi timantteja ja selviä yöstä kavereiden kanssa. Pelaa ilmaiseksi selaimessa ja vaihda palikkamaailman ilmettä neljän tyylin välillä.",
-          "releaseNotes": "Aloitusnäytössä lyhyt napautus valitsee nyt tyylin, vaikka esikatselu latautuisi hitaasti. Vertaile tyylejä painamalla pitkään.",
+          "releaseNotes": "Kun hyväksyt PlayDrop-ryhmäkutsun, pääset suoraan kutsujan maailmaan. Sinun ei tarvitse syöttää maailman koodia tai sulkea ylimääräistä valikkoa.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -947,7 +947,7 @@
           "controls": "WASD ile hareket et ve fareyle etrafa bak. Sol tıkla kaz, sağ tıkla kullan veya yerleştir. Boşluk ile zıpla, E ile çantayı, B ile tarifleri, V ile tarz menüsünü aç. F1–F4 ile tarzı, N ile kamerayı değiştir. Dokunmatik ekranda yürümek için solda, bakmak için sağda kaydır. Kullanmak için dokun, kazmak için basılı tut ve tarz değiştirmek için fırçaya dokun. Oyun kumandası da kullanabilirsin.",
           "searchTitle": "OpenCraft Evolution – Ücretsiz Blok İnşa Oyunu",
           "searchDescription": "Bir kulübe inşa et, elmas çıkar ve arkadaşlarınla geceyi atlat. Tarayıcında ücretsiz oyna, aynı blok dünyasında dört görsel tarz arasında geçiş yap.",
-          "releaseNotes": "Başlangıç ekranında önizleme geç yüklense bile artık kısa bir dokunuşla stili seçebilirsin. Karşılaştırmak için basılı tut.",
+          "releaseNotes": "PlayDrop grup davetini kabul ettiğinde doğrudan ev sahibinin dünyasına girersin. Dünya kodu girmen veya fazladan bir menüyü kapatman gerekmez.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1002,7 +1002,7 @@
           "controls": "กด WASD เพื่อเดิน ใช้เมาส์มองรอบตัว คลิกซ้ายเพื่อขุด คลิกขวาเพื่อใช้หรือวางบล็อก กดเว้นวรรคเพื่อกระโดด E เปิดกระเป๋า B ดูสูตร V เปิดเมนูภาพ F1–F4 เปลี่ยนสไตล์ และ N เปลี่ยนมุมกล้อง บนจอสัมผัสให้ลากฝั่งซ้ายเพื่อเดินและฝั่งขวาเพื่อมอง แตะเพื่อใช้ กดค้างเพื่อขุด และแตะพู่กันเพื่อเปลี่ยนสไตล์ เล่นด้วยจอยเกมได้ด้วย",
           "searchTitle": "OpenCraft Evolution – เกมสร้างโลกด้วยบล็อกออนไลน์ฟรี",
           "searchDescription": "สร้างบ้าน ขุดเพชร และเอาชีวิตรอดยามค่ำคืนกับเพื่อน เล่นฟรีบนเบราว์เซอร์ สลับภาพได้ 4 สไตล์ในโลกบล็อกใบเดิมโดยไม่ต้องดาวน์โหลด",
-          "releaseNotes": "ตอนนี้แตะสั้น ๆ ที่หน้าจอเริ่มต้นเพื่อเลือกสไตล์ได้แม้ภาพตัวอย่างจะโหลดช้า แตะค้างไว้เพื่อเปรียบเทียบ",
+          "releaseNotes": "เมื่อรับคำเชิญเข้าปาร์ตี้ใน PlayDrop แล้ว คุณจะเข้าโลกของโฮสต์ได้ทันทีโดยไม่ต้องกรอกรหัสโลกหรือปิดเมนูเพิ่มเติม",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1057,7 +1057,7 @@
           "controls": "Dùng WASD để di chuyển và chuột để nhìn quanh. Nhấp trái để đào, nhấp phải để dùng hoặc đặt khối. Nhấn phím cách để nhảy, E để mở ba lô, B để xem công thức, V để mở menu đồ họa, F1–F4 để đổi phong cách và N để đổi góc nhìn. Trên màn hình cảm ứng, vuốt bên trái để đi và bên phải để nhìn. Chạm để dùng, nhấn giữ để đào và chạm vào cọ để đổi phong cách. Bạn cũng có thể dùng tay cầm.",
           "searchTitle": "OpenCraft Evolution – Game xây dựng miễn phí trực tuyến",
           "searchDescription": "Dựng nhà, đào kim cương và cùng bạn bè sống sót qua đêm. Chơi miễn phí trên trình duyệt và đổi giữa bốn kiểu đồ họa trong cùng một thế giới khối vuông.",
-          "releaseNotes": "Giờ đây, bạn chỉ cần chạm nhẹ để chọn phong cách trên màn hình bắt đầu dù bản xem trước tải chậm. Nhấn giữ để so sánh.",
+          "releaseNotes": "Khi nhận lời mời vào nhóm trên PlayDrop, bạn sẽ đến thẳng thế giới của người mời mà không cần nhập mã thế giới hay đóng thêm trình đơn.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1112,7 +1112,7 @@
           "controls": "تحرّك بمفاتيح WASD وانظر حولك بالفأرة. انقر بالزر الأيسر للحفر وبالأيمن للاستخدام أو وضع المكعبات. اقفز بزر المسافة، وافتح الحقيبة بزر E والوصفات بزر B وقائمة الأنماط بزر V. بدّل النمط بالمفاتيح من F1 إلى F4 والمنظور بزر N. على شاشة اللمس، اسحب في الجانب الأيسر للتحرك والأيمن للنظر. المس للاستخدام واضغط مطولًا للحفر والمس الفرشاة لتغيير النمط. يمكنك أيضًا استخدام يد تحكم.",
           "searchTitle": "OpenCraft Evolution – لعبة بناء بالمكعبات مجانًا",
           "searchDescription": "ابنِ كوخًا واستخرج الألماس وانجُ من أخطار الليل مع أصدقائك. العب مجانًا في المتصفح وبدّل بين أربعة أنماط رسومية من دون مغادرة عالمك.",
-          "releaseNotes": "على شاشة البداية، تكفي الآن لمسة سريعة لاختيار النمط حتى إذا تأخر تحميل المعاينة. اضغط مطولًا للمقارنة.",
+          "releaseNotes": "عند قبول دعوة مجموعة على PlayDrop، تدخل عالم المضيف مباشرةً من دون الحاجة إلى كتابة رمز العالم أو إغلاق قائمة إضافية.",
           "listing": {
             "screenshotsLandscape": [
               {

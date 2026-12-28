@@ -125,7 +125,7 @@ export class MockParties {
 /** The rooms behind the pretend host. */
 export interface MockRooms {
   /** `roomId`: the seat is in that very room. Otherwise the server finds or makes one from the options. */
-  join(who: { id: number; name: string; party: boolean }, room: string, options: Record<string, unknown>, roomId: string | null): Promise<MockRoom>;
+  join(who: { id: number; name: string; party: boolean; leader?: number }, room: string, options: Record<string, unknown>, roomId: string | null): Promise<MockRoom>;
   reconnect(who: { id: number; name: string }, room: string, token: string): Promise<MockRoom>;
 }
 /** The part of a Colyseus room that PlayDrop's SDK takes in hand. */

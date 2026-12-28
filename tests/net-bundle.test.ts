@@ -19,7 +19,7 @@ afterAll(async () => { await rm(dir, { recursive: true, force: true }); });
 it("the server is one small module with nothing but hosted imports", async () => {
   const r = await (buildServer as (out: string) => Promise<{ bytes: number; imports: string[]; inputs: string[] }>)(join(dir, "index.mjs"));
   expect(r.bytes).toBeLessThan(1024 * 1024);
-  expect(r.imports).toEqual(["@colyseus/core", "mongodb"]);
+  expect(r.imports).toEqual(["@colyseus/core", "@playdrop/server", "mongodb"]);
   // No drawing, sound, interface or test code gets in.
   expect(r.inputs.filter((f) => /^src\/(render|actors|ui|art|audio|app|platform)\/|server\/testing\//.test(f))).toEqual([]);
   const text = await readFile(join(dir, "index.mjs"), "utf8");

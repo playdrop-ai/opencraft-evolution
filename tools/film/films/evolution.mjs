@@ -121,10 +121,10 @@ export default {
   store: { most: 31, mib: 28.5 },
   words: [
     ...LABELS.map(({ look, from, until }) => ({
-      line: look.toLowerCase(), at: from, until, lay: 9, x: 0.145, y: 0.88, size: 1.15, wide: 0.196,
+      line: look.toLowerCase(), at: from, until, lay: 6, x: 0.707, y: 0.37, size: 1.10, wide: 0.176,
     })),
-    { line: "together", at: PARTY + 22, until: NAME - 14, lay: 16, y: 0.918, size: 0.92 },
-    { line: "launch", at: NAME + 92, until: LENGTH, lay: 20, place: "end", stay: true, plate: 0.5, y: 0.86, size: 1.56 },
+    { line: "together", at: PARTY + 22, until: NAME - 14, lay: 14, y: 0.278, size: 0.96 },
+    { line: "launch", at: NAME + 92, until: LENGTH, lay: 20, place: "end", stay: true, plate: 0.35, x: 0.523, y: 0.695, size: 1.25, wide: 0.47 },
   ],
   sound: {
     out: 1.2, peak: -1.5,

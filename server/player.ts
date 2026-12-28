@@ -6,7 +6,7 @@
 export interface PlayDropPlayer {
   readonly roomVoice?: boolean;
   readonly conversationMatch?: string;
-  /** True for somebody the host brings along with a party. Absent in ordinary games. */
+  /** Launch hint. A reserved guest can arrive without it. */
   readonly partyPlay?: boolean;
   readonly partyCapable?: boolean;
   /** A number. Everything in this game that names a person uses accountOf() instead. */
@@ -22,7 +22,7 @@ export interface PlayDropPlayer {
   appRole: "OWNER" | "PLAYER";
   isTestPlayer: boolean;
   testSlot: number | null;
-  /** The four grants are credentials of the host. This game neither reads nor forwards them. */
+  /** Credentials stay on the host. Only its SDK receives the original player object. */
   readonly assetOwnerGrant: string | null;
   readonly socialGrant: string;
   readonly deliveryGrant?: string;

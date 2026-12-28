@@ -3,7 +3,7 @@
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
     "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"], "strict": true, "noUncheckedIndexedAccess": false,
     "skipLibCheck": true, "noEmit": true, "isolatedModules": true, "types": ["vite/client"],
-    "paths": { "@playdrop/avatar-kit": ["./vendor/avatar-kit/index.d.ts"] }
+    "paths": { "@playdrop/server": ["./server/playdrop.d.ts"], "@playdrop/avatar-kit": ["./vendor/avatar-kit/index.d.ts"] }
   },
   "include": ["src", "tests"]
 }
