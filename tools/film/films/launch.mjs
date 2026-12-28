@@ -26,7 +26,7 @@ const q = from(yard()), LIGHT = round(TOWER)(0, 0.5, 0), clip = (shot) => wide.c
 
 const shots = {
   ...wide.shots, meet, farm, sunrise,
-  hold: hold({ fov: 74, camera: { path: [q(-1.9, 1.75, -8.6), q(-0.9, 1.6, -7.9)], look: [q(0.6, 1.25, -2.6), q(0.7, 1.2, -2.8)], ease: "linear", fov: 58 } }),
+  hold: hold({ fov: 74, camera: { path: [q(-0.8, 1.75, -8.6), q(0.16, 1.46, -7.85)], look: [q(0.6, 1.25, -3), q(0.96, 1.1, -3.95)], ease: "linear", fov: 58 } }),
   dawn: dawn({ path: [q(-1.4, 1.4, -8.4), q(0.4, 2.3, -11.2), q(2.6, 3.9, -14)], look: [q(0.1, 1.3, -3), q(0, 2.1, -1.5), q(-0.6, 2.6, 0)], ease: "glide", fov: 56 }),
 };
 const cut = [

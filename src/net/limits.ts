@@ -4,7 +4,7 @@ import { CREATURE_KINDS } from "../content/creatures";
 import { ITEMS } from "../content/items";
 import { RECIPES } from "../content/recipes";
 
-export const NET_VERSION = 5;
+export const NET_VERSION = 6;
 export const ROOM_NAME = "world";
 export const MAX_MAKERS = 8;
 /** Saved shared worlds per owner on the current terrain generation. */

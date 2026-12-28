@@ -22,7 +22,7 @@ const KNOWN = new Set([...Object.keys(SHOT_DEFAULTS), "seconds", "frames", "came
 
 /** Words of the things in front of the camera; page/actors.js says what each of them does. */
 const BLOCK_WORDS = new Set(["at", "put", "fill", "block", "v", "over", "order", "hollow", "heard"]);
-const CREATURE_WORDS = new Set(["kind", "at", "yaw", "friend", "dye", "route", "times", "action", "until"]);
+const CREATURE_WORDS = new Set(["kind", "at", "yaw", "friend", "dye", "freeOnHit", "route", "times", "action", "until"]);
 const MOMENT_WORDS = new Set(["at", "for", "move", "route", "look", "aim", "turn", "slot", "dig", "place", "jump", "sprint", "crouch", "tread", "fly", "command", "say", "ping"]);
 const number = Number.isFinite, isPoint = (p) => Array.isArray(p) && p.length === 3 && number(p[0]) && (p[1] === null || number(p[1])) && number(p[2]);
 const isSpot = (p) => Array.isArray(p) && p.length === 2 && p.every(number);

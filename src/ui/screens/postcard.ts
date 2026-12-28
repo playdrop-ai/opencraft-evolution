@@ -4,6 +4,7 @@ import { STYLES, type StyleId } from "../../contract";
 import { h } from "../dom";
 import { icon } from "../icons";
 import { t } from "../text";
+import { guidedLook } from "./looks";
 import type { UiContext } from "./screen";
 
 /** Two or three looks share a horizon. With four, show the whole frame
@@ -124,7 +125,7 @@ export class Postcard {
         this.encode();
       } else this.failed = true;
       const next = this.queue.values().next().value;
-      if (next) this.pick(next);
+      if (next) { this.queue.delete(next); this.pick(next); }
       this.update();
     };
     void this.ui.host.postcard!.capture(id, shot.controller.signal).then(accept, () => accept(null));
@@ -153,6 +154,7 @@ export class Postcard {
     const busy = !this.blob || !!this.shot || this.sharing;
     if (this.share.disabled !== busy) this.share.disabled = this.file.disabled = busy;
     for (const [key, button] of this.options) {
+      button.disabled = guidedLook(this.ui, key);
       const pressed = String(this.photos.has(key));
       if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
       button.classList.toggle("is-waiting", key === id || this.queue.has(key));

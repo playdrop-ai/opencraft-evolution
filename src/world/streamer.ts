@@ -18,6 +18,7 @@ export class Streamer {
   private readonly stale: number[] = [];              // built regions that need a new mesh, most urgent first
   private readonly sent = new Set<number>();          // chunks the main thread holds
   private bent = true;
+  private lightDirty = false;
   private readonly flat = new Set<number>();          // built regions whose land was not worked out as one body
   private focus = { x: 0, z: 0, radius: 0, keep: 0, dx: 0, dz: 0 };
 
@@ -25,6 +26,7 @@ export class Streamer {
 
   handle(m: ToWorld): void {
     if (m.t === "start") {
+      this.lightDirty = false;
       this.world = new World(m.seed); this.world.bent = this.bent;
       if (m.edits) this.world.importEdits(m.edits);
       this.post({ t: "ready" }, []);
@@ -40,10 +42,11 @@ export class Streamer {
     if (!w) return;
     if (m.t === "focus") { this.focus = m; this.plan(w); }
     else if (m.t === "edit") {
-      if (w.setBlock(m.x, m.y, m.z, m.state)) { this.markCell(m.x, m.z); this.flushLight(w); }
+      if (w.setBlock(m.x, m.y, m.z, m.state)) { this.markCell(m.x, m.z); this.lightDirty = true; }
       // The chunk was dropped here while the edit was on its way: remember it for when the chunk returns.
       else w.edits.addUnseen(keyOf(m.x >> 4, m.z >> 4), (m.y << 8) | ((m.z & 15) << 4) | (m.x & 15), m.state);
     } else if (m.t === "import") {
+      this.lightDirty = false;
       for (const c of w.store.map.values()) c.touched = 0;
       w.importEdits(m.edits);
       // Loaded chunks may have changed anywhere, so the main thread gets them whole again.
@@ -57,6 +60,9 @@ export class Streamer {
   step(): boolean {
     const w = this.world;
     if (!w) return false;
+    // Edits update light immediately. Transfer only the last image of each touched chunk
+    // before its mesh, even when an explosion changes dozens of cells in the same turn.
+    if (this.lightDirty) { this.lightDirty = false; this.flushLight(w); }
     const stale = this.stale.shift();
     if (stale !== undefined) { this.emitRegion(w, keyX(stale), keyZ(stale)); return true; }
     while (this.next < this.wanted.length) {

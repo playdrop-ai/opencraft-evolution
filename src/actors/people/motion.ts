@@ -107,7 +107,8 @@ export class Mover {
     if (this.legs > 0.01 && this.legsNow) this.pull(this.legsNow, this.legs);
 
     // A stagger, half to each side, for what is hurt and dead already.
-    const flinch = act === "hurt" && this.dead ? Math.sin(Math.min(1, t / 0.4) * Math.PI) * 14 : 0;
+    const stagger = a.hurt > 0 ? Math.min(1, (1 - a.hurt) * 2.6 + .18) : 1;
+    const flinch = this.dead && act !== "die" ? Math.sin(stagger * Math.PI) * 17 : 0;
     this.lean = damp(this.lean, swims ? 12 + 62 * wet : hangs ? 16 : 0, 7, dt);
     this.lying = act === "die" ? smooth(0, 0.62, t) : damp(this.lying, act === "rest" ? 1 : 0, 9, dt);
     if (act !== "die" && !lies && this.lying < 0.02) this.lying = 0;

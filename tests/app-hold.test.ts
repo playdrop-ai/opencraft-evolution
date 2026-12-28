@@ -29,7 +29,7 @@ function app(o: { shared?: boolean } = {}) {
   Object.assign(ui, { hub, screen: "", asking: null, before: null, ctx: { cue() {} }, el: new StandIn(), stage: { dir: "ltr" }, inWorld: true, host: {} });
   ui.questions = new Questions((q) => ui.showQuestion(q));
   const host = { paused: false, who: { skin: null } }, seen: string[] = [], a = Object.create(App.prototype);
-  Object.assign(a, { hub, ui, reload() {}, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host, canReloadPage: true }, session: { shared: !!o.shared }, looks: { now: "voxel", initialStyle: () => "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
+  Object.assign(a, { hub, ui, audio: { destroy: vi.fn() }, reload() {}, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host, canReloadPage: true }, session: { shared: !!o.shared }, looks: { now: "voxel", initialStyle: () => "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
   ui.host = a.host();                                     // the real answers of the app to the interface
   return { a, hub, surface, ui, host, seen, frame: () => a.setHands(), pause: (on: boolean) => { host.paused = on; a.setHands(); } };
 }
@@ -356,6 +356,7 @@ describe("graphics that go away", () => {
     const k = app(), dispose = vi.fn(), quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     Object.assign(k.a, { dead: false, core: { running: true }, looks: { dispose }, course: { failed() {} } }); k.ui.loading = () => undefined;
     k.a.failed(new Error("gone")); k.a.failed(new Error("again")); quiet.mockRestore(); expect(dispose).toHaveBeenCalledTimes(1);
+    expect(k.a.audio.destroy).toHaveBeenCalledTimes(1);
   });
   it("end on a page that says the picture was lost, and not that the device cannot play", async () => {
     const k = await opened(), shown: unknown[] = [], quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -391,7 +392,7 @@ describe("the picture", () => {
 });
 
 describe("one frame of the app", () => {
-  const land = (w = new FakeWorld()) => Object.assign(w, { spawn: { x: 0.5, y: FLOOR + 1, z: 0.5 }, waylamps: FAR, hash: () => "" });
+  const land = (w = new FakeWorld()) => Object.assign(w, { spawn: { x: 0.5, y: FLOOR + 1, z: 0.5 }, waylamps: FAR, hash: () => "", forPlaced() {} });
   /** A world that runs under the real frame, with nobody behind the sound and the pages. */
   function running(o: { shared?: boolean; world?: FakeWorld } = {}) {
     const k = app(o), world = land(o.world), session = new Session({ world, mode: "journey" }), huds: HudState[] = [], plans: unknown[] = [];

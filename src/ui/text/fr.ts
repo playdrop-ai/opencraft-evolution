@@ -6,6 +6,22 @@ import type { TextKey } from "./en";
  * text, here, in src/content/story.ts and in catalogue.json. Before : ; ! ? and % stands a hard space (U+00A0).
  */
 export const fr: Record<TextKey, string> = {
+  "save.swap": "Changer de sauvegarde",
+  "save.two": "Deux sacs ont changé. Vos mondes conserve les deux sauvegardes.",
+  "save.swap.note": "Passer à l’autre monde avec son sac ? Vous pourrez revenir ici.",
+  "discover.timber": "Prenez un rondin pour fabriquer ou gagnez un combat",
+  "discover.unlock": "Débloquez {style}",
+  "discover.unlocked": "{style} débloqué",
+  "discover.try": "Essayer {style}",
+  "discover.break": "Maintenez pour casser 3 blocs",
+  "discover.pickup": "Marchez sur les objets au sol",
+  "discover.place": "Posez 2 blocs",
+  "discover.tap": "Touchez pour poser 2 blocs",
+  "discover.select": "Choisissez un bloc dans la barre",
+  "discover.collect": "Cassez et ramassez des blocs",
+  "discover.craft": "Fabriquez un objet ou battez une créature",
+  "discover.build": "Posez 12 blocs",
+  "discover.free": "Utiliser tous les styles maintenant",
   "title.tagline": "Un monde, quatre styles.",
   "title.journey": "Survie", "title.journey.note": "Récoltez, fabriquez et passez la nuit.",
   "title.workshop": "Créatif", "title.workshop.note": "Tous les blocs, vol libre, aucun danger.",

@@ -24,6 +24,7 @@ import { Course, WorldBroken, type Ask, type Gate, type Hands, type Tell } from 
 import { inviteState, PartyWatch } from "./party-watch";
 import { Friends, POINTS, SAYS, devDoor, endText, gateText, hostDoor, partyLine } from "./friends";
 import { Helper } from "./helper";
+import { Discovery } from "./discovery";
 import { handsFree, marksOf, letsGo } from "./hold";
 import { importLocal } from "./import-local";
 import { Land, familyAt, tallAt } from "./land";
@@ -32,7 +33,7 @@ import { LaySwitch } from "./lay";
 import { keepShared, readShared } from "./lessons";
 import { Looks } from "./looks";
 import { Quilt } from "./quilt";
-import { firstView } from "./first-view";
+import { firstSteps, firstView } from "./first-view";
 import { CameraRoll } from "./photo";
 import { FIRST_BAR, Session } from "./session";
 import { frozen, newSeed, readOpening, readSeed, type Opening } from "./start";
@@ -107,6 +108,7 @@ export class App {
   private quilt = new Quilt();
   /** Looks after the hands of the player in the world that runs. */
   private helper: Helper | null = null;
+  private discovery: Discovery | null = null;
   /** Less motion was asked for, here or in the system. */
   private calm = false;
   /** What the player looked at in the last picture: a friendly creature answers a press by itself. */
@@ -133,6 +135,7 @@ export class App {
   private showReady!: () => void;
   /** The solo world that runs. */
   private running: string | null = null;
+  private announcedCheckpoint = "";
   private danger = false;
   /** The land on screen belongs to a shared world and is not ours to keep. */
   private borrowed = false;
@@ -356,7 +359,7 @@ export class App {
     const { saves, platform, friends, course } = this, { status } = saves, worlds = saves.worlds(), { who } = platform.host;
     const startParty = who.userId != null && inviteState(course.snapshot, who.userId) === "ready";
     return {
-      worlds: worlds.map(({ id, name, mode, day, seed, at, held, gen }) => ({ id, name, mode, day, seed, at, held, land: landOf(gen) })), max: MAX_WORLDS, canCreate: saves.canCreate, broken: saves.unreadable(),
+      worlds: worlds.map(({ id, name, mode, day, seed, at, held, gen, swap, copies }) => ({ id, name, mode, day, seed, at, held, swap, copies, land: landOf(gen) })), max: MAX_WORLDS, canCreate: saves.canCreate, broken: saves.unreadable(),
       save: { state: status.state, savedAt: status.savedAt, used: status.limit ? status.bytes / status.limit : 0, held: worlds.filter((w) => w.held).map((w) => w.name), unread: !!status.unread },
       player: who.name, canSignIn: platform.canSignIn, running: this.running,
       shared: {
@@ -393,6 +396,7 @@ export class App {
     console.error(error);
     if (this.dead) return;
     this.dead = true; this.parties.clear(); this.terrain?.dispose();
+    this.audio.destroy();
     if (how === "lost") gone.write("yes");
     this.looks.dispose();                              // nobody looks at pictures any more
     const code = failureCode(error);
@@ -457,7 +461,7 @@ export class App {
     this.quilt = new Quilt();
     const mine = state as { quilt?: unknown; learned?: unknown; recent?: unknown } | null;
     this.quilt.load(mine?.quilt);
-    this.help(session, mine === null ? [] : Array.isArray(mine.learned) ? mine.learned as string[] : "all", mine?.recent);
+    this.help(session, mine === null ? [] : Array.isArray(mine.learned) ? mine.learned as string[] : "all", mine?.recent, !!state);
     if (state) { this.hub.yaw = player.yaw; this.hub.pitch = player.pitch; this.hub.selectSlot(player.slot); }
     else { this.hub.yaw = Math.atan2(-world.look.x, -world.look.z); this.hub.pitch = -0.08; this.hub.selectSlot(0); }
     if (o.x !== null && o.y !== null && o.z !== null) {
@@ -467,7 +471,7 @@ export class App {
     if (o.pitch !== null) this.hub.pitch = o.pitch;
     if (o.time !== null) sim.dayTick = Math.round(o.time * DAY_TICKS) % DAY_TICKS;
     const frameTree = !state && mode === "journey" && o.x === null && o.yaw === null && o.pitch === null;
-    if (!await this.arrive(session, land, near, still, frameTree)) return false;
+    if (!await this.arrive(session, land, near, still, frameTree, frameTree && !this.direct && !saved?.edits && !saved?.damaged.length)) return false;
     if (saved) {
       this.running = saved.id;
       this.saves.play(saved, () => this.draft(session, land));
@@ -480,8 +484,12 @@ export class App {
     return true;
   }
   /** Captures and tests want the bare picture, so nobody is taught there. */
-  private help(session: Session, learned: readonly string[] | "all", recent?: unknown): void {
+  private help(session: Session, learned: readonly string[] | "all", recent?: unknown, restored = false): void {
     const { ui } = this;
+    const existing = this.direct || restored || !!this.saves.pref("shownLooks") || this.saves.worlds().length > (session.shared ? 0 : 1) || learned.length > 0 ||
+      Object.keys(readShared(this.saves.pref("lessons"))).length > 0;
+    this.discovery = this.direct ? null : new Discovery(session.sim, this.saves, this.platform.milestones,
+      session.shared ? "party_join" : restored ? "continue_world" : "new_world", existing);
     this.helper = new Helper({
       sim: session.sim, world: this.land!.world, hub: this.hub, command: (c) => session.command(c), learned: this.direct ? "all" : learned, recent,
       ui: {
@@ -499,7 +507,7 @@ export class App {
   }
 
   /** The land streams around the maker from the next frame on; the loading page follows it. Then the maker may walk. */
-  private async arrive(session: Session, land: Land, near: boolean, still: () => boolean, frameTree = false): Promise<boolean> {
+  private async arrive(session: Session, land: Land, near: boolean, still: () => boolean, frameTree = false, fresh = false): Promise<boolean> {
     const { player } = session.sim, from = near && Math.hypot(this.shot.x - player.x, this.shot.z - player.z) < 60 ? { ...this.shot } : null;
     this.session = session;
     // Creative begins with something to build with. An empty bar would leave a newcomer with nothing to press.
@@ -507,14 +515,21 @@ export class App {
     await land.world.ready(player.x, player.z, FIRM);
     if (!still()) return false;
     if (frameTree) {
-      const eye = { x: player.x, y: player.y + EYE, z: player.z };
-      const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
-      this.hub.yaw = firstView(land.world, eye, land.world.look, this.lens(), aspect).yaw;
+      const start = fresh && firstSteps(land.world, player, land.world.look);
+      if (start) {
+        Object.assign(player, start, { px: start.x, py: start.y, pz: start.z, peak: start.y });
+        this.hub.yaw = start.yaw; this.hub.pitch = start.pitch;
+      } else {
+        const eye = { x: player.x, y: player.y + EYE, z: player.z };
+        const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
+        this.hub.yaw = firstView(land.world, eye, land.world.look, this.lens(), aspect).yaw;
+      }
     }
     await this.painted();
     if (!still()) return false;
     land.inUse = true;
-    if (from) this.rig.glideFrom(from, 1.3);
+    // Give a new Survival player a steady target from the first touch.
+    if (from && !fresh) this.rig.glideFrom(from, 1.3);
     this.looks.prime();
     this.mark("play");
     return true;
@@ -580,6 +595,7 @@ export class App {
     const session = new Session({ world: this.land!.world, mode: play.info.mode, sim: play.sim }), { player } = play.sim;
     play.sim.friendSteps = true;                          // the sound knows whose steps they are
     this.quilt = new Quilt();
+    this.quilt.shared(this.land!.world);
     this.help(session, readShared(this.saves.pref("lessons"))[play.code] ?? []);
     // What the room takes back is shown. The guest's own count of it goes on.
     const { ledger } = play.sim, counted = ledger.onRefused;
@@ -646,13 +662,16 @@ export class App {
     if (q.kind === "bring") return ui.ask({ title: t("friends.askBring", { name: this.saves.worlds().find((w) => w.id === this.running)?.name ?? "" }), text: t("friends.askBring.party"), yes: t("friends.bringYes"), no: t("friends.openNew"), focusDialog: true });
     if (q.kind === "invite") return ui.ask({ title: t("friends.askInvite"), text: place === "shared" && this.friends.crew?.saved === false ? `${t("friends.askInvite.note")} ${t("friends.unsaved")}` : t(place === "solo" ? "friends.askInvite.solo" : place === "shared" ? "friends.askInvite.shared" : "friends.askInvite.note"), yes: t("friends.goThere"), no, focusDialog: true });
     if (q.kind === "strays") return ui.ask({ title: t("save.strays"), text: t("save.strays.note", { names: this.saves.strays().map((w) => w.name).join(", ") }), yes: t("save.strays.yes"), no: t("save.strays.no") });
-    if (q.kind === "elsewhere") return ui.ask({ title: t("save.elsewhere"), text: t("save.elsewhere.note"), yes: t("save.elsewhere.yes"), no: t("common.back") });
+    if (q.kind === "elsewhere") return ui.ask({ title: t("save.elsewhere"), text: t(this.saves.worlds().some(w => w.id === this.running && w.swap) ? "save.two" : "save.elsewhere.note"), yes: t("save.elsewhere.yes"), no: t("common.back") });
     const yes = { again: t("gate.retry"), own: t("gate.ownWorld"), reload: t("gate.reload"), ok: t("common.ok") }[q.offer];
     return ui.ask({ title: t(q.inside ? "gate.ended" : "gate.title"), text: q.inside ? endText(q.why) : q.late ? t("gate.partyRoom") : q.follow && q.why === "world_not_found" ? t("gate.partyLate") : gateText(q.why, q.worlds), yes, no: q.offer === "ok" ? null : t("common.back") });
   }
   private tellPlayer(what: Tell): void {
     const words = { closed: "friends.closed", looking: "gate.looking", signIn: "gate.signIn", switched: "save.switched", visitOver: "gate.switched", reload: "save.reload", broken: "save.broken", seedWaits: "worlds.linkLater", partyOver: "friends.partyOver", leaderGone: "friends.leaderGone", withParty: "friends.withParty" } as const;
-    this.ui.answer(() => t(words[what]));
+    const next = what === "reload" && this.saves.worlds().find(w => w.id === this.running)?.recovery;
+    const split = next && this.announcedCheckpoint !== next;
+    if (split) this.announcedCheckpoint = next;
+    this.ui.answer(() => t(split ? "save.two" : words[what]));
   }
   private async readyToInvite(valid = () => true): Promise<boolean> {
     const { play } = this.friends;
@@ -768,6 +787,10 @@ export class App {
         open: (id) => { this.audio.unlock(); this.openWorld(id); },
         create: (choice) => { this.audio.unlock(); this.create(choice); },
         rename: (id, name) => this.saves.rename(id, name),
+        swap: (id, expected) => {
+          if (this.saves.swap(id, expected)) this.openWorld(id);
+          else this.ui.answer(() => t("save.reload"));
+        },
         remove: (id) => this.saves.remove(id),
         share: (id) => { const w = this.saves.worlds().find((x) => x.id === id); if (w) void platform.share.world({ text: t("worlds.shareText"), seed: w.seed, mode: w.mode }).then((done) => this.shareSaid(done, w.seed)); },
       },
@@ -785,6 +808,7 @@ export class App {
         ping: (kind) => this.ping(kind as PingKind),
       },
       signIn: (reason) => void platform.signIn(reason),
+      freeLooks: () => this.discovery?.skip(),
       pickLook: (id) => {
         if (this.session) this.actors?.people.prepare(id, this.session.view().actors);
         this.looks.pick(id);
@@ -885,6 +909,13 @@ export class App {
     if (this.land) { this.land.stream(view.camera.x, view.camera.z, view.camera.yaw); this.land.take(this.stage === "play" ? undefined : 24); }
     if (core?.running && this.land) {
       core.render(view);
+      // Ready is the title screen. Only the first controllable, presented world frame counts here.
+      if (this.discovery && this.session && !this.session.paused && this.stage === "play" &&
+          this.marks.ready && !this.rig.arriving && !this.ui.blocking && !this.dark && !document.hidden && this.platform.host.phase === "play" &&
+          !core.styles.switching && core.styles.active) {
+        const party = this.friends.play;
+        this.discovery.playing(core.styles.active, !!party && party.crew.some(c => c.id !== party.you && !c.away));
+      }
       this.photos.expose(this.canvas, core.styles.active, core.styles.switching);
       this.frames++; this.settle();
     }
@@ -920,14 +951,8 @@ export class App {
     if (live) {
       session.paused = this.ui.waits || this.dark || (this.opening.still && this.quiet > 0);
       this.helper?.look(dt, this.ui.current);
-      const built = sim.stats.placed;
       const { events, cues } = this.run(session, dt);
-      // A first build is a reason to try the looks. Leave the camera and the
-      // renderer untouched until the player actually asks to see one.
-      if (!built && sim.stats.placed && !this.direct && !this.danger && !this.looks.times.length &&
-          this.looks.now === "pixel" && !this.saves.pref("shownLooks") && this.ui.firstBuild()) {
-        this.saves.setPref("shownLooks", true);
-      }
+      this.discovery?.after(events);
       for (const m of this.helper?.after(events, cues, performance.now(), this.aimed) ?? []) haptics.play(m);
       if (!this.direct) { if (session.shared) this.platform.watchShared(events, sim); else this.platform.watch(events, sim, performance.now() - this.stirredAt < 1500); }
     }
@@ -944,11 +969,15 @@ export class App {
         const marker = helper.wood.point(world, v.eye, this.hub.yaw, dt);
         if (marker) guide = { ...guide, marker };
       }
-      const hud = hudFromSim({ hud: helper ? { ...said, guide } : said, view: v, camera, shoulder: first ? undefined : { eye: v.eye, distance: sim.aim?.distance }, aspect, known: sim.cards, world, brazier: (x, y, z) => sim.brazierAbove(x, y, z), flying: sim.player.flying, online: session.shared });
+      const hud = hudFromSim({ hud: helper ? { ...said, guide } : said, view: v, camera, melee: sim.meleeAim, shoulder: first ? undefined : { eye: v.eye, distance: sim.aim?.distance }, aspect, known: sim.cards, world, brazier: (x, y, z) => sim.brazierAbove(x, y, z), flying: sim.player.flying, online: session.shared });
       if (session.shared) { hud.tags = this.friends.tags(v.actors, camera, aspect); hud.friend = this.friends.way(sim.player, camera, aspect); }
       if (helper) { hud.said = this.dark ? { id: "dark", text: t(session.shared ? "looks.lost.shared" : "looks.lost") } : helper.goals.said; hud.lessons = helper.lessons.open(4, this.hub.laying); hud.later = helper.lessons.waiting(hud.lessons); if (hud.goal) hud.goal.begun = helper.goals.begun; }
       this.aimed = hud.aim === "friend" || hud.aim === "creature" ? "creature" : "other";
       this.danger = hud.hush > 0.15 || hud.health < MOST.health * 0.4;
+      if (this.settings.hints && this.discovery) {
+        hud.hideDiscovery = this.danger || this.dark || hud.resting;
+        hud.discovery = this.discovery.view(this.ui.blocking || this.ui.preparingLook || hud.hideDiscovery ? 0 : dt);
+      }
       this.ui.update(hud);
       this.lay.update(sim.player.slots[this.hub.slot]?.item);
       const hand = sim.player.slots[this.hub.slot]?.item ?? null, puts = sets(hand);
@@ -1009,7 +1038,9 @@ export class App {
   }
   private tell(e: SimEvent): void {
     this.core?.handle(e); this.audio.event(e);
-    if (e.type !== "hurt" || e.target === this.session?.sim.player.id) this.ui.event(e);
+    if (e.type === "hit") {
+      if (e.striker !== undefined && e.striker === this.session?.sim.player.id) this.ui.event(e);
+    } else if (e.type !== "hurt" || e.target === this.session?.sim.player.id) this.ui.event(e);
     if (e.type === "blockChanged") this.quilt.blockChanged(e.edit.x, e.edit.y, e.edit.z, e.edit.state);
   }
 

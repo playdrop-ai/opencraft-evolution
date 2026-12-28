@@ -66,7 +66,10 @@ export class People {
       console.error(`people: ${body} is missing in ${style}`, e);
       if (!here()) return;
       if (level !== LEVEL.pixel) this.lend(id, true);
-      this.again.failed(id, style, () => void this.clothe(style, troupe, body));
+      // A lost motion bank can hide the entire party. Keep a slow retry alive for
+      // missing players until this look holds its own Pixel fallback. Other
+      // looks may release their models as soon as the switch finishes.
+      this.again.failed(id, style, () => void this.clothe(style, troupe, body), this.wardrobe.best(body, level)?.level !== LEVEL.pixel);
     }
   }
   /** Holds the simple body on to a look that waits for its own, and lets go of it. */

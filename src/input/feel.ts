@@ -51,17 +51,18 @@ export class StickTurn {
 /** A body that can be aimed at. `y` is where its feet are. */
 export interface AimBody { x: number; y: number; z: number; wide: number; tall: number; foe?: boolean }
 /** Where to look to face it, and how large it looks from here, as angles from the middle to the side. */
-export interface AimSpot { yaw: number; pitch: number; size: number; far: number; foe: boolean }
+export interface AimSpot { yaw: number; pitch: number; size: number; halfYaw: number; halfPitch: number; far: number; foe: boolean }
 
 /** The body nearest to the middle of the view, within reach and within a hand's width of the aim. */
-export function pickAim(eye: { x: number; y: number; z: number }, yaw: number, pitch: number, bodies: Iterable<AimBody>, reach: number): AimSpot | null {
+export function pickAim(eye: { x: number; y: number; z: number }, yaw: number, pitch: number, bodies: Iterable<AimBody>, reach: number, visible?: (body: AimBody) => boolean): AimSpot | null {
   let best: AimSpot | null = null, least = 0.2;
   for (const b of bodies) {
     const dx = b.x - eye.x, dy = b.y + b.tall / 2 - eye.y, dz = b.z - eye.z, flat = Math.hypot(dx, dz), far = Math.hypot(flat, dy);
     if (far > reach + b.wide / 2 || far < 0.3) continue;
-    const spot = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, flat), size: Math.atan2(Math.max(b.wide, b.tall) / 2, far), far, foe: !!b.foe };
+    const spot = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, flat), size: Math.atan2(Math.max(b.wide, b.tall) / 2, far),
+      halfYaw: Math.atan2(b.wide / 2, flat), halfPitch: Math.atan2(b.tall / 2, far), far, foe: !!b.foe };
     const off = Math.max(0, Math.hypot(wrap(spot.yaw - yaw) * Math.cos(pitch), spot.pitch - pitch) - spot.size);
-    if (off < least) { least = off; best = spot; }
+    if (off < least && (!visible || visible(b))) { least = off; best = spot; }
   }
   return best;
 }
@@ -88,15 +89,19 @@ const ARM = 3.3;
 export const NEAR_MISS = { thumb: 0.2, pad: 0.1 };
 /**
  * A strike that would just miss a foe within arm's reach. Returns the small turn that lands it, or null when the strike
- * is on the foe already or too far off to have been meant for it.
+ * is too far off to have been meant for it. A zero turn means it is already on the foe.
  */
 export function landStrike(yaw: number, pitch: number, spot: AimSpot | null, miss = NEAR_MISS.pad): [number, number] | null {
   if (!spot?.foe || spot.far > ARM) return null;
   // Looking down at something by the feet, a wide turn moves the aim only a little.
-  const ex = wrap(spot.yaw - yaw), ey = spot.pitch - pitch, off = Math.hypot(ex * Math.cos(pitch), ey), inside = spot.size * 0.6;
-  if (off > spot.size + miss) return null;
-  const k = off > inside ? (off - inside) / off : 0;
-  return [ex * k, ey * k];
+  const ex = wrap(spot.yaw - yaw), ey = spot.pitch - pitch;
+  // A tall foe's shoulders are much narrower than its height. Measure
+  // misses outside each edge, then land inside the actual silhouette.
+  const dx = Math.max(0, Math.abs(ex) - spot.halfYaw) * Math.cos(pitch);
+  const dy = Math.max(0, Math.abs(ey) - spot.halfPitch);
+  if (Math.hypot(dx, dy) > miss) return null;
+  const turn = (e: number, half: number) => Math.sign(e) * Math.max(0, Math.abs(e) - half * .6);
+  return [turn(ex, spot.halfYaw), turn(ey, spot.halfPitch)];
 }
 
 const HALF = 0.31, RISE_TIME = 0.17;            // half a body, and the seconds a jump needs to clear a block

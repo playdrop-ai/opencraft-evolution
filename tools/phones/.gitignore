@@ -1,0 +1,7 @@
+android/.gradle/
+android/**/build/
+android/app/src/main/assets/
+ios/Web/
+ios/App/Info.plist
+ios/DerivedData/
+ios/*.xcodeproj/

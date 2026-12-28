@@ -9,6 +9,7 @@ import type { TouchLayer } from "../input/touch";
 import { data, flag, h, svg } from "./dom";
 import { focusFirst, moveFocus, trapTab } from "./focus";
 import { Hotbar } from "./hud/bar";
+import { DiscoveryCard } from "./hud/discovery";
 import { Hands } from "./hud/hands";
 import { Line, untilMorning } from "./hud/line";
 import { Notes, read, type Words } from "./hud/notes";
@@ -29,7 +30,7 @@ import { PackPage } from "./pack/page";
 import { FaintPage, LoadingPage, PausePage, TitlePage } from "./screens/full";
 import { FriendsPage, SignalsPage, type SignalChoice } from "./screens/friends";
 import { HelpPage } from "./screens/help";
-import { LooksPage } from "./screens/looks";
+import { guidedLook, LooksPage } from "./screens/looks";
 import { MapPage } from "./screens/map";
 import type { JournalTab, Page, ScreenId, UiContext } from "./screens/screen";
 import { SettingsPage } from "./screens/settings";
@@ -94,6 +95,13 @@ export class GameUI {
   private readonly pages: Record<Exclude<ScreenId, "">, Page>;
   private readonly stage = h("div", { class: "oc-stage" });
   private page: Page | null = null;
+  private readonly discovery = new DiscoveryCard(() => {
+    const d = this.ctx.state.discovery;
+    if (this.blocking || !d || this.ctx.queued) return;
+    if (d.ready) this.pickLook(d.target);
+    else if (d.hint === "craft" || d.hint === "timber") { this.go("pack"); (this.pages.pack as PackPage).toggleBook(true); }
+    else this.go("looks");
+  });
   private readonly vitals = new Vitals(); private readonly bar: Hotbar; private readonly goal = new Goal(() => { this.goal.toggle(this.el.classList.contains("is-crowded")); this.ctx.cue("move"); });
   /** The way back to things that a faint has cost. */
   private readonly lost = new Pin("pack", " is-lost", 52);
@@ -162,7 +170,7 @@ export class GameUI {
     this.touchLayer = layer; this.packWord = word;
     this.el = h("div", { class: "oc-ui", "data-screen": "", "data-style": this.ctx.look, "data-device": hub.device, "data-mode": "journey", "data-layout": "wide" },
       this.hush, this.hurt, this.blows.el, this.tags.el, touchEl, this.goal.marker, this.lost.el, this.friend.el,
-      h("div", { class: "oc-hud" }, this.cross.el as unknown as Node, this.goal.el, this.dock, this.rail),
+      h("div", { class: "oc-hud" }, this.cross.el as unknown as Node, this.goal.el, this.discovery.el, this.dock, this.rail),
       this.hands.el, this.line.el, this.sleep.el, this.banner.el, this.notes.el, this.notes.call, this.probe, this.stage);
     touchEl.append(this.signalThumb);
     options.root.append(this.el);
@@ -230,6 +238,12 @@ export class GameUI {
       if (this.hands.update(learn ? state.lessons : undefined, learn ? this.room : 0, now, state.aim !== "none", state.later)) this.moved = true;
       flag(this.el, "calls-pack", this.hub.device === "touch" && this.ctx.settings.hints && packCalls(state));
       if (this.goal.update(state.goal, this.width, this.height, this.safe, now, this.boxes) || said || stood !== this.goal.up) this.moved = true;
+      const task = this.ctx.settings.hints && !state.hideDiscovery && !this.asking && !this.ctx.queued && !this.goal.requested ? state.discovery : undefined;
+      const guided = this.discovery.up;
+      if (this.discovery.update(task, this.hub)) this.moved = true;
+      // Make a clean handoff to the survival goal, even if its first hint expired behind the guide.
+      if (guided && !state.discovery && this.ctx.settings.hints && !state.resting && !state.hideDiscovery) this.goal.ask(now);
+      flag(this.goal.el, "is-covered", this.discovery.up);
       // Labels come and go while a hand digs, so they are measured only when a marker could lie under them.
       if (this.moved || ((state.goal?.marker || state.lost || state.friend || this.ctx.layout === "tall") && this.notes.moves !== this.noted)) { if (said && this.line.up) this.line.fit(); this.measure(); }
       if (this.askNews !== !!state.goal) { this.askNews = !!state.goal; this.hints(); }
@@ -265,7 +279,7 @@ export class GameUI {
     const dock = this.height - this.dock.offsetTop;
     if (dock !== this.dockHigh) { this.dockHigh = dock; this.el.style.setProperty("--dock-t", `${dock}px`); }
     const root = this.el.getBoundingClientRect(), box = (el: Element, more = 0): Box => { const b = el.getBoundingClientRect(); return { left: b.left - root.left, top: b.top - root.top, right: b.right - root.left, bottom: b.bottom - root.top + more }; };
-    const hung = this.hands.el.classList.contains("is-on") ? box(this.hands.el) : null, spoken = this.line.up ? box(this.line.el) : null, tall = this.ctx.layout === "tall", goal = this.goal.el;
+    const hung = this.hands.el.classList.contains("is-on") ? box(this.hands.el) : null, spoken = this.line.up ? box(this.line.el) : null, tall = this.ctx.layout === "tall", goal = this.discovery.up ? this.discovery.el : this.goal.el;
     const put = (name: string, v: number) => this.el.style.setProperty(name, `${Math.max(0, Math.round(v))}px`), high = (b: Box | null) => (tall && b ? b.bottom - b.top + 8 : 0);
     put("--said-h", high(spoken)); put("--hands-h", high(hung));
     // Beside the buttons at the top the goal is as wide as they leave it.
@@ -303,7 +317,11 @@ export class GameUI {
 
   event(e: SimEvent): void {
     const now = performance.now();
-    if (e.type === "pickup") this.notes.pickup(e.item, e.count, now);
+    if (e.type === "hit" && e.amount > 0 && e.striker !== undefined) {
+      this.cross.contact(now);
+      haptics.play("break");
+    }
+    else if (e.type === "pickup") this.notes.pickup(e.item, e.count, now);
     else if (e.type === "crafted") { this.notes.crafted(e.item, e.count, now); (this.pages.pack as PackPage).crafted(e.item, e.count); }
     else if (e.type === "cardFound") { const made = RECIPE[e.recipe]?.gives.item; if (made) this.notes.recipe(made, now); }
     else if (e.type === "toolBroke") this.notes.broke(e.item, now);
@@ -439,6 +457,7 @@ export class GameUI {
   // ---- screens ----
 
   get current(): ScreenId { return this.screen; }
+  get preparingLook(): boolean { return this.ctx.queued !== null; }
   /** True while a screen is open. Solo worlds should pause then. */
   get blocking(): boolean { return this.screen !== "" || this.asking !== null; }
   /** Whether a world of one's own should wait. It goes on behind the pack: a furnace burns on while one looks at it, and the night does not wait either. */
@@ -509,6 +528,11 @@ export class GameUI {
   }
 
   pickLook(id: StyleId): void {
+    if (guidedLook(this.ctx, id)) {
+      if (!this.screen) this.go("looks");
+      this.answer(() => t("discover.free"));
+      return;
+    }
     this.sawLooks = true;
     if (this.brushUntil) this.endOffer();
     const { looks, look } = this.ctx;
@@ -624,6 +648,7 @@ export class GameUI {
       if (this.screen === "signals" && a === "pause") { this.close(); return; }
       if (!this.inWorld && this.screen !== "title" && (a === "pack" || a === "book" || a === "map")) return;
       if (this.screen === "title" || this.screen === "loading" || this.screen === "faint") return;
+      if (a === "looks" && !this.screen && this.discovery.up && s.discovery?.ready) { this.pickLook(s.discovery.target); return; }
       if (a === "book") { const pack = this.pages.pack as PackPage; if (this.screen === "pack") pack.toggleBook(); else { this.go("pack"); pack.toggleBook(true); } }
       else if (a === "pack" || a === "map" || a === "looks" || a === "help") { if (this.screen === a) this.close(); else this.go(a); }
       else if (a === "pause") { if (this.screen) this.close(); else this.go(this.ctx.hosted ? "settings" : "pause"); }

@@ -35,7 +35,9 @@ export const shareOf = (a: Pick<ActorView, "young">): number => (a.young ? BROOD
 /** Small legs take more steps for the same way. */
 export const beatOf = (a: ActorView): Beat => {
   const k = 1 / shareOf(a);
-  return { action: a.action, t: a.actionTime, stride: a.stride * k, speed: Math.hypot(a.vx, a.vz) * k, rise: a.vy, pitch: a.pitch, hurt: a.hurt, tint: a.tint ?? 0.5, young: a.young };
+  // The simulation keeps thinking while the model plays a short recoil.
+  const recoil = a.hurt > .45 && a.action !== "die" && a.action !== "rest";
+  return { action: recoil ? "hurt" : a.action, t: recoil ? (1 - a.hurt) / 3 : a.actionTime, stride: a.stride * k, speed: Math.hypot(a.vx, a.vz) * k, rise: a.vy, pitch: a.pitch, hurt: a.hurt, tint: a.tint ?? 0.5, young: a.young };
 };
 /** Gentle creatures that look up at a visitor: height of the head, and how far the neck turns. */
 const CURIOUS: Partial<Record<string, readonly [number, number]>> = { cow: [1.2, 0.8], pig: [0.7, 0.6], sheep: [1.1, 0.8], chicken: [0.6, 1.1], horse: [1.8, 0.8], wolf: [0.75, 1] };

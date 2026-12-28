@@ -48,31 +48,31 @@ export const farm = {
 };
 
 /**
- * Night at the door. Every blow is a real one of the shared world: 6 points from iron, 7 from diamond, and a zombie has 20.
- *   first   comes for Tavi:   1.40, 1.85 Tavi, 2.05 Juno, 2.30 Tavi
+ * Night at the door. Every blow is a real one of the shared world: 7 points from diamond, and a zombie has 20.
+ *   first   comes for Tavi:   1.40, 1.85 Tavi, 2.05 Juno
  *   second  comes for Mira:   2.40, 2.85, 3.30 Mira
- *   third   meets all three:  4.20 Tavi, 4.25 Juno, 4.30 Mira, and once more should one of them miss
- * No zombie comes nearer than its own reach of 1.52 blocks. The room tells of a blow a few frames after the hand has moved.
+ *   third   meets all three:  4.10 Tavi, 4.15 Juno, 4.20 Mira
+ * As soon as a real hit lands the creature is free to recoil and fight back. The room reports hits a few frames later.
  */
 export const hold = ({ camera, fov }) => ({
   about: "Night. Mira sets a lantern and draws her sword, Juno comes running, and the three friends keep the door together.",
   seed, time: NIGHT, frames: 312, mode: "journey", preroll: 200, blocks: stands(),
   players: [
-    { name: "Tavi", styles: ["voxel", "real"], at: q(0.6, null, -2.4), look: [IN + 180, 0], belt: ["iron_sword"], camera, do: [
-      { at: 0.3, aim: q(2.7, 1.15, -3.6), turn: 6 }, ...swings(1.4, 1.85, 2.3), { at: 2.7, aim: q(-0.9, 1.15, -5) }, { at: 3.5, aim: q(1.45, 1.15, -5) }, ...swings(4.2, 4.65), ...jumps(4.95),
+    { name: "Tavi", styles: ["voxel", "real"], at: q(0.6, null, -2.4), look: [IN + 180, 0], belt: ["diamond_sword"], camera, do: [
+      { at: 0.3, aim: q(2.7, 1.15, -3.6), turn: 6 }, ...swings(1.4, 1.85), { at: 2.7, aim: q(-0.9, 1.15, -5) }, { at: 3.5, route: [flat(q(.9, 0, -3.55))], aim: q(1.65, 1.15, -5.2) }, ...swings(4.1), ...jumps(4.95),
     ] },
     { name: "Mira", style: "toon", at: q(-2.2, null, -3), look: [IN, -20], belt: ["lantern", "diamond_sword"], camera: "eyes", fov, do: [
       { at: -0.6, aim: q(-2.2, 0, -1.5) }, { at: 0.35, place: true, for: 0.05 }, { at: 0.7, slot: 1, aim: q(2, 1.2, -3.5) }, { at: 2, aim: q(-1, 1.15, -5), turn: 8 }, ...swings(2.4, 2.85, 3.3),
-      { at: 3.6, route: [flat(q(-0.7, 0, -3.2))], aim: q(1.45, 1.15, -5) }, ...swings(4.3, 4.75), ...jumps(4.95),
+      { at: 3.52, route: [flat(q(-.16, 0, -4.12))], aim: q(1.65, 1.15, -5.2), sprint: true }, ...swings(4.2), ...jumps(4.95),
     ] },
     { name: "Juno", style: "voxel", worn: IRON, at: q(7.2, null, -2.6), look: [IN + 90, 0], belt: ["diamond_sword"], camera: "eyes", do: [
-      { at: 0.95, route: [flat(q(4.5, 0, -2.8))], sprint: true }, { at: 1.6, aim: q(2.6, 1.15, -3.5) }, ...swings(2.05), { at: 2.5, route: [flat(q(3.4, 0, -3.7))] }, { at: 3.5, aim: q(1.45, 1.15, -5) }, ...swings(4.25, 4.7), ...jumps(4.95),
+      { at: 0.95, route: [flat(q(4.5, 0, -2.8))], sprint: true }, { at: 1.6, aim: q(2.6, 1.15, -3.5) }, ...swings(2.05), { at: 2.5, route: [flat(q(3.4, 0, -3.7))] }, { at: 3.65, route: [flat(q(2.90, 0, -4.28))], aim: q(1.65, 1.15, -5.2) }, ...swings(4.15), ...jumps(4.95),
     ] },
   ],
   creatures: [
-    { kind: "zombie", route: [q(5.6, null, -5.6), q(2.75, null, -3.6), q(2.5, null, -3.4)], times: [0, 1.3, 2.8] },
-    { kind: "zombie", route: [q(3.6, null, -9), q(-0.9, null, -5.1), q(-1.2, null, -4.8)], times: [0.2, 2.3, 4] },
-    { kind: "zombie", route: [q(5.4, null, -8.2), q(1.5, null, -5.1), q(1.2, null, -4.6)], times: [2.3, 4.15, 5.2] },
+    { kind: "zombie", freeOnHit: true, route: [q(5.6, null, -5.6), q(2.75, null, -3.6), q(2.5, null, -3.4)], times: [0, 1.3, 2.8] },
+    { kind: "zombie", freeOnHit: true, route: [q(3.6, null, -9), q(-0.9, null, -5.1), q(-1.2, null, -4.8)], times: [0.2, 2.3, 4] },
+    { kind: "zombie", freeOnHit: true, route: [q(5.4, null, -8.2), q(1.5, null, -5.1), q(1.2, null, -4.6)], times: [2.3, 4.15, 5.2] },
   ],
 });
 

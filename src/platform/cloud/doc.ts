@@ -22,7 +22,25 @@ export type Mode = "journey" | "workshop";
 /** The maker, packs and creatures of a world: compressed text, or the plain object when it is small. */
 export type Packed = string | object;
 
+/** The current world and up to four distinct recent histories. Keep this
+ * bounded so one conflicted world cannot consume the entire save indefinitely. */
+export const MAX_CHECKPOINTS = 4;
+/** A reversible checkpoint. Keep the pack together with the exact world
+ * it came from. No nested checkpoints, no new world slot, no double spending. */
+export interface Checkpoint {
+  branch: string;
+  stamp: string; day: number; ticks: number; at: number;
+  regions: Record<string, string>; state: Packed;
+}
+export function checkpoint(w: SavedWorld): Checkpoint {
+  if (w.state === null) throw new Error("empty_checkpoint");
+  const { stamp, day, ticks, at, regions, state } = w;
+  return { branch: w.branch ?? "", stamp, day, ticks, at, regions, state };
+}
+
 export interface SavedWorld {
+  branch?: string;
+  alternates?: Checkpoint[];
   name: string; seed: number;
   /** Version of the world generator that made the land. */
   gen: number;
@@ -81,7 +99,11 @@ const texts = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => 
 function readWorld(v: unknown): SavedWorld | null {
   if (!record(v)) return null;
   const packed = (s: unknown) => typeof s === "string" || record(s);
-  const ok = typeof v.name === "string" && typeof v.stamp === "string" && (v.mode === "journey" || v.mode === "workshop")
+  const valid = (alt: unknown) => record(alt) && typeof alt.stamp === "string" && typeof alt.branch === "string"
+    && [alt.at, alt.day, alt.ticks].every(num) && record(alt.regions) && Object.values(alt.regions).every(r => typeof r === "string") && packed(alt.state);
+  const ok = (v.branch === undefined || typeof v.branch === "string") &&
+    (v.alternates === undefined || (Array.isArray(v.alternates) && v.alternates.every(valid)))
+    && typeof v.name === "string" && typeof v.stamp === "string" && (v.mode === "journey" || v.mode === "workshop")
     && [v.seed, v.gen, v.day, v.ticks, v.made, v.at].every(num)
     && record(v.regions) && Object.values(v.regions).every((r) => typeof r === "string")
     && (v.state === null || packed(v.state))

@@ -18,7 +18,7 @@ import { createFurnace, type Furnace } from "../sim/furnace";
 import { useHands } from "../sim/hands";
 import { emptySlots } from "../sim/inventory";
 import { dropRow } from "../sim/laying";
-import { avatarOf, type Maker } from "../sim/maker";
+import { avatarOf, cancelStroke, type Maker } from "../sim/maker";
 import { getUp, moveMaker } from "../sim/movement";
 import { clamp, len2, lerp } from "../sim/num";
 import { BODY, DROP, NOTICE, SDT, STORM, seconds } from "../sim/tuning";
@@ -125,6 +125,7 @@ export class GuestSim extends Sim {
   /** Takes the room's word for everything about this maker, at the start and after every reconnection. */
   enter(w: Welcome): void {
     const p = this.player, s = w.self;
+    cancelStroke(p);
     this.you = w.you; this.crew = w.crew; this.dayTick = w.dayTick; this.days = w.days;
     p.x = p.px = s.x; p.y = p.py = p.peak = s.y; p.z = p.pz = s.z; p.yaw = p.pyaw = s.yaw; p.pitch = p.ppitch = s.pitch; p.slot = s.slot; p.health = s.health; p.food = s.food; p.air = 1; p.fire = p.draw = p.guard = 0; p.boosts = [];
     p.vx = p.vy = p.vz = 0; p.ride = p.rest = 0; p.fishing = p.grapple = p.meal = p.dig = p.kindle = null;
@@ -412,7 +413,14 @@ export class GuestSim extends Sim {
       if (e.type === "fainted") { this.stats.faints++; this.player.meal = null; if (e.lost) this.player.fallen = { x: e.x, y: e.y, z: e.z, minutes: DROP.fell / 60 }; }
       if (e.type === "hurt" && e.target === this.you) this.struck();
       if (e.type === "dawn") this.stats.dawns++;
-      if (e.type === "hit") { const c = this.ghosts.get(e.target); if (c) c.hurt = 1; }
+      if (e.type === "hit") {
+        const c = this.ghosts.get(e.target);
+        if (c && e.amount > 0) c.hurt = 1;
+        if (e.striker !== undefined) {
+          this.emit({ ...e, striker: e.striker === this.you ? this.player.id : 0 });
+          continue;
+        }
+      }
       this.emit((e.type === "hit" || e.type === "hurt") && e.target === this.you ? { ...e, target: this.player.id } : e);
     }
     if (this.more) this.counted = this.count();                              // the room's own news is nothing it still has to answer
@@ -594,8 +602,8 @@ export class GuestSim extends Sim {
     super.cue(c);
   }
   private untold = 0;
-  /** Seen at once. Whether it was hit, and what comes of it, the room says. */
-  override strike(c: Creature): void { c.hurt = 1; }
+  /** Predict the swing only. Damage feedback waits for the room. */
+  override strike(_c: Creature): void {}
   override wound(): void { /* the room */ }
   override fallOut(): void { /* the room */ }
   override befriended(): void { /* the room counts how often a creature was fed */ }

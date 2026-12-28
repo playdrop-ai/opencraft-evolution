@@ -80,6 +80,7 @@ export class Goal {
   }
   /** It stands on the screen now. */
   get up(): boolean { return !this.el.hidden; }
+  get requested(): boolean { return this.asked && this.up; }
   /** The key that opens it, on devices that have one. */
   label(key: string): void { this.key.set(key); flag(this.more, "has-key", key !== ""); this.press.setAttribute("aria-label", t("act.goal")); }
 
@@ -151,13 +152,26 @@ export function aside<P extends { x: number; y: number }>(p: P, boxes: readonly 
 export class Crosshair {
   readonly el: SVGElement;
   private last = 0;
+  private clearAt = 0;
   private left = 50; private top = 50;
   constructor() {
     const d = "M12 5v14M5 12h14";
-    this.el = svg("svg", { class: "oc-cross", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d, class: "under" }), svg("path", { d, class: "over" }));
+    const diagonal = "M0 0l7 7M24 0l-7 7M0 24l7-7M24 24l-7-7";
+    this.el = svg("svg", { class: "oc-cross", viewBox: "0 0 24 24", "aria-hidden": "true" },
+      svg("path", { d, class: "under" }), svg("path", { d, class: "over" }),
+      svg("g", { class: "oc-contact" }, svg("path", { d: diagonal, class: "under" }), svg("path", { d: diagonal })));
+  }
+  /** Never signal a prediction, a miss, or a hit confirmed for a friend. */
+  contact(now: number): void {
+    this.clearAt = now + 185;
+    this.el.classList.add("is-contact");
   }
   update(s: HudState): void {
     data(this.el as unknown as HTMLElement, "aim", s.aim);
+    if (this.clearAt && performance.now() >= this.clearAt) {
+      this.clearAt = 0;
+      this.el.classList.remove("is-contact");
+    }
     const left = s.reticle ? 50 * (1 + s.reticle.x) : 50, top = s.reticle ? 50 * (1 - s.reticle.y) : 50;
     if (Math.abs(left - this.left) > 0.005 || (left === 50 && left !== this.left)) { this.left = left; this.el.style.left = `${left}%`; }
     if (Math.abs(top - this.top) > 0.005 || (top === 50 && top !== this.top)) { this.top = top; this.el.style.top = `${top}%`; }

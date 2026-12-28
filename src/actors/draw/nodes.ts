@@ -238,7 +238,8 @@ export function actorNodes(look: StyleId, pass: ActorPass, palette: PosePalette,
   // Being hit: a quick warm flush that stays readable in every look.
   // Your own hands take only a hint of it, and no light of their own: in the dark they would outshine everything else.
   const theirs = (pass === "solid" ? others : float(1)) as N, flash = vRest.w.mul(mix(float(0.3), float(1), theirs)) as N;
-  color = mix(color, vec3(1, 0.36, 0.24), flash.mul(0.65));
+  // Preserve the creature's eyes and surface detail through a short warm flash.
+  color = mix(color, vec3(1, 0.36, 0.24), flash.mul(flash).mul(0.38));
   const glow = color.mul(shine).add(vec3(0.5, 0.1, 0.05).mul(flash).mul(theirs).mul(0.5)) as N;
   return { look, pass, position, was, normal, color, rough, metal, sheen: matter.z, glow, open, light, shed, shine: shine.min(1), opacity: pass === "veil" ? vFinish.w : float(1), substance: sub,
     clear: mix(float(1), smoothstep(EYE_FROM, EYE_FULL, positionView.length()), theirs) as N };

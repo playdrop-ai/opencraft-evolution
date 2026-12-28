@@ -99,6 +99,11 @@ function closingLease(build: unknown): boolean {
   if (typeof build !== "string") return false;
   try {
     const previous = JSON.parse(build);
+    if (previous.edition === EDITION && previous.content === CONTENT_MARK) {
+      // The save format is unchanged. Let the previous protocol finish
+      // its last save rather than asking an up-to-date client to reload.
+      return Number.isInteger(previous.wire) && previous.wire >= 0 && previous.wire < NET_VERSION;
+    }
     return Number.isInteger(previous.edition) && previous.edition >= 0 && previous.edition < EDITION;
   } catch { return false; }
 }

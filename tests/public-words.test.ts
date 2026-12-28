@@ -51,7 +51,7 @@ describe.skipIf(!files.length)("every file of the repository", () => {
     expect(found(/captures\/|\bbr[i]ef\b|weak[e]st|private pl[a]ydrop|revi[e]w of/gi, (_, file) => !/^docs\/.*\.md$/.test(file))).toEqual([]);
   });
   it("names the game that made the genre popular once, with the note that belongs to it, and no other game", () => {
-    // The end of the description on the listing may say it too: tests/platform-package.test.ts.
+    // Each store description has a localized comparison checked by tests/platform-package.test.ts.
     expect(found(/mine[c]raft/gi, (_, file) => file === "catalogue.json")).toEqual([expect.stringMatching(/^README\.md: /)]);
     expect(readme).toMatch(/inspired by the genre that Mine[c]raft made popular\. OpenCraft Evolution is not affiliated with or endorsed by Mojang or Microsoft/);
     expect(found(/\bmine[t]est\b|\bluan[t]i\b|\bterr[a]ria\b|\brobl[o]x\b|\bhyt[a]le\b|\bvalh[e]im\b|\bstard[e]w\b/gi)).toEqual([]);

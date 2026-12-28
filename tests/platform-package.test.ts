@@ -68,8 +68,16 @@ describe("catalogue.json", () => {
     expect(app().version).toBe((JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string }).version);
     expect(readFileSync(join(ROOT, "catalogue.json"), "utf8")).not.toMatch(/price|purchase|"tips?"|\bshop\b/i);
   });
-  it("keeps other games and publishers out of every listing", () => {
-    expect(JSON.stringify(catalogue())).not.toMatch(/mine[c]raft|mojang|microsoft/i);
+  it("limits the comparison to body copy with a localized collection and independence notice", () => {
+    const a = app();
+    for (const [lang, v] of Object.entries<any>({ [a.sourceLocale]: a, ...a.listingLocalizations })) {
+      const { description, listingLocalizations: _other, ...rest } = v;
+      expect(JSON.stringify(rest), lang).not.toMatch(/mine[c]raft|mojang|microsoft/i);
+      expect(description.match(/Mine[c]raft/g), lang).toHaveLength(1);
+      expect(description, lang).toMatch(/Mojang[^\n]+Microsoft/);
+      const prefix = lang === "en" ? "" : "/" + lang.toLowerCase();
+      expect(description, lang).toContain("](" + prefix + "/games-like/mine" + "craft)");
+    }
   });
   it("localizes search, controls, credits and every screenshot in all store languages", () => {
     const a = app(), variants = { [a.sourceLocale]: a, ...a.listingLocalizations };

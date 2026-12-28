@@ -176,10 +176,11 @@ describe("living", () => {
 
   it("strikes a creature where the client saw it, and only the room keeps score", async () => {
     const { sim, members: [m], bots: [b, o], floor } = await stage(["Ann", "Bo"]);
-    const heard = listen(o), c = spawn(sim, "sheep", 0.5, floor + 1, -2.2);
+    const own: SimEvent[] = [], heard = listen(o), c = spawn(sim, "sheep", 0.5, floor + 1, -2.2);
     give(m, 0, "stone_sword");
     await until("the creature", () => b.sim.creatures.some((k) => k.id === c.id) && b.sim.player.slots[0]?.item === "stone_sword");
     b.plan = () => {
+      own.push(...b.sim.drain());
       const k = b.sim.creatures.find((t) => t.id === c.id), p = b.sim.player;
       if (!k) { b.hold(STILL); return; }
       const dx = k.x - p.x, dz = k.z - p.z, d = Math.hypot(dx, dz);
@@ -187,7 +188,8 @@ describe("living", () => {
     };
     await until("the end of it", () => !sim.creatures.some((k) => k.id === c.id), 12000);
     await until("both to see it gone", () => [b, o].every((x) => !x.sim.creatures.some((k) => k.id === c.id)));
-    expect(heard.some((e) => e.type === "hit" && e.target === c.id)).toBe(true);
+    expect(own.some(e => e.type === "hit" && e.target === c.id && e.striker === b.sim.player.id)).toBe(true);
+    expect(heard.some(e => e.type === "hit" && e.target === c.id && e.striker === 0)).toBe(true);
     expect(heard.some((e) => e.type === "defeated")).toBe(true);
   }, 300_000);
 

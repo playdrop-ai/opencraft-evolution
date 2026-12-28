@@ -23,6 +23,11 @@ describe("the press that wakes the sound", () => {
     const frames = async (n: number) => { for (let i = 0; i < n; i++) { d.update({ time: t, dt: 0.02, dayPhase: 0.2, region: "plains", hush: 0, underwater: false, camera: { x: 0, y: GROUND + 2, z: 0, yaw: 0 }, actors: [] }); vi.advanceTimersByTime(20); t += 0.02; for (const c of opened) c.run(0.02); await flush(); } };
     return { d, opened, silent, frames, get end() { return end; } };
   };
+  it("never wakes the sound bank again after a fatal graphics failure", async () => {
+    const p = page();
+    p.d.destroy(); p.d.unlock(); await p.frames(85);
+    expect([p.opened.length, p.silent.length]).toEqual([0, 0]);
+  });
   it("never opens a context while the browser is still starting its sound, and is answered as soon as it has", async () => {
     for (const how of ["played", "refused", "silence"] as const) {
       const p = page(); await p.frames(3); expect(p.silent.length).toBe(1); expect(p.silent[0].muted).toBe(true); expect(p.silent[0].src).toMatch(/^data:audio/); expect(p.opened.length).toBe(0);

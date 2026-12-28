@@ -33,6 +33,33 @@ function room(...at: number[]): { sim: SharedSim; all: Member[] } {
   return { sim, all };
 }
 const step = (sim: SharedSim, turns: readonly [Member, Command[]][] = [], input = still()) => { for (const [m, orders] of turns) for (let i = 0; i < 3; i++) sim.play(m, input, i ? [] : orders, i, 0); sim.advance(); };
+it("resolves a single tap on the sixth input even across a short and empty room step", () => {
+  const { sim, all: [ann] } = room(100);
+  const mob = sim.addCreature("zombie", 100.5, G, -2);
+  ann.maker.slots[0] = { item: "iron_sword", count: 1 };
+  step(sim, [[ann, []]], still({ primary: true }));
+  for (let i = 0; i < 2; ++i) sim.play(ann, still(), [], i, 0);
+  sim.advance();
+  sim.advance();
+  expect(sim.told.some(t => t.event.type === "hit")).toBe(false);
+  step(sim, [[ann, []]]);
+  expect(sim.told.map(t => t.event).filter(e => e.type === "hit")).toMatchObject([
+    { target: mob.id, striker: ann.id, amount: 6 },
+  ]);
+});
+
+it("confirms the impact for the player who swung, even if a second player acts before resolution", () => {
+  const { sim, all: [ann, bo] } = room(100, 104);
+  const mob = sim.addCreature("zombie", 104.5, G, -2);
+  bo.maker.slots[0] = { item: "iron_sword", count: 1 };
+  step(sim, [[bo, []]], still({ primary: true }));
+  expect(sim.told.some(t => t.event.type === "hit")).toBe(false);
+  step(sim, [[ann, []], [bo, []]]);
+  expect(sim.told.map(t => t.event).filter(e => e.type === "hit")).toMatchObject([
+    { target: mob.id, striker: bo.id, amount: 6 },
+  ]);
+});
+
 const look = (m: Member, station: string, x: number, y: number, z: number) => { m.open = { station, x, y, z }; };
 
 describe("one chest and two makers", () => {

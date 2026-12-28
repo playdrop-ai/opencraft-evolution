@@ -70,7 +70,7 @@ export class PackPage implements Page {
   private get isGoods(): boolean { return this.creative && this.place === "hands"; }
   private get bookOpen(): boolean { return this.hasBook && (this.isGoods || (this.wantsBook ?? this.opensWithBook)); }
   /** A table is there to make things, so its book lies open. The pack shows the player first, where there is no room for both, unless there is something to make for the goal. */
-  private get opensWithBook(): boolean { return this.place !== "hands" || MAKES.has(this.ui.state.goal?.id ?? "") || this.ui.layout === "wide" || (this.ui.layout === "tall" && innerHeight >= 760); }
+  private get opensWithBook(): boolean { return this.place !== "hands" || this.ui.state.discovery?.hint === "craft" || MAKES.has(this.ui.state.goal?.id ?? "") || this.ui.layout === "wide" || (this.ui.layout === "tall" && innerHeight >= 760); }
 
   render(): void {
     const { ui } = this;
@@ -90,6 +90,7 @@ export class PackPage implements Page {
       this.tray);
     this.el.replaceChildren(this.frame, this.inHand, this.tip);
     if (this.bookOpen) list.render();
+    if (this.bookOpen && !this.isGoods && !this.hand.held && ui.state.discovery?.hint === "craft" && this.book.suggest()) this.about = "book";
     this.slots.get(ui.state.slot)?.el.setAttribute("data-first", "");
     this.update();
   }

@@ -30,7 +30,8 @@ export class HelpPage implements Page {
         row(t(`help.t.${k}`), [h("span", { class: "oc-round" }, icon(({ walk: "arrow", look: "eye", place: "place", dig: "dig", match: "hand", jump: "jump", pack: "pack", send: "right", goal: "help", camera: "gear" } as const)[k]))]))),
       pad: this.sheet("help.pad", [
         row(t("act.walk"), [t("help.p.walk")]), row(t("act.look"), [t("help.p.look")]),
-        ...([["dig", 7], ["place", 6], ["match", 14], ["jump", 0], ["crouch", 1], ["pack", 2], ["offhand", 3], ["map", 8], ["goal", 15], ["sprint", 10], ["fly", 11]] as [Action, number][]).map(([a, b]) => row(t(`act.${a}` as TextKey), [padLabel(b, pad.family)])),
+        ...([["dig", 7], ["place", 6], ["match", 14], ["jump", 0], ["crouch", 1], ["pack", 2], ["offhand", 3], ["map", 8], ["goal", 15], ["sprint", 10], ["camera", 11]] as [Action, number][]).map(([a, b]) => row(t(`act.${a}` as TextKey), [padLabel(b, pad.family)])),
+        row(t("act.fly"), [padLabel(0, pad.family), "×2"]),
         row(t("act.bar"), [padLabel(4, pad.family), padLabel(5, pad.family)]), row(t("looks.title"), [t("help.p.looks")]),
         ...PAD_DOUBLE.map(([, , long]) => row(t(`act.${long}` as TextKey), [promptFor(long, "pad", keys, pad.family)])),
       ], [t("help.p.rows", { place: padLabel(6, pad.family) })], ([["take", 0], ["back", 1], ["half", 2], ["send", 3], ["throw", 6]] as const).map(([k, b]) => row(t(`pack.${k}`), [padLabel(b, pad.family)]))),

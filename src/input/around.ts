@@ -17,6 +17,16 @@ export function surroundings(me: Me, view: { eye: Vec3; actors: readonly ActorVi
   const bodies: AimBody[] = [];
   for (const a of view.actors) if (a.kind !== "maker") { const def = CREATURES[a.kind], k = a.young ? BROOD.size : 1; bodies.push({ x: a.x, y: a.y, z: a.z, wide: def.half * 2 * k, tall: def.height * k, foe: def.hostile }); }
   return {
+    // Cast only for a candidate near the reticle or a close attacker.
+    // An unseen foe must never turn a build tap into a swing at the wall.
+    visible: (b) => {
+      const eye = view.eye, dx = b.x - eye.x, dy = b.y + b.tall / 2 - eye.y, dz = b.z - eye.z;
+      const far = Math.hypot(dx, dy, dz);
+      // Stop at the near face. A low creature may overlap a plant in
+      // its own cell while its front is in clear view.
+      const radius = Math.min(b.wide / Math.max(Math.abs(dx), Math.abs(dz)), b.tall / Math.abs(dy)) / 2;
+      return radius >= 1 || !world.raycast(eye.x, eye.y, eye.z, dx / far, dy / far, dz / far, far * (1 - radius));
+    },
     eye: view.eye, bodies, reach: 7, sets: glass?.sets, taps: glass?.taps,
     under: glass && ((x, y) => {
       const { left, top, width, height } = glass.box();

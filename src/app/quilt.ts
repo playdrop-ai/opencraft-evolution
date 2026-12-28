@@ -68,6 +68,12 @@ export class Quilt {
     };
   }
 
+  /** The room's snapshot already contains flags that were placed before we joined. */
+  shared(world: Pick<import("../world").WorldClient, "forPlaced">): void {
+    this.flags.clear();
+    world.forPlaced(BLOCK.signal_flag, (x, y, z, state) => this.blockChanged(x, y, z, state));
+  }
+
   /** Signal flags are marks a maker sets on purpose, so they follow the blocks. */
   blockChanged(x: number, y: number, z: number, state: number): void {
     this.charts.delete(`${Math.floor(x / PATCH)}.${Math.floor(z / PATCH)}`);

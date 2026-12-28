@@ -18,7 +18,7 @@ import { bagCommand, closeUp } from "./bag";
 import { lightKeg, tendKegs, type Keg } from "./blast";
 import { catchGlow, isLid } from "./deep";
 import { DEEP, deepLamp, ringLit } from "./ring";
-import { MAKER_ID, NO_INPUT, OWN, avatarOf, createMaker, eyeHeight, heldItem, offItem, wornBy, type Boost, type Fallen, type Maker } from "./maker";
+import { MAKER_ID, NO_INPUT, OWN, avatarOf, cancelStroke, createMaker, eyeHeight, heldItem, offItem, wornBy, type Boost, type Fallen, type Maker } from "./maker";
 import { daylightAt, duskEdge, duskStep, phaseOf, sunDirection } from "./clock";
 import { discover, gridMakes, recipeBook, type CardView } from "./crafting";
 import { BEHAVIOUR, boxOf, complete, createCreature, ridden, spawnCreatures, updateCreatures, type Creature } from "./creatures/index";
@@ -133,6 +133,8 @@ export class Sim {
   /** What it says next, once the line that stands there has been read. */
   private later: { id: NoticeId; tick: number } | null = null;
   aim: RayHit | null = null;
+  /** The same unobstructed contact used for attacks, touch and the crosshair. */
+  meleeAim: { id: number; hostile: boolean; distance: number } | null = null;
   readonly name: string;
   private events: SimEvent[] = [];
   private cues: SimCue[] = [];
@@ -256,7 +258,8 @@ export class Sim {
     switch (c.type) {
       case "eat": startMeal(this, p, c.slot); break;
       case "rest": { if (p.rest > 0) { p.rest = 0; getUp(this, p); break; } const at = this.bedNear(); if (at) this.beginRest(p, at); else this.say("rest_no_bed"); break; }
-      default: if (bagCommand(this, p, c)) p.meal = null;
+      // Closing after choosing Eat returns the grid. eatUp checks that the food is still in its slot.
+      default: if (bagCommand(this, p, c) && c.type !== "closeContainer") p.meal = null;
     }
   }
   /** Throws something ahead, the way its owner looks. */
@@ -293,6 +296,7 @@ export class Sim {
     const watched = this.creatures.some((c) => CREATURES[c.kind].hostile && len2(c.x - bed.x, c.z - bed.z) < WATCHED && Math.abs(c.y - bed.y) < 5) || this.waylamps.some((w) => w.state === "awake" && len2(w.x - bed.x, w.z - bed.z) < 48);
     if (watched) { this.say("rest_watched"); return false; }
     this.leaveMount(); closeUp(this, p);
+    cancelStroke(p);
     p.fishing = null; p.rest = REST_TICKS; p.lie = bed.lie; p.vx = p.vy = p.vz = 0; p.dig = null; p.flying = false; p.draw = p.guard = 0;
     p.x = bed.x; p.y = bed.y; p.z = bed.z; p.peak = p.y;
     dropRow(p);
@@ -375,15 +379,20 @@ export class Sim {
   }
   addCreature(kind: CreatureKind, x: number, y: number, z: number): Creature { const c = createCreature(this, kind, x, y, z); this.creatures.push(c); return c; }
   /** A blow at a creature. `by` is who dealt it, 0 for nobody. */
-  strike(c: Creature, amount: number, fromX: number, fromZ: number, light: boolean, by = 0): void {
+  strike(c: Creature, amount: number, fromX: number, fromZ: number, light: boolean, by = 0, contact?: Vec3): void {
     if (c.health <= 0) return;
     // Nobody hurts what is theirs by a slip of the hand.
     if (c.friend && by === this.player.id && c.owner === this.whose()) return;
     const dealt = BEHAVIOUR[c.kind].struck?.(this, c, amount, fromX, fromZ, light) ?? amount;
-    this.emit({ type: "hit", target: c.id, amount: dealt, x: c.x, y: c.y + boxOf(c).height * 0.6, z: c.z });
+    const point = contact ?? { x: c.x, y: c.y + boxOf(c).height * 0.6, z: c.z };
+    this.emit({ type: "hit", target: c.id, amount: dealt, ...point, ...(contact ? { striker: by } : {}) });
     if (dealt <= 0) return;
     const l = len2(c.x - fromX, c.z - fromZ) || 1, push = 7 / (1 + CREATURES[c.kind].health * 0.03);
-    c.vx += (c.x - fromX) / l * push; c.vz += (c.z - fromZ) / l * push;
+    const nx = (c.x - fromX) / l, nz = (c.z - fromZ) / l;
+    // A charging creature used to absorb the entire impulse. Cancel just
+    // its inward velocity on contact, preserving lateral motion and gravity.
+    const impulse = contact ? push - Math.min(0, c.vx * nx + c.vz * nz) : push;
+    c.vx += nx * impulse; c.vz += nz * impulse;
     if (!CREATURES[c.kind].flies && c.ground) { c.vy = 3.5; c.ground = false; }
     if (by === this.player.id) this.sic(c);
     this.wound(c, dealt, by);
@@ -649,7 +658,7 @@ export class Sim {
     return {
       dayPhase: phase, sunDir: sunDirection(phase), daylight: daylightAt(phase), hush: this.hush, underwater: p.under,
       region: this.world.regionAt?.(Math.floor(p.x), Math.floor(p.z), Math.floor(p.y)) ?? "", actors, drops,
-      target: this.aim ? { x: this.aim.x, y: this.aim.y, z: this.aim.z, face: this.aim.face, dig: p.dig?.amount ?? 0 } : null,
+      target: this.aim && !this.meleeAim ? { x: this.aim.x, y: this.aim.y, z: this.aim.z, face: this.aim.face, dig: p.dig?.amount ?? 0 } : null,
       held: heldItem(p), offhand: offItem(p), eye: { x, y: y + eyeHeight(p) - lift, z, yaw, pitch }, grapple: p.grapple,
     };
   }
@@ -702,7 +711,7 @@ export class Sim {
     this.wet = by(s.wet); this.loose = by(s.loose); this.dying = by(s.dying); this.grows = by(s.grows); this.kegs = by(s.kegs);
     // The list of goals has changed since some saves were made. Those start at the top and skip whatever is already met.
     this.goal = s.guide === GUIDE_VERSION ? s.goal : 0;
-    this.open = null; this.aim = null; this.notice = null; this.later = null; this.events = []; this.cues = []; this.placed = true; this.unsure = true;
+    this.open = null; this.aim = null; this.meleeAim = null; this.notice = null; this.later = null; this.events = []; this.cues = []; this.placed = true; this.unsure = true;
   }
   /** Digest of the full state, including every edit made so far. Two runs that agree here agree everywhere. */
   hash(): string { const d = new Digest(); d.any(this.snapshot()); return d.hex(); }

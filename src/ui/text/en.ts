@@ -4,6 +4,22 @@
  * A key that ends in ".one" is the same sentence for a single thing. `t` picks it by itself when `n` calls for it.
  */
 export const en = {
+  "save.swap": "Switch saves",
+  "save.two": "Two packs changed. Both saves are in Your worlds.",
+  "save.swap.note": "Switch to the other world and pack? You can switch back here.",
+  "discover.timber": "Get a log to craft or win a fight",
+  "discover.unlock": "Unlock {style}",
+  "discover.unlocked": "{style} unlocked",
+  "discover.try": "Try {style}",
+  "discover.break": "Hold to break 3 blocks",
+  "discover.pickup": "Walk over the drops",
+  "discover.place": "Place 2 blocks",
+  "discover.tap": "Tap to place 2 blocks",
+  "discover.select": "Select a block in the bar",
+  "discover.collect": "Break and collect blocks",
+  "discover.craft": "Craft an item or defeat a creature",
+  "discover.build": "Place 12 blocks",
+  "discover.free": "Use all looks now",
   "title.tagline": "One world, four looks.",
   "title.journey": "Survival", "title.journey.note": "Gather, craft, survive the night.",
   "title.workshop": "Creative", "title.workshop.note": "Every block, free flight, no danger.",

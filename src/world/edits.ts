@@ -81,6 +81,13 @@ export class EditStore {
     const cells = this.chunks.get(key);
     if (cells) for (const [index, entry] of cells) yield [index, entry % 65536];
   }
+  /** Visit one kind of placed block without allocating a sorted copy of a whole build. */
+  forPlaced(id: number, visit: (x: number, y: number, z: number, state: BlockState) => void): void {
+    for (const [key, cells] of this.chunks) for (const [index, entry] of cells) {
+      const state = entry % 65536;
+      if (stateId(state) === id) visit(keyX(key) * 16 + (index & 15), index >> 8, keyZ(key) * 16 + ((index >> 4) & 15), state);
+    }
+  }
   /** Every edit in one fixed order, whatever order they were made in. */
   list(): EditCell[] {
     const out: EditCell[] = [];

@@ -23,7 +23,7 @@ describe("the lamps of the land", () => {
   const flood = (lamps: readonly (readonly number[])[]) => (x: number, y: number, z: number): number => { const l = Math.max(0, ...lamps.map(([a, b, c, s]) => s - Math.abs(x - a) - Math.abs(y - b) - Math.abs(z - c))); return y < 41 ? 0 : (l << 8) | (Math.max(0, l - 2) << 4) | Math.max(0, l - 6); };
   const land = (lamps: readonly (readonly [number, number, number, string])[]): WorldView => {
     const at = new Map(lamps.map(([x, y, z, key]) => [`${x},${y},${z}`, makeState(BLOCK[key])]));
-    return { seed: 1, isLoaded: () => true, top: () => 40, get: (x: number, y: number, z: number) => at.get(`${x},${y},${z}`) ?? (y < 41 ? makeState(BLOCK.stone) : 0), light: flood(lamps.map(([x, y, z, key]) => [x, y, z, blockDef(BLOCK[key]).glow[0]])) } as unknown as WorldView;
+    return { seed: 1, isLoaded: () => true, top: (x: number, z: number) => Math.max(40, ...lamps.filter(l => l[0] === x && l[2] === z).map(l => l[1])), get: (x: number, y: number, z: number) => at.get(`${x},${y},${z}`) ?? (y < 41 ? makeState(BLOCK.stone) : 0), light: flood(lamps.map(([x, y, z, key]) => [x, y, z, blockDef(BLOCK[key]).glow[0]])) } as unknown as WorldView;
   };
   it("are found cell by cell from their light, wherever in a chunk they stand and next to brighter ones", () => {
     for (let k = 0; k < 256; k += 7) { const x = k & 15, z = k >> 4, seen = new Set<string>(); brightPlaces(land([[x, 41 + (k % 3), z, "torch"]]), 0, 0, (a, b, c) => { seen.add(`${a},${b},${c}`); }); expect([...seen], `${x},${z}`).toEqual([`${x},${41 + (k % 3)},${z}`]); }
@@ -33,6 +33,18 @@ describe("the lamps of the land", () => {
     for (const id of FLAMES.keys()) { const l = lampAt(3, 50, 4, makeState(id))!; expect(l.id).toBe(id); expect(l.y - 50).toBeGreaterThan(0.1); expect(l.y - 50).toBeLessThan(1); expect(l.r, "warm").toBeGreaterThan(l.b); }
     const post = lampAt(0, 0, 0, makeState(BLOCK.torch))!, wall = lampAt(0, 0, 0, makeState(BLOCK.torch, V_WALL))!; expect([post.x, post.z]).toEqual([0.5, 0.5]); expect(Math.hypot(wall.x - 0.5, wall.z - 0.5)).toBeGreaterThan(0.2); expect(wall.y).toBeGreaterThan(post.y);
     expect(lampAt(0, 0, 0, makeState(BLOCK.campfire, V_DIMMED))).toBeNull(); expect(lampAt(0, 0, 0, makeState(BLOCK.stone))).toBeNull();
+  });
+  it("keeps a new flame until the worker lights it and drops it as soon as it is removed", () => {
+    const watch = new LampWatch(0), torch = BLOCK.torch, dark = { ...land([[5, 41, 4, "torch"]]), light: () => 0 };
+    watch.edit(5, 41, 4, 0, torch);
+    for (let i = 0; i < 3; i++) {
+      watch.step(dark, 5, 4);
+      expect(watch.lamps).toHaveLength(1);
+    }
+    watch.step(land([[5, 41, 4, "torch"]]), 5, 4);
+    expect(watch.lamps).toHaveLength(1);
+    watch.edit(5, 41, 4, torch, 0);
+    expect(watch.lamps).toHaveLength(0);
   });
   it("are watched a chunk at a time, and the list changes only with the land", () => {
     const watch = new LampWatch(24), one = land([[3, 41, 3, "torch"]]); for (let i = 0; i < 60; i++) watch.step(one, 8, 8);

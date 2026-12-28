@@ -22,6 +22,13 @@ export function lookPicture(style: StyleId, source = pictures): HTMLImageElement
   return h("img", { alt: "", src: source[style], draggable: false, decoding: "async" });
 }
 
+export function lookMiniature(id: StyleId): HTMLImageElement { return lookPicture(id, miniatures); }
+
+export function guidedLook(ui: UiContext, id: StyleId): boolean {
+  const d = ui.state.discovery;
+  return !!(ui.playing && ui.settings.hints && d && id !== ui.look && STYLES.indexOf(id) > d.unlocked);
+}
+
 /** A tap picks a style. Holding or sliding a finger compares local
  * screenshots, so exploring on a metered connection never starts a load. */
 export function titleLooks(current: StyleId, pick: (id: StyleId) => void): HTMLElement {
@@ -95,7 +102,14 @@ export class LooksPage implements Page {
       class: "oc-chip oc-take", type: "button", on: { click: () => this.openCard() },
     }, icon("share", 18), t("photo.title")) : null;
     const controls = photo ? h("div", { class: "oc-view-actions" }, camera, photo) : camera;
-    this.el.replaceChildren(panes, controls, h("p", { class: "oc-muted" }, t("looks.hint")));
+    const free = this.ui.playing && this.ui.settings.hints && this.ui.state.discovery && this.ui.state.discovery.unlocked < 3;
+    const foot = free ? h("button", { type: "button", class: "oc-chip oc-all-looks", on: { click: () => {
+      this.ui.host.freeLooks?.();
+      this.ui.state.discovery = undefined;
+      this.render();
+      this.ui.cue("move");
+    } } }, t("discover.free")) : h("p", { class: "oc-muted" }, t("looks.hint"));
+    this.el.replaceChildren(panes, controls, foot);
     this.update();
   }
 
@@ -136,10 +150,13 @@ export class LooksPage implements Page {
     if (this.card) { this.card.update(); return; }
     for (const p of this.panes) {
       const status = this.ui.looks[p.id], now = this.ui.look === p.id, wait = this.ui.queued === p.id, percent = Math.round(status.progress * 100);
-      const key = `${now}${wait}${status.state}${percent}`;
+      const guided = guidedLook(this.ui, p.id);
+      const key = `${now}${wait}${status.state}${percent}${guided}`;
       if (key === p.last) continue;
       p.last = key;
-      const words = now ? t("looks.now") : status.state === "warming" ? t("looks.warming", { n: percent }) : wait ? t("looks.queued") : status.state === "ready" ? t("looks.ready") : status.state === "failed" ? t("looks.failed") : t("looks.waiting");
+      const task = p.id === "voxel" ? "break" : p.id === "toon" ? "place" : this.ui.state.mode === "workshop" ? "build" : "craft";
+      flag(p.el, "is-guided", guided);
+      const words = guided ? t(`discover.${task}`) : now ? t("looks.now") : status.state === "warming" ? t("looks.warming", { n: percent }) : wait ? t("looks.queued") : status.state === "ready" ? t("looks.ready") : status.state === "failed" ? t("looks.failed") : t("looks.waiting");
       p.state.textContent = words;
       flag(p.el, "is-now", now); flag(p.el, "is-queued", wait);
       if (now) p.el.dataset.first = ""; else delete p.el.dataset.first;

@@ -1,5 +1,5 @@
 /**
- * Joins the state of two histories of one world. The longer one leads; from the other we take what belongs to the place
+ * Joins the state of two histories of one world. The history with the sole pack change leads, otherwise the longer one leads; from the other we take what belongs to the place
  * and not to the maker: what was put into chests and furnaces, what is growing, known lamps, rekindled Waylamps, found cards.
  *
  * Nothing in a box may vanish. What the other history put in since the shared version is added to the leading one's
@@ -29,6 +29,53 @@ const boxes = (v: unknown): boolean => listed(v) && v.every((c) => listed(c) && 
 const hearths = (v: unknown): boolean => listed(v) && v.every((c) => listed(c) && typeof c[0] === "string" && listed((c[1] as Partial<Furnace> | null)?.slots));
 const readable = (s: Joined | null | undefined): s is Joined => !!s && typeof s === "object" && boxes(s.containers) && hearths(s.furnaces) && (s.spill === undefined || boxes(s.spill))
   && [s.lamps, s.waylamps, s.seen, s.cards, s.grows, s.dying, s.loose, s.wet].every(listed);
+
+/**
+ * Keep a pack together with its matching floor drops, boxes, statistics and player. Adding the two
+ * inventories would duplicate items taken from a chest, or bring back ingredients used for a craft.
+ * Only a known common ancestor can establish that just one side touched the pack.
+ */
+function sameSlots(a: Slots | undefined, b: Slots | undefined): boolean {
+  return !!a && !!b && a.length === b.length && a.every((s, i) =>
+    s?.item === b[i]?.item && s?.count === b[i]?.count && s?.wear === b[i]?.wear);
+}
+
+/** Emptying a chest into a wall can leave the exact same pack as before.
+ * Preserve that history too. Crop timers, movement and a hotbar selection
+ * alone never justify a second copy of the world. */
+function movedStock(now: Joined, base: Joined, blocks: ReadonlySet<string>): boolean {
+  const boxes = new Map(now.containers);
+  // Some older saves have only a container record and no matching terrain
+  // edit. If its record vanished, joinStates recovers the contents as a spill.
+  // An emptied chest, or a removal seen in the land, does prove stock moved.
+  if (base.containers.some(([k, cells]) => (boxes.has(k) || blocks.has(k)) &&
+    cells.some(Boolean) && added(cells, boxes.get(k) ?? []).length > 0)) return true;
+  const ovens = new Map(now.furnaces);
+  return base.furnaces.some(([k, f]) => {
+    const cells = ovens.get(k)?.slots;
+    if (!cells) return blocks.has(k) && f.slots.some(Boolean);
+    // Burning fuel and turning input into the matching output can run unattended.
+    const [raw, fuel, done] = f.slots, out = cells[2];
+    if (done && (out?.item !== done.item || out.count < done.count)) return true;
+    if (!raw) return !!fuel && (cells[1]?.item !== fuel.item || cells[1].count < fuel.count);
+    const used = raw.count - (cells[0]?.item === raw.item ? cells[0].count : 0);
+    if (used <= 0) return false;
+    return !out || smeltOf(raw.item)?.gives !== out.item || out.count - (done?.count ?? 0) < used;
+  });
+}
+
+export function packChoice(lead: unknown, other: unknown, base: unknown, blocks: ReadonlySet<string> = new Set()): "lead" | "other" | "split" {
+  const a = lead as Joined | null, b = other as Joined | null, c = base as Joined | null;
+  if (!readable(a) || !readable(b) || a.v !== b.v || a.seed !== b.seed ||
+      a.mode !== "journey" || b.mode !== "journey" || !listed(a.player?.slots) || !listed(b.player?.slots)) return "lead";
+  const equal = sameSlots(a.player.slots, b.player.slots);
+  if (!readable(c) || c.v !== a.v || c.seed !== a.seed || !listed(c.player?.slots)) return equal ? "lead" : "split";
+  const left = !sameSlots(a.player.slots, c.player.slots) || movedStock(a, c, blocks);
+  const right = !sameSlots(b.player.slots, c.player.slots) || movedStock(b, c, blocks);
+  if (!left && right) return "other";
+  if (!left || !right) return "lead";
+  return equal && !movedStock(a, b, blocks) && !movedStock(b, a, blocks) ? "lead" : "split";
+}
 
 const count = (slots: Slots, item: string): number => slots.reduce((n, s) => n + (s?.item === item ? s.count : 0), 0);
 /** What `slots` holds beyond `before`: as many of each item as there are more, those first whose wear was not there before. */

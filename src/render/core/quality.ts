@@ -90,13 +90,14 @@ export class DynamicResolution {
   starved = 0;
   /** Seconds in a row at full scale with more than a third of every slot left over. */
   room = 0;
+  private severe = 0;
   private sum = 0; private frames = 0; private calm = 0; private wait = 8; private sinceUp = Infinity;
   private work: number[] = [];
   constructor(private min: number, private targetMs: number) {}
 
   configure(min: number, targetMs: number): void { this.min = min; this.targetMs = targetMs; this.scale = Math.max(this.scale, min); this.fresh(); }
   /** Forget the running window, for example after a loading hitch. */
-  settle(): void { this.sum = this.frames = 0; }
+  settle(): void { this.severe = this.sum = this.frames = 0; }
   /** Another scene is on screen: what a picture took before says nothing any more. */
   fresh(): void { this.settle(); this.work.length = 0; this.room = this.starved = 0; }
 
@@ -107,14 +108,19 @@ export class DynamicResolution {
 
   /** Feed the time between two presented frames and the refresh of the screen, if known. Returns true when `scale` changed. */
   sample(ms: number, tick = 0): boolean {
-    if (!this.enabled || ms > 250) { this.settle(); return false; }   // a tab switch or a load, not a slow scene
-    this.sinceUp += ms / 1000;
+    if (!this.enabled || !Number.isFinite(ms) || ms <= 0) { this.settle(); return false; }
+    // One long pause says little. Five consecutive frames below 10 fps call for a quick
+    // step down, even when GPU timers are unavailable or the main thread is the bottleneck.
+    this.severe = ms >= Math.max(100, this.targetMs * 3) ? this.severe + 1 : 0;
+    const struggling = this.severe >= 5;
+    if (ms > 250 && !struggling) { this.sum = this.frames = 0; return false; }
+    this.sinceUp += Math.min(ms, 250) / 1000;
     const { targetMs, busy } = this;
     // The screen is the slow one when a picture would fit well inside one of its refreshes.
     const slot = tick > targetMs * 1.05 && busy !== null && busy < tick * 0.75 ? tick : targetMs;
     this.sum += Math.min(HITCH, ms / slot);
-    if (++this.frames < 45) return false;
-    const pace = this.sum / this.frames, seconds = (this.sum * slot) / 1000, slow = pace > SLOW && (busy === null || busy > targetMs * LOADED);
+    if (++this.frames < 45 && !struggling) return false;
+    const pace = this.sum / this.frames, seconds = (this.sum * slot) / 1000, slow = struggling || (pace > SLOW && (busy === null || busy > targetMs * LOADED));
     this.settle();
     this.starved = slow && this.scale <= this.min ? this.starved + 1 : 0;
     this.room = pace < STEADY && this.scale >= 1 && busy !== null && busy < slot * ROOM_FOR_TIER ? this.room + seconds : 0;

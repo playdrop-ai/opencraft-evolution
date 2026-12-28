@@ -9,7 +9,7 @@ import { CREATURES } from "../src/content/creatures";
 import type { ActorView } from "../src/contract";
 import { InputHub, surroundings, type Glass, type HubEvent } from "../src/input";
 import { inAir, sets } from "../src/app/why";
-import { blockDef } from "../src/content/blocks";
+import { BLOCK, blockDef } from "../src/content/blocks";
 import { through, toward, underFinger, type Lens } from "../src/input/finger";
 import { localConnector } from "../src/net/local";
 import { lookVector } from "../src/sim/hands";
@@ -148,6 +148,27 @@ describe("a finger that rests on a block", () => {
     };
     expect([far("journey", -4), far("journey", -7), far("workshop", -7), far("workshop", -10)]).toEqual([true, false, true, false]);
     expect([far("journey", -4, 3.9), far("journey", -7, 3.9)]).toEqual([true, false]);
+  });
+  it("lets a thumb place a block even when a zombie is right behind the wall", () => {
+    const { w, sim } = wall();
+    w.put(0, FLOOR + 2, -2, "stone");
+    give(sim, 0, "dirt", 4);
+    const p = phone(sim, w, TALL, 0, { sets: true });
+    p.extra.push({ id: 99, kind: "zombie", x: .5, y: FLOOR + 1, z: -2.4 } as ActorView);
+    p.frames(3);
+    p.finger("pointerdown", 1, 195, 422); p.frames(2);
+    p.finger("pointerup", 1, 195, 422); p.frames(12);
+    expect(p.digs).toEqual([]);
+    expect(w.get(0, FLOOR + 2, -1)).toBe(BLOCK.dirt);
+  });
+  it("turns toward a held block when the foe ahead is behind stone", () => {
+    const { w, sim } = wall();
+    w.put(0, FLOOR + 2, -2, "stone");
+    const p = phone(sim, w), at = p.onGlass(1.5, FLOOR + 3.5, -2);
+    p.extra.push({ id: 99, kind: "zombie", x: .5, y: FLOOR + 1, z: -2.45 } as ActorView);
+    p.frames(2);
+    p.finger("pointerdown", 1, at.x, at.y); p.frames(35);
+    expect(p.hub.yaw).toBeLessThan(-.1);
   });
   it("leaves the view alone in a fight, and leaves a creature under the finger in peace", () => {
     const { w, sim } = wall(), p = phone(sim, w), at = p.onGlass(1.5, FLOOR + 3.5, -2);

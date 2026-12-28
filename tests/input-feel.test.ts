@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAY_TICKS, type CreatureKind } from "../src/contract";
+import { CREATURES } from "../src/content/creatures";
 import { InputHub, surroundings, type HubEvent, type PadState } from "../src/input";
 import { SmoothLook, StickTurn, helpAim, landStrike, pickAim, stepAhead, thumbGain } from "../src/input/feel";
 import { LookGesture } from "../src/input/gestures";
@@ -75,7 +76,7 @@ describe("hopping up by itself", () => {
 });
 
 describe("aim help", () => {
-  const spot = { yaw: 0.05, pitch: 0, size: 0.1, far: 2, foe: true };
+  const spot = { yaw: 0.05, pitch: 0, size: 0.1, halfYaw: 0.1, halfPitch: 0.1, far: 2, foe: true };
   it("slows down on a body, never pushes past it, and does nothing by itself", () => {
     expect(helpAim(0, 0, 0, 0, spot)).toEqual([0, 0]);
     expect(Math.abs(helpAim(-0.02, 0, 0.05, 0, spot)[0])).toBeLessThan(0.02);
@@ -86,6 +87,20 @@ describe("aim help", () => {
     const off = landStrike(0, 0, { ...spot, yaw: 0.17 })!; expect(off[0]).toBeGreaterThan(0.1); expect(Math.abs(0.17 - off[0])).toBeLessThan(0.1);
     expect(landStrike(0, 0, { ...spot, yaw: 0.3 })).toBeNull(); expect(landStrike(0, 0, { ...spot, far: 5 })).toBeNull(); expect(landStrike(0, 0, { ...spot, foe: false })).toBeNull();
     expect(landStrike(0.05, 0, spot)).toEqual([0, 0]);
+  });
+  it.each(["zombie", "skeleton"] as const)("lands a small lateral miss on a narrow %s", kind => {
+    const { half, height } = CREATURES[kind];
+    const target = { x: 0, y: 0, z: -2, tall: height, wide: half * 2, foe: true };
+    const eye = { x: 0, y: 1.62, z: 0 }, yaw = 13 * Math.PI / 180;
+    const spot = pickAim(eye, yaw, 0, [target], 4);
+    expect(Math.tan(yaw) * 2).toBeGreaterThan(half);
+    for (const tolerance of [.1, .2]) {
+      const [dx, dy] = landStrike(yaw, 0, spot, tolerance)!;
+      expect(Math.abs(Math.tan(yaw + dx)) * 2).toBeLessThan(half);
+      const y = eye.y + Math.tan(dy) * 2 / Math.cos(yaw + dx);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(height);
+    }
   });
   it("picks the body nearest to the aim", () => {
     const eye = { x: 0, y: 1.58, z: 0 }, b = (x: number, z: number) => ({ x, y: 0, z, wide: 0.7, tall: 0.5, foe: true });
@@ -119,7 +134,7 @@ describe("aim help", () => {
     return struck;
   }
   it("gives a rough thumb clearly more strikes on small foes", () => {
-    for (const [kind, least] of [["spider", 1.15], ["emberwisp", 1.25], ["hushling", 1]] as const) {
+    for (const [kind, least] of [["spider", 1.15], ["emberwisp", 1.25], ["hushling", 1], ["zombie", 1], ["skeleton", 1]] as const) {
       let on = 0, off = 0; for (let seed = 1; seed < 9; seed++) { on += duel(kind, true, seed * 7 + 1); off += duel(kind, false, seed * 7 + 1); }
       expect(on, `${kind}: ${on} strikes with help, ${off} without`).toBeGreaterThan(off * least);
     }

@@ -4,7 +4,7 @@
  * Every style that cannot mirror the picture itself asks here, and paints the road in its own way.
  */
 import * as THREE from "three/webgpu";
-import { CHUNK, stateId, stateVariant, type Vec3, type WorldView } from "../../contract";
+import { CHUNK, HEIGHT, stateId, stateVariant, type Vec3, type WorldView } from "../../contract";
 import { BLOCK, blockDef } from "../../content/blocks";
 import { pickBoxes } from "../../world/shapes";
 import { isUpper, V_DIMMED, V_WALL } from "../../world/variants";
@@ -27,7 +27,17 @@ const lampShare = (l: number): number => ((l >> 8) & 15) + ((l >> 4) & 15) + (l 
  * block that shines, some of them twice; what lies in the next chunk belongs to that one.
  */
 export function brightPlaces(world: WorldView, x0: number, z0: number, found: (x: number, y: number, z: number, state: number) => void): void {
-  const top = Math.min(126, Math.max(world.top(x0 + 3, z0 + 3), world.top(x0 + 12, z0 + 3), world.top(x0 + 3, z0 + 12), world.top(x0 + 12, z0 + 12)) + 12);
+  // Column heights are cached. Four samples can miss a one-block-wide tower entirely.
+  let top = 0;
+  for (let z = z0; z < z0 + CHUNK; z++) for (let x = x0; x < x0 + CHUNK; x++) {
+    const y = world.top(x, z);
+    top = Math.max(top, y + 2);
+    if (y === HEIGHT - 1) {
+      const s = world.get(x, y, z);
+      if (s && blockDef(s).glow[0] > 0) found(x, y, z, s);
+    }
+  }
+  top = Math.min(top, HEIGHT - 2);
   for (let y = 2; y <= top; y += 3) for (const mz of MIDDLES) for (const mx of MIDDLES) {
     const l = world.light(x0 + mx, y, z0 + mz);
     // No light at all: the cell is solid, and a lamp may stand right on it.
@@ -73,6 +83,17 @@ export class LampWatch {
     this.lamps = []; this.version++;
   }
 
+  /** Apply nearby placements immediately. The worker can still be calculating the new light. */
+  edit(x: number, y: number, z: number, before: number, state: number): void {
+    if (!FLAMES.has(stateId(before)) && !FLAMES.has(stateId(state))) return;
+    const key = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`, tile = this.tiles.get(key), added = lampAt(x, y, z, state);
+    const lamps = (tile?.lamps ?? []).filter((l) => Math.floor(l.x) !== x || Math.floor(l.y) !== y || Math.floor(l.z) !== z);
+    if (added) lamps.push(added);
+    else if (!tile || tile.lamps.length === lamps.length) return;
+    this.tiles.set(key, { lamps, mark: "changed" });
+    this.lamps = [...this.tiles.values()].flatMap((t) => t.lamps); this.version++;
+  }
+
   /** Looks at the next chunk. */
   step(world: WorldView, x: number, z: number): void {
     // Every second look goes to the nine chunks about the player: a fire somebody has just built should not wait for its flame.
@@ -80,7 +101,17 @@ export class LampWatch {
     const [dx, dz] = this.ring[far && turn % 2 ? near + (this.cursor = (this.cursor + 1) % far) : (far ? turn >> 1 : turn) % near], tx = Math.floor(x / CHUNK) + dx, tz = Math.floor(z / CHUNK) + dz, key = `${tx},${tz}`;
     if (!world.isLoaded(tx * CHUNK + 8, tz * CHUNK + 8)) return;
     const seen = new Set<string>(), lamps: Lamp[] = [];
-    brightPlaces(world, tx * CHUNK, tz * CHUNK, (px, py, pz, s) => { const at = `${px},${py},${pz},${s}`, l = seen.has(at) ? null : lampAt(px, py, pz, s); if (l) { seen.add(at); lamps.push(l); } });
+    const take = (px: number, py: number, pz: number, s: number) => {
+      const at = `${px},${py},${pz},${s}`, l = seen.has(at) ? null : lampAt(px, py, pz, s);
+      if (l) { seen.add(at); lamps.push(l); }
+    };
+    brightPlaces(world, tx * CHUNK, tz * CHUNK, take);
+    // A delayed lighting update can leave a newly placed torch in darkness for
+    // several scans. Check known locations against the block itself until lit.
+    for (const l of this.tiles.get(key)?.lamps ?? []) {
+      const px = Math.floor(l.x), py = Math.floor(l.y), pz = Math.floor(l.z);
+      take(px, py, pz, world.get(px, py, pz));
+    }
     const mark = [...seen].join(" ");
     if ((this.tiles.get(key)?.mark ?? "") === mark) return;
     this.tiles.set(key, { lamps, mark });

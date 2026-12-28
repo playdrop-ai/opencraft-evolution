@@ -8,7 +8,7 @@ import { fr } from "../src/ui/text/fr";
 import { itemName, pickLanguage, setLanguage, t } from "../src/ui/text";
 import { hudFromSim, type HudSource } from "../src/ui/from-sim";
 import { Sim } from "../src/sim";
-import { FakeWorld } from "./sim-fake-world";
+import { FakeWorld, quietSim, FLOOR, aimAt, run } from "./sim-fake-world";
 import { CARRIED, GRID, MOST, makeState } from "../src/contract";
 import { BLOCK } from "../src/content/blocks";
 import { isDimmed, setDimmed } from "../src/sim/variants";
@@ -107,16 +107,23 @@ describe("simulation to interface", () => {
     expect(open("furnace", { furnace: { input: null, fuel: coal, output: null, burn: 0.5, cook: 0.25 } })).toEqual({ station: "furnace", slots: [null, coal, null], burn: 0.5, cook: 0.25 }); expect(open("bed")).toBeNull();
   });
   it("aims at creatures in front and not at those behind a wall or too far", () => {
-    const actor = (kind: string, z: number) => ({ id: 9, kind, x: 0, y: -0.4, z });
-    const view = (actors: object[], target: object | null = null) => ({ view: { dayPhase: 0, hush: 0, region: "", actors, target } });
-    expect(hudFromSim(source(view([actor("spider", -2.5)]))).aim).toBe("creature");
-    expect(hudFromSim(source(view([actor("sheep", -2.5)]))).aim).toBe("friend");
-    const shoulder = source({ ...view([actor("spider", -2.5)]), camera: { ...cam, x: 0.62, z: 3.9 }, shoulder: { eye: cam } });
-    const over = hudFromSim(shoulder);
+    const aim = (kind: "spider" | "sheep", z: number, wall = false) => {
+      const w = new FakeWorld(), sim = quietSim(w);
+      const c = sim.addCreature(kind, .5, FLOOR + 1, z);
+      if (wall) { w.put(0, FLOOR + 2, -1, "stone"); w.put(0, FLOOR + 1, -1, "stone"); }
+      run(sim, 1, aimAt(sim, c.x, c.y + .4, c.z));
+      return source({ melee: sim.meleeAim, view: sim.view(1), world: w });
+    };
+    expect(hudFromSim(aim("spider", -2.5)).aim).toBe("creature");
+    expect(hudFromSim(aim("sheep", -2.5)).aim).toBe("friend");
+    const over = hudFromSim({ ...aim("spider", -2.5), camera: { ...cam, x: 0.62, z: 3.9 }, shoulder: { eye: cam } });
     expect(over.aim).toBe("creature");
     expect(over.reticle!.x).toBeLessThan(0);
-    expect(hudFromSim(source(view([actor("spider", -9)]))).aim).toBe("none");
-    expect(hudFromSim(source(view([actor("spider", 2.5)]))).aim).toBe("none");
+    expect(hudFromSim(aim("spider", -9)).aim).toBe("none");
+    expect(hudFromSim(aim("spider", -2.5, true)).aim).toBe("block");
+    const behind = quietSim();
+    behind.addCreature("spider", .5, FLOOR + 1, 2.5); run(behind, 1);
+    expect(hudFromSim(source({ melee: behind.meleeAim, view: behind.view(1) })).aim).toBe("none");
   });
   it("shows the way back to lost things with the time they have left", () => {
     expect(hudFromSim(source()).lost).toBeNull();

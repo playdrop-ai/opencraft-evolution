@@ -45,6 +45,10 @@ export interface Maker {
   /** Brazier being coaxed alight while use is held, 0..1. */
   kindle: { x: number; y: number; z: number; amount: number } | null;
   cooldown: number; useCooldown: number;
+  /** A tap commits one stroke. Swapping tools or losing the target before
+   * contact must never damage a different creature or consume a new tool. */
+  stroke?: { left: number; slot: number; item: string | null; target: number };
+  primaryHeld?: boolean;
   /** Ticks a bow has been drawn, and ticks a shield has been up. */
   draw: number; guard: number;
   /** Row of blocks being drawn while use is held. */
@@ -71,6 +75,9 @@ export interface Maker {
 
 /** The way back to lost things: the place, and the minutes until they are gone. 0 for what waits however long it takes. */
 export interface Fallen extends Vec3 { minutes: number }
+
+/** Do not carry an unfinished attack through sleep, respawn or reconnection. */
+export function cancelStroke(p: Maker): void { delete p.stroke; p.primaryHeld = false; }
 
 export function createMaker(at: Vec3): Maker {
   return {

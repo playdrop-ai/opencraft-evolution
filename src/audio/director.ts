@@ -392,6 +392,8 @@ export class AudioDirector {
   destroy(): void {
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.onHide);
     const c = this.context;
+    // The host can still deliver a gesture on the reload screen.
+    this.failed = true;
     this.pieces = null; this.waking = this.pressed = false; this.waits.clear();
     if (c) { for (const part of [this.bed, this.threat, this.rush, this.effects, this.life, this.band] as ({ destroy(): void } | undefined)[]) part?.destroy(); this.context = null; this.whole = false; if (c.state !== "closed" && "close" in c) void c.close().catch(() => {}); }
     this.bank?.destroy(); this.bank = null;
@@ -409,6 +411,7 @@ export class AudioDirector {
    * needs is made, because the page itself would have to do it.
    */
   private prepare(v: SoundView): void {
+    if (this.failed) return;
     // Slow frames count as a tenth of a second at most, so a slow phone would wait longest of all. The clock on the wall does not.
     this.born ??= performance.now();
     if (this.allowed) this.wake();

@@ -40,6 +40,7 @@ export interface Surroundings {
   /** Null while swimming, flying, crouching or in the air. */
   feet: { x: number; y: number; z: number; vx?: number; vz?: number } | null;
   bodies: Iterable<AimBody>;
+  visible?(body: AimBody): boolean;
   reach: number;
   height: HeightAt;
   /** What lies under a spot of the glass, in CSS pixels. Without it a held finger digs where the marks are. */
@@ -192,7 +193,7 @@ export class InputHub {
   guide(around: Surroundings | null): void {
     const { stick } = this, glass = this.device !== "keyboard";
     this.around = around;
-    this.aim = around && glass && this.feel.aimHelp ? pickAim(around.eye, this.yaw, this.pitch, around.bodies, around.reach) : null;
+    this.aim = around && glass && this.feel.aimHelp ? pickAim(around.eye, this.yaw, this.pitch, around.bodies, around.reach, around.visible) : null;
     this.hop = !!around?.feet && glass && this.feel.autoHop && stepAhead(around.height, around.feet, this.yaw, stick.x, stick.z);
   }
 
@@ -236,10 +237,10 @@ export class InputHub {
     const to = this.mode === "play" && !this.laying ? this.around?.under?.(x, y) : null;
     if (to && to !== "body") this.emit({ type: "walkSide" });
   }
-  private foeAhead({ bodies, eye }: Surroundings): boolean {
+  private foeAhead({ bodies, eye, visible }: Surroundings): boolean {
     for (const b of bodies) {
       const x = b.x - eye.x, z = b.z - eye.z;
-      if (b.foe && Math.hypot(x, b.y - eye.y, z) < FOE_NEAR && -x * Math.sin(this.yaw) - z * Math.cos(this.yaw) > 0) return true;
+      if (b.foe && Math.hypot(x, b.y - eye.y, z) < FOE_NEAR && -x * Math.sin(this.yaw) - z * Math.cos(this.yaw) > 0 && (!visible || visible(b))) return true;
     }
     return false;
   }

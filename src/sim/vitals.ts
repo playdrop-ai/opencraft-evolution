@@ -4,7 +4,8 @@ import { blockDef } from "../content/blocks";
 import { armorPoints, itemDef, softened, type BoostKind } from "../content/items";
 import type { Sim } from "./sim";
 import { liquidAt } from "./body";
-import { eyeHeight, heldItem, offItem, wornBy, boosted, type Maker } from "./maker";
+import { getUp } from "./movement";
+import { eyeHeight, heldItem, offItem, wornBy, boosted, cancelStroke, type Maker } from "./maker";
 import { addItem, stackOf, takeFrom } from "./inventory";
 import { cos, len2, sin } from "./num";
 import { grantPeace } from "./peace";
@@ -67,10 +68,12 @@ function caught(sim: Sim, p: Maker, amount: number, fromX: number, fromZ: number
 
 /** Takes health away. Armor has had its say already. */
 function lose(sim: Sim, p: Maker, by: HurtBy, amount: number, who?: CreatureKind, from?: { x: number; z: number }): void {
+  const asleep = p.rest > 0;
   p.health -= amount; p.hurt = 1; p.calm = 0; p.meal = null; p.rest = 0;
   if (p.health < 0.01) p.health = 0;
   sim.emit({ type: "hurt", target: p.id, by, amount, x: p.x, y: p.y + 1, z: p.z, ...(from && { from }) });
   if (p.health <= 0) faint(sim, p, by, who);
+  else if (asleep) getUp(sim, p);
 }
 /**
  * A blow, an arrow, thorns or a blast. A shield in front stops blows and arrows, armor softens what is left, and for half a second
@@ -111,6 +114,7 @@ export function faint(sim: Sim, p: Maker, by: HurtBy, who?: CreatureKind): void 
   if (fell) p.fallen = { x, y, z, minutes: DROP.fell / 60 };
   sim.emit({ type: "fainted", by, x, y, z, ...(who && { who }), ...(p.fallen && { lost: true }) });
   p.health = MOST.health; p.food = LIFE.start.food; p.lasting = LIFE.start.lasting; p.effort = 0; p.air = 1; p.mend = 0; p.fire = 0;
+  cancelStroke(p);
   p.boosts = []; p.dig = null; p.kindle = null; p.meal = null; p.grapple = null; p.fishing = null; p.draw = 0; p.guard = 0; p.under = false; p.liquid = 0; p.gliding = false;
   p.vx = p.vy = p.vz = 0; p.shield = seconds(LIFE.grace); p.calm = 0;
   if (p.fallen) sim.say("pack_there");

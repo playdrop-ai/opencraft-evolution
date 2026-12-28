@@ -64,6 +64,11 @@ Open a picture to see the crops, torch, ore and tools up close.
 | **Toon** | Painted surfaces, rounded foliage and bands of shadow | The renderer generates surface patterns from shapes and uses a limited palette for light and shade. | [toon](src/render/styles/toon) |
 | **Real** | Worn stone edges, moving flames and rippling water | Material-specific cuts stay inside each block. Desktop WebGPU can trace indirect light through the grid. Phones, WebGL 2 and the low detail setting use a simpler lighting model. | [real](src/render/styles/real) |
 
+Starting in Pixel? Try building your first shelter in four looks. Break three blocks for Voxel. Walk over the drops
+and place two blocks for Toon. Craft something or defeat a creature for Real. In Creative, placing twelve blocks
+also reveals Real. The guide is optional. Pick a look on the title screen or choose **Use all looks now** in
+**Looks**. Returning players keep access to all four.
+
 Switch looks while holding a pickaxe or standing next to a tame wolf. The tool, animal and collar all change with the scenery.
 The blocks you can stand on, break and place stay exactly where they were.
 
@@ -200,6 +205,10 @@ Read [Architecture](docs/ARCHITECTURE.md) for implementation details and [Design
   share [one document](src/platform/cloud/doc.ts) of less than a megabyte.
 - **Two devices.** If you played on both, their changes are [merged](src/platform/cloud/merge.ts) region by region.
 
+  If two devices changed what you carry in Survival, the game keeps up to four alternate saves for that world.
+  Leave the world and choose **Switch saves** on its row to change both the world and your pack together.
+  If your save exceeds the cloud limit, keep the local copy on that device.
+
 ## What PlayDrop does for this game
 
 [PlayDrop](https://www.playdrop.ai) hosts web games, gives each one a page, and runs them on its website and in its apps for iOS,
@@ -226,6 +235,9 @@ After `npm run package`, run `node tools/rehearse.mjs looks` to check both camer
 With Playwright WebKit installed, `node tools/rehearse.mjs --webkit` also covers interrupted downloads.
 For a WebGL 2 check on a computer without WebGPU, [install Playwright Firefox](tools/README.md) and run `node tools/rehearse.mjs --firefox`.
 This uses a smaller picture at low detail so even a software renderer can check each look.
+The manual [Phone checks](.github/workflows/phones.yml) workflow builds test apps for physical Android and iOS devices.
+Their [observer](tools/phones/observer.js) reads visible controls and timing marks while native tests tap the title,
+hold to break a block and switch to Voxel. It is only included in test builds. Run the resulting test packages in a device lab.
 Actual phones, controllers, browsers and graphics drivers can behave differently. If you encounter a problem, include your device, browser, graphics style
 and steps to reproduce it when you [open an issue](https://github.com/playdrop-ai/opencraft-evolution/issues).
 Please keep account information and world invite codes out of reports.

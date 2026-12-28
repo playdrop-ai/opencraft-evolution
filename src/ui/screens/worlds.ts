@@ -82,10 +82,16 @@ export class WorldsPage implements Page {
     const tool = (name: string, text: string, run: () => void, cls = "") => h("button", { class: `oc-btn ${cls}`, type: "button", on: { click: run } }, icon(name, 20), text);
     // On other land it stays closed. Its face asks what to do with it, and only its name and deleting are left among the tools.
     return h("div", { class: `oc-world is-${w.mode}${w.land ? " is-shut" : ""}${open ? " is-open" : ""}` },
-      h("button", { class: "face", type: "button", ...(first && !this.open ? { "data-first": "" } : {}), on: { click: () => host.worlds.open(w.id) } }, h("span", { class: "badge" }, icon(w.land ? "lock" : w.mode === "workshop" ? "wall" : "pick", 24)), h("b", null, w.name), h("span", null, `${worldNote(w)} · ${ago(w.at)}`), w.land === "newer" ? h("span", { class: "held" }, icon("warn", 16), t("worlds.land.newer")) : w.held ? h("span", { class: "held" }, icon("device", 16), t("worlds.held")) : null),
+      h("button", { class: "face", type: "button", ...(first && !this.open ? { "data-first": "" } : {}), on: { click: () => host.worlds.open(w.id) } }, h("span", { class: "badge" }, icon(w.land ? "lock" : w.mode === "workshop" ? "wall" : "pick", 24)), h("b", null, w.name), h("span", null, `${worldNote(w)} · ${ago(w.at)}`), w.land === "newer" ? h("span", { class: "held" }, icon("warn", 16), t("worlds.land.newer")) : w.held ? h("span", { class: "held" }, icon("device", 16), t("worlds.held")) : w.swap ? h("span", { class: "held" }, icon("shuffle", 16), String(w.copies)) : null),
       h("button", { class: "more", type: "button", "aria-expanded": String(open), "aria-label": t("worlds.more", { name: w.name }), ...(open ? { "data-first": "" } : {}), on: { click: () => this.show(() => { this.open = open ? null : w.id; }, `[data-world="${w.id}"]`) }, "data-world": w.id }, icon("dots", 24)),
       open ? h("div", { class: "tools" }, tool("pencil", t("worlds.rename"), () => { this.show(() => { this.naming = w.id; }); this.el.querySelector<HTMLInputElement>("input")?.select(); }),
+        w.swap && !w.land && home.running !== w.id ? tool("shuffle", t("save.swap"), () => void this.swap(w)) : null,
         home.shared.door === "open" && !w.land ? tool("friends", t("worlds.friends"), () => void this.bring(w)) : null, w.land ? null : tool("share", t("worlds.seed"), () => host.worlds.share(w.id)), tool("trash", t("worlds.delete"), () => void this.remove(w.id, w.name), "is-danger")) : null);
+  }
+  private async swap(w: WorldEntry): Promise<void> {
+    if (!w.swap || !await this.ui.ask({ title: w.name, text: t("save.swap.note"), yes: t("save.swap"), no: t("common.back") })) return;
+    this.open = null;
+    this.ui.host.worlds.swap?.(w.id, w.swap);
   }
   private other(now: string): string { const all = t("worlds.names").split("|"); return all[(all.indexOf(now) + 1) % all.length]; }
 

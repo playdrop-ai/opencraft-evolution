@@ -3,6 +3,7 @@
  * [out, up, forward]; `grip` moves the held thing from where it is carried, `item` is where its far end points. The kit bends elbows,
  * wrists and back to it, on any body. Digging and blows are ours, because this game strikes three times a second.
  */
+import { STRIKE_AT, STRIKE_SECONDS } from "../../contract";
 import type { ActionDef, KeyPose } from "./kit-types";
 
 type P = [number, number, number];
@@ -23,15 +24,16 @@ export const ACTS = {
     { t: 0, handR: [0.16, -0.12, 0.42], wristR: [-1, 0, 0], spine: [0, -12, 0] },
     { t: 0.42, handR: [-0.12, -0.04, 0.96], wristR: [-0.2, -1, 0], spine: [7, 14, 0] },
     { t: 1, handR: [0.16, -0.12, 0.42], wristR: [-1, 0, 0], spine: [0, -12, 0] }),
-  cut: deed("cut", "fight", { duration: 0.42, needs: "one" },
-    { t: 0, grip: [0.2, 0.8, -0.04], item: [0.55, 0.8, 0.1], spine: [-4, -18, 0], hips: [0, 0, 0] },
-    { t: 0.38, grip: [-0.2, 0.5, 0.5], item: [-0.1, 0.05, 1], spine: [12, 18, 0], hips: [0, -0.04, 0.06] },
-    { t: 0.62, grip: [-0.42, 0.24, 0.36], item: [-0.75, -0.42, 0.5], spine: [12, 24, 0], hips: [0, -0.04, 0.05] },
+  cut: deed("cut", "fight", { duration: STRIKE_SECONDS, needs: "one" },
+    { t: 0, grip: [0.25, 0.73, 0.08], item: [0.55, 0.8, 0.1], spine: [-4, -19, 0], hips: [0, 0, 0] },
+    { t: STRIKE_AT / STRIKE_SECONDS, grip: [-0.2, 0.5, 0.65], item: [-0.12, 0.09, 1], spine: [12, 18, 0], hips: [0, -0.04, 0.09] },
+    { t: 0.32, grip: [-0.23, 0.48, 0.64], item: [-0.17, 0.03, 1], spine: [12, 20, 0], hips: [0, -0.04, 0.09] },
+    { t: 0.55, grip: [-0.42, 0.24, 0.36], item: [-0.75, -0.42, 0.5], spine: [12, 26, 0], hips: [0, -0.04, 0.05] },
     { t: 1, grip: [0, 0, 0], item: [0.12, 0.42, 0.9], spine: [0, 0, 0], hips: [0, 0, 0] }),
-  punch: deed("punch", "fight", { duration: 0.42 },
+  punch: deed("punch", "fight", { duration: STRIKE_SECONDS },
     { t: 0, handR: [0.24, -0.14, 0.32], wristR: [-1, 0, 0], spine: [0, -20, 0] },
-    { t: 0.36, handR: [-0.16, 0.02, 0.97], wristR: [0, -1, 0], spine: [8, 24, 0], hips: [0, -0.03, 0.06] },
-    { t: 1, handR: [0.3, -0.6, 0.3], wristR: [-1, 0, 0], spine: [0, 0, 0], hips: [0, 0, 0] }),
+    { t: STRIKE_AT / STRIKE_SECONDS, handR: [-0.16, 0.02, 0.97], wristR: [0, -1, 0], spine: [8, 24, 0], hips: [0, -0.03, 0.06] },
+    { t: 1, handR: [0.3, -0.6, 0.3], wristR: [-1, 0, 0], spine: [0, 0, 0] }),
   place: deed("place", "work", { duration: 0.34 },
     { t: 0, handR: [0.16, -0.4, 0.5], wristR: [-0.4, -1, 0], spine: [2, 0, 0] },
     { t: 0.4, handR: [-0.02, -0.12, 0.96], wristR: [0, -1, 0.1], spine: [10, 10, 0] },

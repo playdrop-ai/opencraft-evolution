@@ -267,7 +267,11 @@ export class Performer {
   mark(t) {
     // Without a route it lives by its own mind, and the room lets it: also as somebody's mount.
     if (!this.place) return;
-    const { body: c, spec, sim } = this, [x, y, z] = this.place(t);
+    const { body: c, spec, sim } = this;
+    // Choreograph the approach only. From the first contact, preserve the
+    // simulation's knockback, gravity, pursuit and collisions with the house.
+    if (spec.freeOnHit && c.hurt > 0) { this.place = null; return; }
+    const [x, y, z] = this.place(t);
     if (this.at === undefined) { this.at = [x, this.grounded ? groundAt(sim.world, x, z) : y, z]; this.yaw = c.yaw; }
     const [ox, oy, oz] = this.at, floor = this.grounded ? groundAt(sim.world, x, z) : y;
     // A step up or down is taken within a few ticks, as legs would.

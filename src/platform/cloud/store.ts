@@ -14,7 +14,7 @@ import { Signal, codeOf } from "../signal";
 import { troubleOf, waitOf, type SaveBackend } from "./backend";
 import {
   MAX_WORLDS, SAVE_LIMIT, blankDoc, cleanName, contains, covers, docSize, freeName, guestsOf, joinLines, keepBoth, lacks, lineOf, metaText, pastOf, readDoc, sameDoc, utf8Size, worldSize,
-  type Mode, type Packed, type SaveDoc, type SavedWorld,
+  checkpoint, type Mode, type Packed, type SaveDoc, type SavedWorld,
 } from "./doc";
 import { fit } from "./fit";
 import { mergeDocs, mergeWorld, type Stamper } from "./merge";
@@ -40,6 +40,8 @@ export interface WorldDraft { edits: Uint8Array | string; mode: Mode; day: numbe
 export interface WorldCard {
   id: string; name: string; mode: Mode; day: number; seed: number; gen: number;
   made: number; at: number; bytes: number;
+  /** The version whose two histories may be exchanged in Worlds. */
+  swap?: string; copies?: number; recovery?: string;
   /** Its newest version is only on this device, because the cloud save is full. */
   held: boolean;
 }
@@ -204,6 +206,20 @@ export class CloudSaves {
     if (this.running?.id === id && this.running.last.stamp === w.stamp) this.running.last = next;
     this.news("changed"); this.want(SETTLE);
   }
+  /** Switch two complete histories without overwriting either. Refuse a stale
+   * choice if another tab saved while the confirmation was on screen. */
+  swap(id: string, expected: string): boolean {
+    const w = this.doc.worlds[id];
+    if (!w?.alternates?.length || w.stamp !== expected || this.running?.id === id || w.state === null) return false;
+    const { of: _joined, ...rest } = w;
+    const [now, ...later] = w.alternates;
+    const next: SavedWorld = { ...rest, ...now, alternates: [...later, checkpoint(w)],
+      stamp: this.stamp(id, [w]), past: pastOf([w], this.cloudStamp(id)), at: this.now() };
+    this.put(id, next);
+    this.keepHere(); this.news("changed"); this.want(0);
+    return this.doc.worlds[id]?.stamp === next.stamp;
+  }
+
   /** Worlds in the save that this version cannot read at all. They take up room until the player deletes them. */
   unreadable(): { id: string; bytes: number }[] { return Object.entries(this.doc.unread).map(([id, v]) => ({ id, bytes: utf8Size(JSON.stringify(v)) })); }
   /** For good, also one of `unreadable()`. The interface must have asked first. */
@@ -543,6 +559,8 @@ export class CloudSaves {
       if (d.ticks === run.last.ticks && (run.last.state !== null || !touched)) { run.stuck = false; return false; }
       const { seed, gen, regions } = run.split.split(d.edits);
       next = { name: run.last.name, seed, gen, mode: d.mode, day: d.day, ticks: d.ticks, made: run.last.made, at: this.now(), stamp: this.stamp(run.id, [run.last]), regions, state: d.state, past };
+      if (run.last.branch) next.branch = run.last.branch;
+      if (run.last.alternates) next.alternates = run.last.alternates;
       if (run.broken) next.broken = run.broken;
       if (guest) next.guest = guest;
     } catch (error) {
@@ -560,8 +578,12 @@ export class CloudSaves {
   }
   private async pack(): Promise<void> {
     for (const [id, w] of Object.entries(this.doc.worlds)) {
-      if (w.state === null || typeof w.state === "string") continue;
-      const small = { ...w, state: await packState(w.state) };
+      if ((w.state === null || typeof w.state === "string") && !w.alternates?.some(c => typeof c.state !== "string")) continue;
+      const small = { ...w, state: w.state === null ? null : await packState(w.state) };
+      if (w.alternates) {
+        small.alternates = [];
+        for (const c of w.alternates) small.alternates.push({ ...c, state: await packState(c.state) });
+      }
       if (this.doc.worlds[id] !== w) continue;           // it changed while we were packing; the next save packs it
       this.put(id, small);
       if (this.running?.last === w) this.running.last = small;
@@ -637,7 +659,7 @@ export class CloudSaves {
     this.doc = { ...this.doc, worlds: { ...this.doc.worlds, [id]: w }, gone };
   }
   private card(id: string, w: SavedWorld): WorldCard {
-    return { id, name: w.name, mode: w.mode, day: w.day, seed: w.seed, gen: w.gen, made: w.made, at: w.at, bytes: worldSize(id, w), held: this.status.held.includes(id) };
+    return { id, ...(w.alternates?.length ? { swap: w.stamp, copies: w.alternates.length + 1, recovery: w.alternates[0].stamp } : {}), name: w.name, mode: w.mode, day: w.day, seed: w.seed, gen: w.gen, made: w.made, at: w.at, bytes: worldSize(id, w), held: this.status.held.includes(id) };
   }
   private news(why: WorldsNews["why"], added: string[] = [], joined: string[] = []): void {
     const run = this.running, saved = run && this.doc.worlds[run.id];

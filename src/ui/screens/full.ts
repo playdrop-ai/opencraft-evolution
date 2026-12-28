@@ -28,8 +28,8 @@ export class TitlePage implements Page {
       last ? way("play", last.name, worldNote(last), () => host.worlds.open(last.id), true) : way("play", t("title.journey"), t("title.journey.note"), start("journey"), true),
       way("cube", t("title.worlds"), !last && home.worlds.some((w) => w.land === "older") ? t("title.worlds.shut") : t("title.worlds.note", { n: home.worlds.filter((w) => !w.land).length, max: home.max }), () => this.ui.go("worlds")),
     ] : [
-      way("pick", t("title.journey"), looking ? t("title.looking") : t("title.journey.note"), start("journey"), true),
-      way("wall", t("title.workshop"), looking ? t("title.looking") : t("title.workshop.note"), start("workshop")),
+      way("pick", t("title.journey"), looking ? t("worlds.new") : t("title.journey.note"), start("journey"), true),
+      way("wall", t("title.workshop"), looking ? t("worlds.new") : t("title.workshop.note"), start("workshop")),
     ];
     const looks = titleLooks(this.ui.look, this.pick);
     const quiet = (name: string, text: string, run: () => void) => h("button", { class: "oc-btn", type: "button", "aria-label": text, title: text, on: { click: run } }, icon(name, 20), h("span", null, text));
@@ -44,6 +44,8 @@ export class TitlePage implements Page {
   private saveNote(): HTMLElement | null {
     const { home, host } = this.ui, w = saveWords(home.save);
     if (w.tone === "bad" || home.save.state === "offline" || home.save.unread) return h("button", { type: "button", class: `oc-titlesave is-${w.tone}`, on: { click: () => this.ui.go("worlds") } }, icon(w.icon, 20), h("span", null, w.short));
+    if (home.save.state === "loading" && !home.worlds.length)
+      return h("span", { class: "oc-titlesave", role: "status" }, icon("cloud", 20), h("span", null, t("title.looking")));
     if (home.canSignIn && home.worlds.length) return h("button", { type: "button", class: "oc-titlesave", on: { click: () => host.signIn("save") } }, icon("cloud", 20), h("span", null, t("save.signIn")));
     return null;
   }

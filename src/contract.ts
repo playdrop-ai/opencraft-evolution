@@ -25,6 +25,11 @@ export const HEIGHT = 128;        // blocks along y
 export const REGION = 2;          // chunks per draw region along x and z (32 x 32 blocks per draw)
 export const SEA = 40;            // water surface level: the top water cell is y = 39
 export const TICK_HZ = 60;        // player movement
+/** The simulation and both camera rigs share one melee contact frame. */
+export const STRIKE_TICKS = 5;
+export const STRIKE_AT = STRIKE_TICKS / TICK_HZ;
+export const STRIKE_SECONDS = .35;
+
 export const SLOW_TICK = 3;       // creatures, liquids and growth run every third tick (20 Hz)
 export const DAY_TICKS = 20 * 60 * TICK_HZ;
 
@@ -206,7 +211,8 @@ export type SimEvent =
   | { type: "blockChanged"; edit: BlockEdit; by: number }
   | { type: "digProgress"; x: number; y: number; z: number; amount: number }  // 0..1, amount 0 clears it
   | { type: "step"; family: string; x: number; y: number; z: number }
-  | { type: "hit"; target: number; amount: number; x: number; y: number; z: number }
+  /** A melee contact also names the attacker. Only that player's reticle confirms it. */
+  | { type: "hit"; target: number; amount: number; x: number; y: number; z: number; striker?: number }
   | { type: "defeated"; target: number; kind: CreatureKind; x: number; y: number; z: number }
   /** A maker was hurt. `amount` is in points and after armor; `target` is their id, and `from` the place the blow came from, where it came from one. */
   | { type: "hurt"; target: number; by: HurtBy; amount: number; x: number; y: number; z: number; from?: { x: number; z: number } }

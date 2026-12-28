@@ -4,7 +4,7 @@
  * above it and ahead of it. Shoulders stay out of the picture. The arms are drawn small and close, so they do not dip into walls.
  */
 import * as THREE from "three/webgpu";
-import type { ActorView, FrameView } from "../../contract";
+import { STRIKE_AT, STRIKE_SECONDS, type ActorView, type FrameView } from "../../contract";
 import { itemModel } from "../items";
 import { ease } from "../rig/pose";
 import type { HandFeel } from "../draw/stage";
@@ -45,7 +45,38 @@ const MOVES: Record<string, readonly Key[]> = {
   "dig handle": [key(0, [0.27, -0.16, 0.45], [-0.04, 0.98, -0.02], [0.25, -0.3, -0.92]), key(0.19, [0.12, -0.2, 0.6], [-0.34, 0.3, 0.89], [0.38, -0.7, -0.6]), key(0.25, [0.13, -0.2, 0.59], [-0.33, 0.36, 0.87], [0.38, -0.7, -0.6]), key(SWING, [0.27, -0.16, 0.45], [-0.04, 0.98, -0.02], [0.25, -0.3, -0.92])],
   "dig thing": [key(0, PALM.at, PALM.far, PALM.back), key(0.18, [0.13, -0.17, 0.68], [0.86, -0.3, 0.4], [0.2, -0.55, -0.8]), key(SWING, PALM.at, PALM.far, PALM.back)],
   "dig none": [key(0, [0.3, -0.19, 0.5], [-0.78, 0.14, 0.6], [0.36, -0.46, -0.81]), key(0.17, [0.07, -0.13, 0.74], [-0.84, 0.3, 0.45], [0.36, -0.44, -0.82]), key(0.23, [0.08, -0.13, 0.73], [-0.84, 0.3, 0.45], [0.36, -0.44, -0.82]), key(SWING, [0.3, -0.19, 0.5], [-0.78, 0.14, 0.6], [0.36, -0.46, -0.81])],
-  "strike handle": [key(0, HAFT.at, HAFT.far, HAFT.back), key(0.09, [0.33, -0.1, 0.42], [0.42, 0.88, -0.1], [0.25, -0.55, -0.78]), key(0.2, [0.04, -0.17, 0.58], [-0.68, 0.38, 0.62], [0.5, -0.6, -0.6]), key(0.28, [-0.09, -0.26, 0.5], [-0.95, -0.05, 0.3], [0.3, -0.7, -0.65]), key(SWING, HAFT.at, HAFT.far, HAFT.back)],
+  // A short pull back, a diagonal cut through the eye ray, a moment of
+  // resistance, then the weight carries the wrist across the body.
+  "strike handle": [
+    key(0, HAFT.at, HAFT.far, HAFT.back),
+    key(.032, [.36, -.13, .45], [.31, .9, .16], [.28, -.52, -.79]),
+    key(STRIKE_AT, [.17, -.14, .69], [-.42, .35, .84], [.46, -.52, -.72]),
+    key(STRIKE_AT + .026, [.15, -.156, .68], [-.46, .33, .82], [.46, -.53, -.72]),
+    key(.188, [-.075, -.255, .59], [-.87, -.21, .45], [.45, -.62, -.68]),
+    key(.263, [.094, -.32, .54], [-.68, .16, .73], [.31, -.63, -.71]),
+    key(STRIKE_SECONDS, HAFT.at, HAFT.far, HAFT.back),
+  ],
+  "strike hang": [
+    key(0, HANG.at, HANG.far, HANG.back),
+    key(.03, [.31, -.04, .57], HANG.far, HANG.back),
+    key(STRIKE_AT, [.05, .04, .91], [-.6, -.15, .79], [.14, -.28, -.95]),
+    key(.13, [.04, 0, .89], HANG.far, HANG.back),
+    key(STRIKE_SECONDS, HANG.at, HANG.far, HANG.back),
+  ],
+  "strike thing": [
+    key(0, PALM.at, PALM.far, PALM.back),
+    key(.03, [.38, -.25, .45], PALM.far, PALM.back),
+    key(STRIKE_AT, [.085, -.105, .79], [.89, -.19, .41], [.22, -.54, -.81]),
+    key(.125, [.07, -.12, .77], [.86, -.3, .4], [.2, -.55, -.8]),
+    key(STRIKE_SECONDS, PALM.at, PALM.far, PALM.back),
+  ],
+  "strike none": [
+    key(0, BARE.at, BARE.far, BARE.back),
+    key(.03, [.38, -.24, .56], [-.73, .08, .62], [.4, -.5, -.71]),
+    key(STRIKE_AT, [.045, -.06, .92], [-.71, .14, .7], [.24, -.45, -.84]),
+    key(.128, [.032, -.08, .9], [-.8, .14, .62], [.36, -.44, -.82]),
+    key(STRIKE_SECONDS, BARE.at, BARE.far, BARE.back),
+  ],
   "place thing": [key(0, PALM.at, PALM.far, PALM.back), key(0.13, [0.14, -0.15, 0.72], [0.9, -0.1, 0.4], [0.2, -0.55, -0.8]), key(0.34, PALM.at, PALM.far, PALM.back)],
   "place none": [key(0, BARE.at, BARE.far, BARE.back), key(0.13, [0.1, -0.14, 0.74], [-0.84, 0.46, 0.26], [0.28, -0.46, -0.84]), key(0.34, BARE.at, BARE.far, BARE.back)],
   eat: [key(0, [0.07, -0.25, 0.42], [0.95, 0.06, 0.12], [0.3, -0.42, -0.86]), key(0.12, [0.05, -0.205, 0.38], [0.95, 0, 0.2], [0.3, -0.42, -0.86]), key(0.24, [0.07, -0.25, 0.42], [0.95, 0.06, 0.12], [0.3, -0.42, -0.86])],
@@ -93,6 +124,13 @@ function holds(a: Pick<ActorView, "action" | "actionTime" | "draw" | "offhand">,
   const { action, actionTime: t } = a, off = handleOf(a.offhand), how = handleOf(held), kind = how === "handle" || how === "hang" ? how : how ? "thing" : "none", draw = how === "bow" ? Math.max(a.draw ?? 0, action === "shoot" ? 1 - ease(t / 0.2) : 0) : 0;
   if (action === "rest" || action === "die") return { R: null, L: null };
   if (action === "glide") return BAR;
+  if (action === "strike" && (how === "bow" || how === "shield")) {
+    // The bow stays in the left hand for a quick jab. A held shield
+    // follows the striking hand and returns to its starting pose.
+    if (how === "bow") return { L: BOW, R: track(MOVES["strike none"], Math.min(t, STRIKE_SECONDS)) };
+    const k = ease(Math.min(t / STRIKE_AT, (STRIKE_SECONDS - t) / (STRIKE_SECONDS - STRIKE_AT)));
+    return { R: moved(mirrored(SHIELD), [-.35 * k, .22 * k, .24 * k]), L: off ? LEFT_PALM : null };
+  }
   if (how === "bow") { const up = ease(draw * 4); return { L: mix(BOW, AIMED, up), R: draw > 0 ? mix(STRING, CHEEK, draw) : null }; }
   const shield = mix(SHIELD, RAISED, action === "block" ? ease(t / 0.12) : 0);
   const L = off === "shield" && how !== "shield" ? shield : off === "shield" ? SHIELD : off === "handle" ? LEFT : off ? LEFT_PALM : null;
@@ -151,10 +189,14 @@ export class OwnArms {
       const one = this.arms[side], h = holds[side], s1 = side === "R" ? 1 : -1; one.on = h !== null;
       if (!h) continue;
       const x = h.at[0] * seat.wide, near = side === "R" ? 1 : 0.8; one.hangs = side === "R" && handleOf(held) === "hang";
-      this.palm[side].set((x + (sway + feel.x) * near) / (0.72 + 0.28 * seat.size), h.at[1] + seat.up + bob * near + breath + feel.y * near + feel.dip * DIP - (side === "R" ? feel.draw * 0.42 : 0), -h.at[2]);
+      // The resting Pixel arm sits far to the right and touch controls lift
+      // every hand. Ease those offsets out when crossing the reticle.
+      const contact = side === "R" && a.action === "strike"
+        ? ease(Math.min(a.actionTime / STRIKE_AT, (STRIKE_SECONDS - a.actionTime) / .19)) : 0;
+      this.palm[side].set((x + (sway + feel.x) * near) / (0.72 + 0.28 * seat.size), h.at[1] + seat.up * (1 - contact) + bob * near + breath + feel.y * near + feel.dip * DIP - (side === "R" ? feel.draw * 0.42 : 0), -h.at[2]);
       if (this.model.level === 1 && a.action !== "glide") {
         const how = side === "R" && !held ? "bare" : "held", off = how === "bare" ? BOXY_BARE : BOXY;
-        this.palm[side].add(v.set((off[0] * seat.wide + BOXY_IN[how] * seat.tight) * s1, off[1] + BOXY_LOW[how] * seat.tight, -off[2])).multiplyScalar(1 + BOXY_TIGHT[how] * seat.tight);
+        this.palm[side].add(v.set((off[0] * seat.wide + BOXY_IN[how] * seat.tight) * s1, off[1] + BOXY_LOW[how] * seat.tight, -off[2]).multiplyScalar(1 - contact * .88)).multiplyScalar(1 + BOXY_TIGHT[how] * seat.tight);
       }
       if (this.model.level === 1 && a.action === "block" && handleOf(side === "R" ? held : a.offhand) === "shield") this.palm[side].y += BOXY_LIFT * ease(a.actionTime / 0.12);
       if (this.model.level === 3 && a.action !== "glide") { if (side === "R" && !held) this.palm[side].add(v.set(CUBED_BARE[0] * seat.wide, CUBED_BARE[1], -CUBED_BARE[2])); this.palm[side].multiplyScalar(CUBED); }

@@ -2,18 +2,19 @@
  * Joins two versions of the save document. Rules, in order of importance:
  *  - a world is only dropped when it was deleted and whoever deleted it had everything that is in it. Clocks of two
  *    devices do not agree, so times never decide it. A world that comes back can be deleted again, a lost one is lost;
- *  - blocks merge by region and then by cell, so building in two places on two devices keeps both;
+ *  - independent Survival pack edits stay as two playable histories. Recent checkpoints travel with the world;
+ *  - otherwise blocks merge by region and then by cell, so building in two places on two devices keeps both;
  *  - chests, furnaces and what else belongs to the place are joined, see sim-state.ts, and follow the block that won their cell. The
- *    maker's own pack and position follow the longer history;
+ *    maker's pack and position follow the only change to the pack, then the longer history;
  *  - a setting follows the side that changed it. The list of shared worlds is joined world by world, see known.ts.
  * What two versions have in common is never assumed. The stamps they carry prove it, or both count as new.
  * Everything here is synchronous and free of side effects.
  */
-import { blankDoc, contains, covers, freeName, guestsOf, joinLines, keepBoth, lineOf, madeOf, pastOf, sameValue, type Gone, type Packed, type SaveDoc, type SavedWorld } from "./doc";
+import { blankDoc, checkpoint, MAX_CHECKPOINTS, type Checkpoint, contains, covers, freeName, guestsOf, joinLines, keepBoth, lineOf, madeOf, pastOf, sameValue, type Gone, type Packed, type SaveDoc, type SavedWorld } from "./doc";
 import { KNOWN, joinKnown } from "./known";
 import { unpackState } from "./pack";
 import { blocksAt, mergeRegion } from "./regions";
-import { boxPlaces, joinStates } from "./sim-state";
+import { boxPlaces, joinStates, packChoice } from "./sim-state";
 
 type Known = readonly (SavedWorld | undefined)[];
 /** The stamp for a new version of a world that contains all of these. What a stamp promises is in doc.ts. */
@@ -50,22 +51,70 @@ export function mergeWorld(known: Known, mine: SavedWorld, theirs: SavedWorld, s
     const text = mergeRegion(base?.regions[key], mine.regions[key], theirs.regions[key], !!base, (lost) => aside(key, lost));
     if (text !== undefined) regions[key] = text;
   }
-  const state = mergeState(base?.state ?? null, lead.state, rest.state, regions, (lost) => aside("state", lost));
-  return withBroken({ ...both, seed: lead.seed, gen: lead.gen, mode: lead.mode, day: lead.day, ticks: lead.ticks, regions, state, ...guests }, broken);
+  const [state, maker, split] = mergeState(base, lead, rest, regions, (lost) => aside("state", lost));
+  // A chest and its contents, a crafted tool and its ingredients must never
+  // be joined across two independently changed packs. Keep each world intact.
+  const separate = !!split || (lead.state !== null && rest.state !== null && (lead.branch ?? "") !== (rest.branch ?? ""));
+  if (separate) {
+    const { of: _of, ...current } = lead;
+    return withBroken({ ...current, ...both, ...guests, ...history(lead, rest, base, true) }, broken);
+  }
+  return withBroken({ ...both, ...history(maker, maker === lead ? rest : lead, base, false), seed: maker.seed, gen: maker.gen, mode: maker.mode, day: maker.day, ticks: maker.ticks, regions, state, ...guests }, broken);
 }
+/** A switched save is an independent branch. Keep the current checkpoint of
+ * each, prefer either device's newer copy over an unchanged ancestor, and name
+ * a new branch only when both devices independently changed the very same one.
+ * Do not order versions by wall clock: two devices can disagree on the date. */
+function history(a: SavedWorld, b: SavedWorld, base: SavedWorld | undefined, split: boolean): Pick<SavedWorld, "branch" | "alternates"> {
+  const active = a.branch ?? "", chosen: Checkpoint[] = [];
+  const branches = new Set([active]), stamps = new Set([a.stamp]);
+  const keep = (c: Checkpoint) => {
+    if (stamps.has(c.stamp) || chosen.length === MAX_CHECKPOINTS) return;
+    const branch = branches.has(c.branch) ? c.stamp : c.branch;
+    chosen.push({ ...c, branch }); branches.add(branch); stamps.add(c.stamp);
+  };
+  if (split) keep(checkpoint(b));
+  const old = new Set(base?.alternates?.map(c => c.stamp));
+  // A player can progress a world and then switch away from it. Its branch
+  // name alone cannot tell whether their newly parked progress was seen.
+  const superseded = (c: Checkpoint, other: SavedWorld, keepsCurrent: boolean) =>
+    covers(lineOf(other), c.stamp) && !other.alternates?.some(o => o.stamp === c.stamp) &&
+    (keepsCurrent || !!other.alternates?.some(o => o.branch === c.branch));
+  // If the idle device advanced a parked world, keep its newer copy. Otherwise
+  // two devices can each discard the other's only copy as already superseded.
+  const forward = (c: Checkpoint): Checkpoint =>
+    !split && c.stamp === base?.stamp && b.state !== null ? { ...checkpoint(b), branch: c.branch } : c;
+  const pending = [
+    ...(a.alternates ?? []).filter(c => !superseded(c, b, split)).map(forward),
+    ...(b.alternates ?? []).filter(c => !superseded(c, a, true)),
+  ];
+  for (const c of pending) if (!old.has(c.stamp)) keep(c);
+  for (const c of pending) keep(c);
+  return { ...(active ? { branch: active } : {}), ...(chosen.length ? { alternates: chosen } : {}) };
+}
+
 /** Broken parts are carried on by every version, so a side without them never knew them. */
 function withBroken(w: SavedWorld, more: SavedWorld["broken"]): SavedWorld {
   const broken = keepBoth(w.broken ?? {}, more ?? {}), n = Object.keys(broken).length;
   return n === Object.keys(w.broken ?? {}).length ? w : { ...w, broken };
 }
-function mergeState(base: Packed | null, lead: Packed | null, rest: Packed | null, regions: Record<string, string>, lost: (state: Packed) => void): Packed | null {
-  if (lead === null || rest === null || lead === rest) return lead ?? rest;
+function mergeState(base: SavedWorld | undefined, first: SavedWorld, second: SavedWorld, regions: Record<string, string>, lost: (state: Packed) => void): [Packed | null, SavedWorld, boolean?] {
+  const lead = first.state, rest = second.state;
+  if (lead === null || rest === null || lead === rest) return lead === null && rest !== null ? [rest, second] : [lead, first];
   const read = (s: Packed): object | null => { try { return unpackState(s) as object; } catch { return null; } };
   const a = read(lead), b = read(rest);
-  if (!b) { lost(rest); return lead; }
-  if (!a) { lost(lead); return rest; }
-  const joined = joinStates(a, b, base && read(base), blocksAt(regions, boxPlaces(a, b)));
-  return joined === a ? lead : (joined as object);       // the text stays packed when there was nothing to join
+  if (!b) { lost(rest); return [lead, first]; }
+  if (!a) { lost(lead); return [rest, second]; }
+  const blocks = blocksAt(regions, boxPlaces(a, b));
+  // A moved chest can leave no edit behind if its previous location is
+  // natural air. Its old region still proves that the box was removed.
+  const known = new Set(blocks.keys());
+  if (base?.state) for (const key of blocksAt(base.regions, new Set()).keys()) known.add(key);
+  const before = base?.state && read(base.state), choice = packChoice(a, b, before, known);
+  if (choice === "split" && first.seed === second.seed && first.mode === second.mode) return [lead, first, true];
+  const swap = choice === "other";
+  const joined = joinStates(swap ? b : a, swap ? a : b, before, blocks);
+  return [joined === a ? lead : joined as object, swap ? second : first];       // the text stays packed when there was nothing to join
 }
 
 export interface Merged {

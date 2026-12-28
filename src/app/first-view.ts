@@ -3,6 +3,7 @@
 import type { Vec3 } from "../contract";
 import { BLOCK, WOODS, blockDef } from "../content/blocks";
 import type { WorldPort } from "../sim/world-port";
+import { BODY, REACH as HANDS } from "../sim/tuning";
 
 const LOGS = new Set(WOODS.map((key) => BLOCK[`${key}_log`]));
 const REACH = 19;
@@ -38,6 +39,46 @@ export function firstView(world: Site, eye: Vec3, look: Facing, verticalFov: num
     score = cost; yaw = base + turn; wood = { x: x + .5, y: h + .5, z: z + .5 };
   }
   return { yaw, wood };
+}
+
+const GROUND = new Set([BLOCK.grass_block, BLOCK.dirt, BLOCK.forest_floor, BLOCK.snowy_grass, BLOCK.coarse_dirt, BLOCK.stone, BLOCK.sand]);
+const CLEAR = new Set([BLOCK.air, BLOCK.short_grass]);
+
+/** A fresh solo Survival world starts with a usable target. Find a dry, level clearing
+ * next to a trunk. The first tick sets camp here. Never add blocks or move a returning player. */
+export function firstSteps(world: Site, camp: Vec3, look: Facing) {
+  const cx = Math.floor(camp.x), cz = Math.floor(camp.z), cy = Math.floor(camp.y);
+  const id = (x: number, y: number, z: number) => blockDef(world.get(x, y, z)).id;
+  const firm = (x: number, y: number, z: number) => GROUND.has(id(x, y - 1, z)) &&
+    CLEAR.has(id(x, y, z)) && id(x, y + 1, z) === BLOCK.air;
+  let best: (Vec3 & { yaw: number; pitch: number }) | null = null, cost = Infinity;
+  for (let z = cz - 14; z <= cz + 14; z++) for (let x = cx - 14; x <= cx + 14; x++) {
+    // A real trunk, with wood above and below the first cut and ground under the stump.
+    for (let y = cy - 2; y <= cy + 2; y++) {
+      if (!LOGS.has(id(x, y + 1, z)) || !LOGS.has(id(x, y, z)) || !LOGS.has(id(x, y + 2, z)) || !GROUND.has(id(x, y - 1, z))) continue;
+      for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 5 || d2 > 13) continue;
+        const sx = x + dx, sz = z + dz, distance = Math.hypot(sx - cx, sz - cz);
+        if (distance > 12) continue;
+        const d = Math.sqrt(d2);
+        const rank = distance + Math.abs(d - 3) * 3 + Math.abs(cy - y) * 2 + 3 * (dx * look.x + dz * look.z) / d;
+        if (rank >= cost || !firm(sx, y, sz) || !firm(x + Math.sign(dx), y, z + Math.sign(dz))) continue;
+        if (id(sx, y + 2, sz) !== BLOCK.air || !firm(sx - Math.sign(dx), y, sz - Math.sign(dz))) continue;
+        // The lower and upper cuts must also hit wood, not grass or a leaf in front.
+        const visible = (h: number) => {
+          const up = h + .5 - BODY.eye, len = Math.hypot(d, up);
+          const hit = world.raycast(sx + .5, y + BODY.eye, sz + .5, -dx / len, up / len, -dz / len, HANDS.dig);
+          return hit?.x === x && hit.y === y + h && hit.z === z;
+        };
+        if (!visible(1) || !visible(0) || !visible(2)) continue;
+        const dy = 1.5 - BODY.eye;
+        best = { x: sx + .5, y, z: sz + .5, yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, d) };
+        cost = rank;
+      }
+    }
+  }
+  return best;
 }
 
 /** Give a new player time to look around first. Only players who still

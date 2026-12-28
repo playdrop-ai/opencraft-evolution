@@ -179,6 +179,19 @@ describe("a world from a later server", () => {
     }
   });
 
+  it("opens the published 2.1.8 world index after an upgrade", async () => {
+    // Keep this fixture across item and recipe changes. If the content table
+    // changes, migrate it or advance the storage edition before shipping.
+    const { db, store } = await started();
+    await store.release(CODE, "first");
+    const row = db.table("worlds").get(CODE)!;
+    const { squares, makers } = JSON.parse(String(row.parts));
+    row.parts = JSON.stringify({ edition: 2, wire: 5, content: 430618719, squares, makers });
+    const next = new MongoStore(db, undefined, () => 0);
+    expect(await next.open(CODE, "upgraded")).toMatchObject({ ok: true });
+    expect(await next.member(CODE, "1")).not.toBeNull();
+  });
+
   it("loads both generations of world index and protects the first save containing new items", async () => {
     const db = new FakeDatabase(), store = new MongoStore(db, undefined, () => 0), row = () => db.table("worlds").get(CODE)!;
     await store.create(info, "e", "first");
@@ -201,6 +214,10 @@ describe("a world from a later server", () => {
     const row = db.table("worlds").get(CODE)!;
     expect(await next.open(CODE, "other")).toEqual({ ok: false, why: "busy" });
     row.leaseBuild = JSON.stringify({ wire: NET_VERSION + 1 });
+    expect(await next.open(CODE, "other")).toEqual({ ok: false, why: "version" });
+    row.leaseBuild = JSON.stringify({ edition: 2, content: CONTENT_MARK, wire: NET_VERSION - 1 });
+    expect(await next.open(CODE, "other")).toEqual({ ok: false, why: "busy" });
+    row.leaseBuild = JSON.stringify({ edition: 2, content: CONTENT_MARK, wire: NET_VERSION + 1 });
     expect(await next.open(CODE, "other")).toEqual({ ok: false, why: "version" });
     row.leaseBuild = JSON.stringify({ edition: 0, wire: NET_VERSION - 1 });
     expect(await next.open(CODE, "other")).toEqual({ ok: false, why: "busy" });

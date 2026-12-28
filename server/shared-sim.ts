@@ -182,7 +182,7 @@ export class SharedSim extends Sim {
 
   /** Aims at creatures where this client saw them, within reason, so a strike that looked true is true. */
   private hands(m: Member, p: Maker, input: PlayerInput, seen: number): void {
-    const frame = (input.primary || input.secondary) && this.tick - seen <= LOOK_BACK ? this.past.reduce<{ tick: number; at: Map<number, Vec3> } | null>((a, b) => (!a || Math.abs(b.tick - seen) < Math.abs(a.tick - seen) ? b : a), null) : null;
+    const frame = (input.primary || input.secondary || p.stroke?.left === 1) && this.tick - seen <= LOOK_BACK ? this.past.reduce<{ tick: number; at: Map<number, Vec3> } | null>((a, b) => (!a || Math.abs(b.tick - seen) < Math.abs(a.tick - seen) ? b : a), null) : null;
     if (!frame) { useHands(this, p, input); this.oneRider(m); return; }
     const back: [Creature, number, number, number][] = [];
     for (const c of this.creatures) {
@@ -377,6 +377,8 @@ export class SharedSim extends Sim {
 
   override emit(e: SimEvent): void {
     const m = this.who ?? undefined, own = this.acting ? m : undefined;
+    // Hands run as the solo maker. Only the client that struck gets a confirmation.
+    if (e.type === "hit" && e.striker !== undefined) e = { ...e, striker: this.known(e.striker) };
     if (ALWAYS.has(e.type)) { this.told.push({ event: e }); return; }
     if (e.type === "hurt") { this.told.push({ event: m ? { ...e, target: m.id } : e }); return; }
     if (OWN.has(e.type)) { if (m && !(e.type === "toolBroke" && own)) this.told.push({ event: e, to: m }); return; }
@@ -477,9 +479,9 @@ export class SharedSim extends Sim {
   // ---- what one maker may do to another -------------------------------------------------------------------------------
 
   /** Makers never hurt each other, and nobody hurts an animal that is somebody's friend. */
-  override strike(c: Creature, amount: number, fromX: number, fromZ: number, light: boolean, by = 0): void {
+  override strike(c: Creature, amount: number, fromX: number, fromZ: number, light: boolean, by = 0, contact?: Vec3): void {
     if (c.friend && (by === MAKER_ID || (by > 0 && by < FIRST_OTHER))) return;
-    super.strike(c, amount, fromX, fromZ, light, by);
+    super.strike(c, amount, fromX, fromZ, light, by, contact);
   }
   override hurt(p: Maker, amount: number, by: HurtBy, fromX: number, fromZ: number, push: number, who?: CreatureKind): boolean {
     const m = this.memberOf(p);

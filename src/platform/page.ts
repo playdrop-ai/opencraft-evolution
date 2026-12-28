@@ -1,5 +1,6 @@
 /** The few things the adapter needs from the browser page, so tests and the mock host can stand in for it. */
 import type { SdkGlobal } from "./sdk";
+import { milestoneSink, type Milestone } from "./milestones";
 
 export interface Page {
   readonly search: string;
@@ -17,6 +18,7 @@ export interface Page {
   /** The page is going away: the last chance to write something down. */
   onLeave(fn: () => void): void;
   onOnline(fn: () => void): void;
+  milestone?(name: Milestone): void;
   /** Null when storage is blocked, as in some private or sandboxed frames. */
   readonly storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
   /** The system share sheet or the clipboard. Resolves to what happened. */
@@ -29,6 +31,7 @@ export function browserPage(w: Window & typeof globalThis = window): Page {
   // Reading the property alone can throw when the browser blocks storage in a frame.
   try { storage = w.localStorage; storage.getItem("oce.probe"); } catch { storage = null; }
   return {
+    milestone: milestoneSink(w),
     get search() { return w.location.search; },
     get hash() { return w.location.hash; },
     get href() { return `${w.location.origin}${w.location.pathname}`; },

@@ -105,7 +105,7 @@ export class Moments {
       case "digProgress": this.dig(e.x, e.y, e.z, e.amount); break;
       case "step": this.stepOn(e.x, e.y, e.z); break;
       case "splash": this.splash(e.x, e.y, e.z, e.strength); break;
-      case "hit": this.hit(e.target, e.x, e.y, e.z); break;
+      case "hit": if (e.amount > 0) this.hit(e.target, e.x, e.y, e.z, e.striker !== undefined); break;
       case "defeated": {
         const big = e.kind === "dimming" ? 3 : 1, p = this.loose;
         p.burst("mote", e.x, e.y + 0.6, e.z, this.some(16 * big), WARM, this.at, 0.5 * big, 1, 0.9);
@@ -124,6 +124,7 @@ export class Moments {
 
   private blockChanged(x: number, y: number, z: number, before: BlockState, state: BlockState, by: number): void {
     const far = this.far(x + 0.5, y + 0.5, z + 0.5), change = lampChange(before, state), was = blockDef(before), now = blockDef(state);
+    if (far < LAMP_FAR) this.smoke.edited(x, y, z, before, state);
     if (change === "lit" && far < LAMP_FAR && now.key !== "waylamp_lit") this.lampLit(x + 0.5, y + 0.62, z + 0.5);
     else if (change === "out" && far < NEAR) this.loose.burst("smoke", x + 0.5, y + 0.85, z + 0.5, this.some(5), SOOT, this.at, 0.08);
     if (far > NEAR) return;
@@ -270,10 +271,24 @@ export class Moments {
     for (let i = 0; i < 3; i++) p.emit("drop", x, y + (ground === 2 ? -0.08 : 0.03), z, (p.random() - 0.5) * 1.5, 1.1 + p.random() * 0.9, (p.random() - 0.5) * 1.5, WATER, light, 0.55, 0.6);
   }
 
-  private hit(target: number, x: number, y: number, z: number): void {
+  private hit(target: number, x: number, y: number, z: number, melee: boolean): void {
     const f = this.frame, body = f?.actors.find((a) => a.id === target);
     if (body && body === f!.actors[0]) return;                         // the player feels it, the screen tells
     const p = this.loose, paints = CREATURE_PAINTS[body?.kind ?? "sheep"], dx = x - this.eye.x, dz = z - this.eye.z, d = Math.max(0.5, Math.hypot(dx, dz));
+    if (melee) {
+      // The hit event is the point on the skin. Keep a bright, short fan
+      // in the plane facing the viewer, instead of scattering behind the mob.
+      const light = this.at.lightAt(x, y, z, this.light), n = this.some(10);
+      const rx = dz / d, rz = -dx / d;
+      for (let i = 0; i < n; i++) {
+        const angle = (i + .3 * p.random()) * Math.PI * 2 / n;
+        const speed = 2.2 + p.random() * 2.4, side = Math.cos(angle) * speed;
+        const out = .45 + p.random() * .7;
+        p.emit("spark", x + rz * .04, y, z - rx * .04, rx * side + rz * out,
+          Math.sin(angle) * speed + .7, rz * side - rx * out, HOT, light, i % 2 ? 1.4 : .84, .32);
+      }
+      return;
+    }
     p.burst("spark", x - dx / d * 0.25, y, z - dz / d * 0.25, this.some(7), HOT, this.at, 0.1, 0.9);
     const light = this.at.lightAt(x, y, z, this.light);
     for (let i = this.some(9); i > 0; i--) p.emit(i % 3 ? "leaf" : "chip", x + (p.random() - 0.5) * 0.3, y + (p.random() - 0.5) * 0.3, z + (p.random() - 0.5) * 0.3, dx / d * (1.5 + p.random() * 2) + p.random() - 0.5, 1.4 + p.random() * 1.6, dz / d * (1.5 + p.random() * 2) + p.random() - 0.5, paints, light, 0.7, 0.7);

@@ -1,6 +1,6 @@
-/** What the maker's two hands do: aim, dig, strike, shoot, use and place. Runs at 60 Hz so a click always lands on its tick. */
+/** What the maker's two hands do: aim, dig, strike, shoot, use and place. A swing begins on the input tick and lands as the animation crosses the aim. */
 import type { BlockState, PlayerInput } from "../contract";
-import { SLOT, makeState, stateId, stateVariant } from "../contract";
+import { SLOT, STRIKE_SECONDS, STRIKE_TICKS, makeState, stateId, stateVariant, type Vec3 } from "../contract";
 import { BLOCK, blockDef, canPick, lootOf, swings } from "../content/blocks";
 import { FIST, digSeconds, itemDef, type ToolDef } from "../content/items";
 import { CREATURES } from "../content/creatures";
@@ -47,14 +47,19 @@ export function rayBox(ox: number, oy: number, oz: number, d: readonly number[],
   }
   return near <= far ? near : Infinity;
 }
-function aimCreature(sim: Sim, p: Maker, d: readonly number[], reach: number): Creature | null {
-  let best: Creature | null = null, bestAt = reach;
+/** Test actual bodies before the first solid cell. The nearest surface wins,
+ * independent of spawn order. Feeding and mounting keep their wider reach. */
+function aimCreature(sim: Sim, p: Maker, d: readonly number[], reach: number, using = false) {
+  let best: Creature | null = null, distance = reach;
+  const eye = p.y + eyeHeight(p), pad = using ? .1 : 0;
   for (const c of sim.creatures) {
     if (c.id === p.ride || untouchable(c)) continue;
-    const { half, height } = boxOf(c), at = rayBox(p.x, p.y + eyeHeight(p), p.z, d, c, half + 0.1, height + 0.1);
-    if (at < bestAt) { best = c; bestAt = at; }
+    const { half, height } = boxOf(c);
+    if (Math.abs(c.x - p.x) > distance + half + pad || Math.abs(c.z - p.z) > distance + half + pad) continue;
+    const at = rayBox(p.x, eye, p.z, d, c, half + pad, height + pad);
+    if (at < distance) { best = c; distance = at; }
   }
-  return best;
+  return best && { creature: best, distance };
 }
 
 export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
@@ -68,12 +73,28 @@ export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
   if (p.fishing) tendLine(sim, p, tool?.kind === "rod" ? tool.range : 0, reeling);
   const near = aimCreature(sim, p, d, Math.min(blade.range, hit?.distance ?? Infinity));
 
-  if (input.primary && (near || !hit)) {
+  sim.meleeAim = near && { id: near.creature.id, distance: near.distance, hostile: !!CREATURES[near.creature.kind].hostile };
+  const swing = p.stroke, first = input.primary && !p.primaryHeld;
+  p.primaryHeld = input.primary;
+  // The room may receive zero or several inputs in a single step. Count
+  // hand updates, just like cooldown, so no contact can fall between steps.
+  if (swing && (--swing.left === 0 || p.slot !== swing.slot || held !== swing.item)) {
+    delete p.stroke;
+    // Resolve even on a released tap. Recheck the ray so a fresh wall, a
+    // sidestep, another target or a switched tool can never take a stale hit.
+    if (swing.left === 0 && p.slot === swing.slot && held === swing.item && near?.creature.id === swing.target) {
+      const at = near.distance;
+      hitWith(sim, p, near.creature, blade, { x: p.x + d[0] * at, y: ey + d[1] * at, z: p.z + d[2] * at });
+    }
+  }
+  // Swing a sword on a tap even against a backdrop. Holding it on the same
+  // block can still cut leaves. Other tools start mining immediately.
+  if (input.primary && (near || !hit || (first && !workshop && tool?.kind === "sword" && digSeconds(sim.world.get(hit.x, hit.y, hit.z), tool).time > .05))) {
     stopDig(sim, p);
     if (p.cooldown <= 0) {
       p.cooldown = seconds(blade.pause);
-      sim.gesture(p, "strike", 0.3);
-      if (near) hitWith(sim, p, near, blade);
+      sim.gesture(p, "strike", STRIKE_SECONDS);
+      if (near) p.stroke = { left: STRIKE_TICKS, slot: p.slot, item: held, target: near.creature.id };
     }
   } else if (input.primary && hit) dig(sim, p, hit, tool);
   else stopDig(sim, p);
@@ -90,7 +111,7 @@ export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
   if (kindle(sim, p, input.secondary ? hit : null)) { p.pressDone = true; p.draw = p.guard = 0; return; }
   if (input.secondary && (pressed || p.useCooldown <= 0)) {
     p.useCooldown = seconds(ROW.beat);
-    if (use(sim, p, hit, aimCreature(sim, p, d, Math.min(REACH.use, hit?.distance ?? Infinity)), d, pressed, input)) p.pressDone = true;
+    if (use(sim, p, hit, aimCreature(sim, p, d, Math.min(REACH.use, hit?.distance ?? Infinity), true)?.creature ?? null, d, pressed, input)) p.pressDone = true;
   }
   drawBow(sim, p, input.secondary, pressed, heldItem(p) === held ? tool : undefined, d);
   p.guard = input.secondary && !p.pressDone && raises(p, tool) ? Math.min(999, p.guard + 1) : 0;
@@ -102,10 +123,11 @@ function raises(p: Maker, tool: ToolDef | undefined): boolean {
   return itemDef(offItem(p) ?? "")?.tool?.kind === "shield" && tool?.kind !== "bow" && tool?.kind !== "rod" && tool?.kind !== "grapple" && !held?.places && !held?.meal && !p.meal;
 }
 
-function hitWith(sim: Sim, p: Maker, c: Creature, blade: ToolDef): void {
+function hitWith(sim: Sim, p: Maker, c: Creature, blade: ToolDef, contact: Vec3): void {
+  if (c.friend) return;
   // A blow on the way down weighs more.
   const down = p.vy < -0.5 && !p.ground && !p.climbing && !p.liquid && !p.flying && !p.ride;
-  sim.strike(c, blade.damage * (down ? 1.5 : 1), p.x, p.z, false, p.id);
+  sim.strike(c, blade.damage * (down ? 1.5 : 1), p.x, p.z, false, p.id, contact);
   tire(sim, p, EFFORT.strike);
   if (blade !== FIST) wear(sim, p, p.slot);
 }
@@ -169,6 +191,8 @@ function use(sim: Sim, p: Maker, hit: RayHit | null, near: Creature | null, d: L
   if (def?.tool?.kind === "flint_and_steel") return pressed && !!hit && strikeFire(sim, p, hit);
   if (def?.tool?.kind === "rod") { if (pressed) cast(sim, p, d, def.tool.range); return true; }
   if (def?.tool?.kind === "grapple") { if (pressed) hook(sim, p, def.tool, d); return false; }
+  // Guarding and drawing are held actions. Leave the press available to them, even over a placeable face.
+  if (def?.tool?.kind === "bow" || def?.tool?.kind === "shield") return false;
   let no: Plan | null = null;
   // The other hand sets its block down while this one holds a tool, which is how a miner lights the way.
   const off = !def?.places && !def?.meal && !def?.pours && held !== "bucket" && itemDef(offItem(p) ?? "")?.places ? SLOT.offhand : p.slot, item = p.slots[off]?.item;
@@ -337,7 +361,7 @@ export function preview(sim: Sim, p: Maker): Preview | null {
   const flame = sim.brazierAbove(hit.x, hit.y, hit.z), s = flame ? sim.world.get(flame[0], flame[1], flame[2]) : 0;
   if (flame && isLamp(s) && isDimmed(s)) return null;
   if (!p.useWas) {
-    const near = aimCreature(sim, p, d, Math.min(REACH.use, hit.distance));
+    const near = aimCreature(sim, p, d, Math.min(REACH.use, hit.distance), true)?.creature;
     if (near && wants(sim, near, p, held)) return null;
     if (!p.crouchWas && hit.distance <= REACH.dig && answers(sim, hit.x, hit.y, hit.z)) return null;
   }

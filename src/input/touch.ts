@@ -45,7 +45,7 @@ export interface TouchSink {
 }
 
 export type Grasp = "now" | "turn" | "none";
-interface Finger { gesture: LookGesture; held: Action | null; how: Grasp; rests: number }
+interface Finger { down: number; stamp: number; gesture: LookGesture; held: Action | null; how: Grasp; rests: number }
 
 const STICK_RADIUS = 54;         // CSS px from rest to full speed
 const SPRINT_AT = 1.38;          // pushing this far past full speed sprints until released
@@ -172,7 +172,8 @@ export class TouchInput {
       this.drawStick(0, 0);
       return;
     }
-    this.lookers.set(e.pointerId, { gesture: new LookGesture(e.clientX, e.clientY, this.sink.now()), held: null, how: "none", rests: 0 });
+    const down = this.sink.now();
+    this.lookers.set(e.pointerId, { down, stamp: e.timeStamp, gesture: new LookGesture(e.clientX, e.clientY, down), held: null, how: "none", rests: 0 });
   }
 
   private areaMove(e: PointerEvent): void {
@@ -202,7 +203,11 @@ export class TouchInput {
     const finger = this.lookers.get(e.pointerId);
     if (!finger) return;
     this.lookers.delete(e.pointerId);
-    const act = this.sink.tapAction(), [dx, dy] = finger.gesture.takeLook(), tapped = finger.gesture.end(this.sink.now(), act === "dig" ? HASTE : 0);
+    // Use the duration on the glass. An expensive frame can delay delivery of the release.
+    // Only trust a monotonic pair, independent of which epoch the browser uses for events.
+    const duration = e.timeStamp - finger.stamp;
+    const end = finger.stamp > 0 && duration > 0 && Number.isFinite(duration) ? finger.down + duration : this.sink.now();
+    const act = this.sink.tapAction(), [dx, dy] = finger.gesture.takeLook(), tapped = finger.gesture.end(end, act === "dig" ? HASTE : 0);
     if (dx || dy) this.smooth.add(dx, dy);           // the last bit of a flick arrives together with the lift
     if (finger.how === "turn") this.sink.letGo();
     if (finger.held) this.sink.press(finger.held, false);

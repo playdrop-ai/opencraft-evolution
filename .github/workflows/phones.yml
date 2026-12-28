@@ -1,0 +1,77 @@
+# Build test packages only on explicit request. No app publishing, signing
+# identity or cloud credentials. The lab runs separately on physical hardware.
+name: Phone checks
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci && npm run build && node tools/phones/prepare.mjs android
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+          cache-disabled: true
+      - working-directory: tools/phones/android
+        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-test
+          path: tools/phones/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 1
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci && npm run build && node tools/phones/prepare.mjs ios
+      - working-directory: tools/phones/ios
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -project OpenCraft.xcodeproj -scheme Game -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing
+          cd DerivedData/Build/Products
+          zip -qr "$GITHUB_WORKSPACE/OpenCraft-iphone.zip" Debug-iphoneos *.xctestrun
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-test
+          path: OpenCraft-iphone.zip
+          if-no-files-found: error
+          retention-days: 1
+  firefox:
+    name: Firefox WebGL 2 fallback
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci && npm run package
+      - run: node_modules/.bin/playwright-core install --with-deps firefox
+      - run: xvfb-run -a node tools/rehearse.mjs --firefox --headed
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"

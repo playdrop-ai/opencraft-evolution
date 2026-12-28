@@ -35,6 +35,7 @@ export class CameraRig {
   private kick = 0;
   private reach = 0;
   private tucked = true;
+  get arriving(): boolean { return this.from !== null; }
   get atEyes(): boolean { return this.firstPerson || this.tucked; }
   /** Seconds since the last blow, the side it tips the view to, and how hurt the player was a frame ago. */
   private struck = Infinity; private side = 1; private sore = 0;

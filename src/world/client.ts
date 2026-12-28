@@ -164,6 +164,7 @@ export class WorldClient implements WorldView {
   exportEdits(): Uint8Array { return encodeEdits(this.edits, this.seed, GENERATOR_VERSION); }
   /** The same data as base64 text for JSON saves. */
   exportEditsText(): string { return toBase64(this.exportEdits()); }
+  forPlaced(id: number, visit: (x: number, y: number, z: number, state: BlockState) => void): void { this.edits.forPlaced(id, visit); }
   /** Adds edits to a running world, for example when joining a friend. Throws on damaged data, another seed or another land. */
   importEdits(data: Uint8Array | string): number {
     const bytes = typeof data === "string" ? fromBase64(data) : data;

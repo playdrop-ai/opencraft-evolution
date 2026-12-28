@@ -13,6 +13,7 @@ import { Host } from "./host";
 import { launchFromHash, readLaunch, type Launch } from "./launch";
 import { isHosted, loadSdk } from "./loader";
 import { browserPage, type Page } from "./page";
+import { Milestones } from "./milestones";
 import { Review } from "./review";
 import type { LoginReason, PlaydropSdk } from "./sdk";
 import { Sharing } from "./share";
@@ -36,6 +37,7 @@ export class Platform {
   readonly goals: Goals;
   readonly review: Review;
   readonly share: Sharing;
+  readonly milestones: Milestones;
   /** The SDK script has run, will not come or is taking too long. Create the renderer after this. */
   readonly scriptReady: Promise<void>;
   /** Host, page or neither: from here on the answers above are the real ones. Later news arrives through the signals. */
@@ -61,6 +63,7 @@ export class Platform {
   constructor(private readonly page: Page, o: PlatformOptions) {
     const cutOff = o.cutOff ?? CUT_OFF;
     this.hosted = isHosted(page);
+    this.milestones = new Milestones(page.milestone);
     this.host = new Host(page, this.hosted);
     this.saves = new CloudSaves({ mirror: new Mirror(page.storage) });
     this.goals = new Goals(this.saves, this.host);
@@ -169,8 +172,9 @@ export class Platform {
   watch(events: readonly SimEvent[], sim: Progress, stirred = true): void {
     let soon = false;
     for (const e of events) {
-      if (e.type === "blockChanged" || e.type === "crafted" || e.type === "pickup") soon = true;
-      else if (e.type === "waylampLit" || e.type === "dawn" || e.type === "cardFound") { soon = true; this.lookedAt = 0; }
+      // A background crop or flowing stream must not promote an idle tab over a maker playing elsewhere.
+      if ((e.type === "blockChanged" && (e.by !== 0 || stirred)) || e.type === "crafted" || e.type === "pickup") soon = true;
+      else if (e.type === "waylampLit" || e.type === "dawn" || e.type === "cardFound") { soon ||= e.type !== "dawn" || stirred; this.lookedAt = 0; }
       if (e.type === "waylampLit") this.review.highPoint();
     }
     const now = Date.now();

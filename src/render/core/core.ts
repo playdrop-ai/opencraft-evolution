@@ -166,7 +166,10 @@ export class RenderCore {
     this.device = device; this.standing = true;
     this.caps = this.device.caps;
     this.camera.coordinateSystem = this.device.renderer.coordinateSystem;
-    if (this.caps.backend === "webgl2" && !this.options.tier && this.quality.tier === "high") this.quality = profileFor("medium", this.quality.mobile);
+    if (this.caps.backend === "webgl2" && this.autoTier && this.quality.tier === "high") {
+      this.quality = profileFor("medium", this.quality.mobile);
+      this.fitMoments();
+    }
     this.compositor = new Compositor();
     const styles = this.styles = new StyleManager(this.context(), this.compositor, {
       loaders: this.options.loaders ?? styleLoaders(),
@@ -326,7 +329,7 @@ export class RenderCore {
       this.times.push(gap);
       if (this.times.length > 120) this.times.shift();
       // A wipe draws two styles, and warm-up holds frames up. Neither says how heavy the scene is.
-      if (this.styles.switching) this.resolution.fresh();
+      if (this.styles.switching || document.hidden) this.resolution.fresh();
       else if (this.breather.quiet) {
         if (this.resolution.sample(gap, this.pacer.tick)) this.styles.resize(this.size.width, this.size.height, this.resolution.scale);
         const tier = this.autoTier && this.tiers.next(this.quality.tier, this.startTier(), this.resolution, gap);

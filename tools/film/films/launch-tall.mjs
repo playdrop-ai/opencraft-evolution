@@ -25,7 +25,7 @@ const STRIKE = 222, LEAP = 150;
 
 const shots = {
   ...tall.shots,
-  hold: hold({ fov: 88, camera: { path: [q(0.6, 1.7, -10.2), q(0.5, 1.6, -9.3)], look: [q(0.7, 1.15, -3), q(0.7, 1.1, -3)], ease: "linear", fov: 72 } }),
+  hold: hold({ fov: 88, camera: { path: [q(-2.1, 1.7, -9.8), q(1.44, 1.5, -9.55)], look: [q(-1.5, 1.15, -4), q(-1.05, 1.04, -4.65), q(1.34, 1.06, -4.2), q(1.48, .95, -4.35)], lookTimes: [0, 3.4, 4.25, 5.2], ease: "linear", fov: 72 } }),
   dawn: dawn({ path: [q(-0.7, 1.5, -10.6), q(0.5, 2.2, -12.2), q(1.8, 3.2, -13.4)], look: [q(0.1, 1.4, -3), q(0, 2, -2), q(-0.1, 2.5, -1)], ease: "glide", fov: 62 }),
 };
 const cut = [

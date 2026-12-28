@@ -12,6 +12,7 @@ import { encodePicture, selfOf } from "../src/net/picture";
 import { encodeSigns } from "../src/net/signs";
 import { GENERATOR_VERSION } from "../src/world";
 import { closeUp } from "../src/sim/bag";
+import { cancelStroke } from "../src/sim/maker";
 import { tendFurnace } from "../src/sim/furnace";
 import { len2, len3 } from "../src/sim/num";
 import { arrivalPlace, wishOf } from "./arrival";
@@ -556,6 +557,7 @@ export class WorldRoom extends Room {
     // Whoever was away, for a minute or a month, may find a wall where they stood and a story that went on.
     m.unsure = true; this.sim.find(m); this.sim.catchUp(m);
     // The client begins with empty hands. A button that was down when the line broke is pressed anew, or the two would differ about the first block.
+    cancelStroke(p);
     p.fishing = null; p.row = null; p.pressDone = p.useWas = false; p.meal = p.dig = p.kindle = null; p.draw = p.guard = 0;
     this.sim.as(m, m.id, () => closeUp(this.sim, m.maker));
     const known = h.epoch === this.epoch ? h.rev : h.epoch === this.origin.epoch && h.rev === this.origin.rev ? h.rev : -1;

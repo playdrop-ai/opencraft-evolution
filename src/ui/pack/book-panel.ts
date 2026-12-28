@@ -8,7 +8,7 @@ import { Pictures } from "../pictures";
 import type { UiContext } from "../screens/screen";
 import { itemName, t } from "../text";
 import { CHAPTERS, entries, filtered, ghost, holdings, needsOf, keeps, plain, smeltEntries, sorted, type Entry, type GhostCell, type Shelf } from "./book";
-import { gridWidth, type At, type Place } from "./slots";
+import { gridWidth, most, type At, type Place } from "./slots";
 
 export interface Bookshelf { at: At; readonly place: Place; send(command: Command): void; /** Something was pressed in here. */ used(): void }
 const SHELF_ICON: Record<Shelf, string> = { all: "book", building: "wall", useful: "torch", tools: "pick", armor: "shield", food: "eat", parts: "gem" };
@@ -107,6 +107,19 @@ export class BookPanel {
     if (r && e && this.times > 0) { this.shelfs.send({ type: "layRecipe", recipe: r.id, all: false }); this.ui.cue("pick"); }
     else { this.shelfs.send({ type: "clearGrid" }); this.ui.cue("move"); }
   }
+  /** Preview a first craft with materials already in the pack. Only the Make
+   * button spends them. Never move an item or change a recipe on opening. */
+  suggest(): boolean {
+    if (this.picked || this.shelfs.place !== "hands" || this.search || this.shelf !== "all") return false;
+    for (let i = 0; i < 9; i++) if (this.shelfs.at(SLOT.grid + i)) return false;
+    const choices = this.shown.filter(e => e.has && e.here);
+    const first = choices.find(e => e.item.endsWith("_planks")) ?? choices[0];
+    if (!first) return false;
+    this.picked = { item: first.item, way: null };
+    this.mark();
+    return true;
+  }
+
   /** Another way to make the same thing. */
   next(): void { const e = this.entry; if (!e) return; const now = e.ways.indexOf(this.way!); this.picked = { item: e.item, way: (now + 1) % e.ways.length }; this.press(e.item); }
   /** Lays it out as often as there is material, and makes all of it or one. */
@@ -124,10 +137,12 @@ export class BookPanel {
     const from = find((k) => k === s.takes), top = at(FURNACE.input);
     if (from < 0) { this.ui.cue("deny"); return; }
     if (top && top.item !== s.takes) this.shelfs.send({ type: "sendStack", from: FURNACE.input });
-    this.shelfs.send({ type: "moveStack", from, to: FURNACE.input, count: at(from)!.count });
+    // A local move can empty the source immediately. A room may echo it later.
+    const count = at(from)!.count, batch = Math.min(most(s.takes), count + (top?.item === s.takes ? top.count : 0));
+    this.shelfs.send({ type: "moveStack", from, to: FURNACE.input, count });
     // Coal first. Wood is only burned when there is nothing better, and never the thing that is to be smelted.
     const fuel = at(FURNACE.fuel) ? -1 : [(k: string) => k === "coal" || k === "charcoal", (k: string) => k.endsWith("_planks") || k === "stick", (k: string) => fuelOf(k) > 0 && !itemDef(k)?.tool].map((ok) => find((k) => ok(k) && k !== s.takes)).find((i) => i >= 0) ?? -1;
-    if (fuel >= 0) this.shelfs.send({ type: "moveStack", from: fuel, to: FURNACE.fuel, count: Math.min(at(fuel)!.count, Math.max(1, Math.ceil((at(from)?.count ?? 1) * s.seconds / fuelOf(at(fuel)!.item)))) });
+    if (fuel >= 0) this.shelfs.send({ type: "moveStack", from: fuel, to: FURNACE.fuel, count: Math.min(at(fuel)!.count, Math.max(1, Math.ceil(batch * s.seconds / fuelOf(at(fuel)!.item)))) });
     this.noFuel = fuel < 0 && !at(FURNACE.fuel) && !(this.ui.state.open?.burn ?? 0);
     this.ui.cue("drop");
   }

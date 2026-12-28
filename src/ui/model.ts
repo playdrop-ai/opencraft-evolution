@@ -9,6 +9,16 @@ export type GameMode = "journey" | "workshop";
 export type { Stack };
 export type Slot = Stack | null;
 
+/** Three optional steps to try the same world in a new look. */
+export interface DiscoveryView {
+  target: StyleId;
+  unlocked: number;
+  ready: boolean;
+  done: number;
+  need: number;
+  hint: "break" | "pickup" | "place" | "select" | "collect" | "craft" | "timber" | "build" | "try";
+}
+
 export interface GoalView {
   id: string;
   /** Short action and one line of advice. The UI looks the id up in src/content/story.ts and falls back to these. */
@@ -77,6 +87,8 @@ export interface HudState extends Vitals {
   /** Normalised screen position of the action ray over the shoulder. First person stays centred. */
   reticle?: { x: number; y: number };
   goal: GoalView | null;
+  discovery?: DiscoveryView;
+  hideDiscovery?: boolean;
   /** The way back to what the last faint has cost. */
   lost?: LostView | null;
   /** What the game says for a moment, in a line of its own above the bar. "say.<id>" is looked up like a goal. */
@@ -150,6 +162,7 @@ export interface MapView {
 
 /** One solo world in the player's list. */
 export interface WorldEntry {
+  swap?: string; copies?: number;
   id: string; name: string; mode: GameMode; day: number; seed: number;
   /** When it was last played, as Unix milliseconds. */
   at: number;
@@ -263,6 +276,7 @@ export interface UiHost {
   friends: FriendsHost;
   signIn(reason: "save" | "multiplayer"): void;
   pickLook(style: StyleId): void;
+  freeLooks?(): void;
   /** Solo postcards can include the seed. A shared world includes only a game link. */
   postcard?: {
     capture(style: StyleId, signal: AbortSignal): Promise<ImageBitmap | null>;
@@ -293,6 +307,7 @@ export interface WorldsHost {
   open(id: string): void;
   create(choice: NewWorldChoice): void;
   rename(id: string, name: string): void;
+  swap?(id: string, expected: string): void;
   remove(id: string): void;
   /** Shares the seed, not the buildings. Runs inside the click. */
   share(id: string): void;

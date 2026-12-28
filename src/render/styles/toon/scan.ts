@@ -108,8 +108,8 @@ export class WorldScan {
       const lamp = this.findWaylamp(world, x, z, top);
       if (lamp) { tile.crowns.push(lamp); note(((x << 12) ^ (z << 17) ^ (lamp.y << 24)) + (lamp.lit ? 7 : 3)); }
       if (!leaves) continue;
-      // Walk down through a tree crown, but do not go looking into caves.
-      let above = 0;
+      // Look through a thin roof as well as leaves. Stop in deep solid terrain.
+      let above = 0, solid = 0;
       for (let y = top, floor = Math.max(1, top - 26); y >= floor; y--) {
         const s = world.get(x, y, z), turf = s !== 0 && stateId(s) === BLOCK.grass_block;
         if (turf && above === 0) {
@@ -128,7 +128,8 @@ export class WorldScan {
           note(l ^ (x << 16) ^ (z << 20) ^ (y << 8) ^ 9);
         }
         above = s;
-        if (s && blockDef(s).bucket === "opaque" && blockDef(s).shape === "cube") break;
+        solid = s && blockDef(s).bucket === "opaque" && blockDef(s).shape === "cube" ? solid + 1 : 0;
+        if (solid >= 4) break;
       }
     }
     this.water.shore(x0, z0);

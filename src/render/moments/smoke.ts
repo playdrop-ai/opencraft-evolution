@@ -120,6 +120,7 @@ export class Smoke implements SceneLayer {
     this.wind.value.set(w.x, w.z); this.flameEye.set(Infinity, Infinity, Infinity); this.lay();
   }
   get burning(): number { return this.fires.length; }
+  edited(x: number, y: number, z: number, before: number, state: number): void { this.watch.edit(x, y, z, before, state); }
 
   step(frame: FrameView, dt: number): void {
     const { x, z } = frame.camera, { world } = this;

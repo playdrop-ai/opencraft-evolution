@@ -195,3 +195,8 @@
 .oc-ui[data-layout="short"]:lang(ar) .oc-journal > header { margin-right: 10px; margin-left: max(10px, var(--tl-w) + 8px - var(--in-l)); }
 .oc-ui[data-layout="short"]:lang(ar) .oc-tabs { padding-top: max(6px, var(--tr-h) - var(--in-t) + 4px); }
 .oc-ui[data-layout="short"]:lang(ar) .oc-ways { padding-top: var(--tl-h, 0px); }
+
+.oc-pane.is-guided .label { flex-wrap: wrap; gap: 2px 8px; }
+.oc-pane.is-guided small { color: var(--accent); }
+.oc-pane.is-guided .oc-cap { display: none; }
+.oc-looks .oc-all-looks { justify-self: center; white-space: normal; }

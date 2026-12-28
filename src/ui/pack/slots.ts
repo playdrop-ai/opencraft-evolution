@@ -58,7 +58,7 @@ export function put(held: Held, to: number, count: number, place: Place, at: At,
   const free = Math.min(n, room(to, held.item, place, at));
   if (free > 0) return { commands: [move(held.from, to, free)], held: rest(free) };
   const there = at(to), mine = at(held.from);
-  if (!there || there.item === held.item || !mine || held.count < mine.count || n < held.count || !fits(to, held.item, place) || !fits(held.from, there.item, place)) return null;
+  if (!there || !mine || (there.item === held.item && (there.wear ?? 0) === (mine.wear ?? 0)) || held.count < mine.count || n < held.count || !fits(to, held.item, place) || !fits(held.from, there.item, place)) return null;
   return { commands: [move(held.from, to, mine.count)], held: keep ? { from: held.from, item: there.item, count: there.count } : null };
 }
 /** Slots that a drag goes over and that would take something of what is held. */

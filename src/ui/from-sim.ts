@@ -1,7 +1,5 @@
 import type { FrameView, FurnaceView, Vitals, WorldView } from "../contract";
 import { blockDef, canPick, swings } from "../content/blocks";
-import { CREATURES } from "../content/creatures";
-import { BROOD } from "../sim/tuning";
 import type { BoostKind } from "../content/items";
 import { isDimmed, isLamp } from "../sim/variants";
 import { projectGoal, type Aim, type GameMode, type HudState, type OpenStation, type OpenView, type Slot } from "./model";
@@ -26,6 +24,8 @@ export interface HudSource {
   camera: FrameView["camera"];
   /** Block and creature interactions originate at the player even when the lens follows behind. */
   shoulder?: { eye: { x: number; y: number; z: number }; distance?: number };
+  /** Resolved by the same eye ray as the swing, independent of the camera. */
+  melee?: { hostile: boolean; distance: number } | null;
   aspect: number;
   /** Ids of the recipes that this player has come upon. */
   known: ReadonlySet<string>;
@@ -37,15 +37,15 @@ export interface HudSource {
 }
 
 /** One call per frame turns simulation state into HudState. */
-export function hudFromSim({ hud, view, camera, shoulder, aspect, known, world, brazier, flying, online }: HudSource): HudState {
+export function hudFromSim({ hud, view, camera, shoulder, melee, aspect, known, world, brazier, flying, online }: HudSource): HudState {
   const m = hud.guide?.marker, { fallen: f } = hud;
-  const focus = shoulder && { distance: shoulder.distance ?? REACH };
-  const aim = aimOf(view, shoulder ? { ...camera, ...shoulder.eye, yaw: camera.yaw, pitch: camera.pitch } : camera, world, brazier, hud.kindle > 0, focus);
+  const distance = melee?.distance ?? shoulder?.distance ?? REACH;
+  const aim = hud.kindle > 0 ? "kindle" : melee ? (melee.hostile ? "creature" : "friend") : blockAim(view.target, world, brazier);
   return {
     mode: hud.mode, health: hud.health, food: hud.food, air: hud.air, armor: hud.armor, resting: hud.resting, hush: view.hush, eye: camera, flying: flying ?? false,
     day: hud.day, dayPhase: view.dayPhase, region: view.region, slots: hud.slots, grid: hud.grid, slot: hud.slot, known, open: openView(hud),
     dig: Math.max(view.target?.dig ?? 0, hud.kindle), aim,
-    reticle: shoulder && focus ? projectAim(shoulder.eye, camera, aspect, focus.distance) : undefined,
+    reticle: shoulder ? projectAim(shoulder.eye, camera, aspect, distance) : undefined,
     goal: hud.guide && { id: hud.guide.id, title: hud.guide.title, hint: hud.guide.hint, done: hud.guide.have, need: hud.guide.need, marker: m ? projectGoal({ x: m.x, y: m.y + 2, z: m.z }, camera, aspect) : null },
     lost: f ? { marker: projectGoal({ x: f.x, y: f.y + 1.2, z: f.z }, camera, aspect), minutes: f.minutes } : null,
     boosts: hud.boosts.map((b) => ({ kind: b.kind, seconds: b.left / 60 })),
@@ -70,20 +70,7 @@ export function projectAim(eye: { x: number; y: number; z: number }, camera: Fra
 }
 /** Blocks that a touch opens or uses, beside doors. A hand that holds still digs them like any other. */
 const USED = new Set(["crafting_table", "furnace", "chest", "bed"]);
-function aimOf(view: HudSource["view"], camera: FrameView["camera"], world: HudSource["world"], brazier: HudSource["brazier"], kindling: boolean, focus?: { distance: number }): Aim {
-  if (kindling) return "kindle";
-  const cp = Math.cos(camera.pitch), d = [-Math.sin(camera.yaw) * cp, Math.sin(camera.pitch), -Math.cos(camera.yaw) * cp];
-  const t = view.target, wall = t ? Math.hypot(t.x + 0.5 - camera.x, t.y + 0.5 - camera.y, t.z + 0.5 - camera.z) : REACH;
-  for (const a of view.actors) {
-    if (a.kind === "maker") continue;
-    // Closest point of the view line to the middle of the body, against a generous radius.
-    const def = CREATURES[a.kind], tall = def.height * (a.young ? BROOD.size : 1), mx = a.x - camera.x, my = a.y + tall / 2 - camera.y, mz = a.z - camera.z, along = mx * d[0] + my * d[1] + mz * d[2];
-    if (along <= 0 || along > Math.min(REACH, wall + 0.5)) continue;
-    if (Math.hypot(mx - d[0] * along, my - d[1] * along, mz - d[2] * along) < Math.max(def.half, tall / 2) + 0.1) {
-      if (focus) focus.distance = along;
-      return def.hostile ? "creature" : "friend";
-    }
-  }
+function blockAim(t: HudSource["view"]["target"], world: HudSource["world"], brazier: HudSource["brazier"]): Aim {
   if (!t) return "none";
   // The plinth answers for its brazier, as it does in the simulation, or a finger held on it would dig it away.
   const out = (state: number) => isLamp(state) && isDimmed(state), flame = brazier(t.x, t.y, t.z), state = world.get(t.x, t.y, t.z), def = blockDef(state);
