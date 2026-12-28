@@ -123,6 +123,45 @@ it("primes late layers once and leaves unselected styles unloaded", () => {
   expect(core.warmOthers.mock.calls).toEqual([[false]]);
 });
 
+it("can prepare the first reward in spare time without changing the world, choice or current look", async () => {
+  const chosen = vi.fn(), looks = new Looks("pixel", chosen);
+  const styles = { active: "pixel", waiting: true, status: () => ({ state: "unloaded" }),
+    prepare: vi.fn(async () => { throw new Error("offline"); }) };
+  const core = { canWarmAhead: false, styles };
+  looks.bindCore(core as never);
+  looks.prepareFirstLook({});
+  core.canWarmAhead = true;
+  looks.prepareFirstLook({});
+  expect(styles.prepare).not.toHaveBeenCalled();
+  styles.waiting = false;
+  looks.prepareFirstLook({});
+  await Promise.resolve();
+  looks.prepareFirstLook({});
+  expect(styles.prepare.mock.calls).toEqual([["voxel"]]);
+  expect(looks.now).toBe("pixel");
+  expect(chosen).not.toHaveBeenCalled();
+});
+
+it("leaves the first look on demand on an unknown phone and drops ready state after device loss", () => {
+  const { core, ui, looks } = made();
+  looks.shown("pixel");
+  const prepare = vi.fn();
+  Object.assign(core, { canWarmAhead: true, caps: { mobile: true }, styles: { active: "pixel", status: () => ({ state: "unloaded" }), prepare } });
+  looks.prepareFirstLook({});
+  expect(prepare).not.toHaveBeenCalled();
+  looks.onStatus({ id: "voxel", state: "ready", progress: 1 });
+  looks.lost();
+  expect(ui.setLookStatus).toHaveBeenCalledWith("voxel", { state: "waiting", progress: 0 });
+});
+
+it.each([{ deviceMemory: 2 }, { connection: { saveData: true } }, { connection: { effectiveType: "3g" } }])(
+  "leaves preloading off for constrained devices and connections", (device) => {
+    const looks = new Looks("pixel", vi.fn()), prepare = vi.fn();
+    looks.bindCore({ canWarmAhead: true, styles: { active: "pixel", prepare, status: () => ({ state: "unloaded" }) } } as never);
+    looks.prepareFirstLook(device);
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
 it("asks for pictures ahead of time once, and again when the pack or the look is another", () => {
   const { looks, warm } = made(); looks.warmIcons(["stone", "stick"]); const once = warm.mock.calls.length; expect(once).toBeGreaterThan(4);
   // What is carried comes first, in the look that is on.

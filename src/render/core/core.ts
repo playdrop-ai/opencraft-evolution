@@ -50,7 +50,7 @@ export interface RenderCoreOptions {
    * A style is on screen without a wipe: the first one, and again each time a lost device is back. It is another one
    * than asked for when that one could not be built, or when the player picked a new one in the meantime.
    */
-  onShow?: (style: StyleId) => void;
+  onShow?: (style: StyleId, forcedPixel: boolean) => void;
   /** The device was lost and could not be brought back. Show a message. */
   onFatal?: (message: string) => void;
 }
@@ -397,6 +397,15 @@ export class RenderCore {
     await this.styles.prepare(id);
     return new Promise((done) => { this.waiters.push((_, ms) => done(ms)); this.styles.request(id); });
   }
+  /** Don't compete with an already struggling device. A missing history
+   * is common at startup. An explicit change of style always takes priority. */
+  get canWarmAhead(): boolean {
+    if (!this.running || this.recent || this.times.length < 20) return false;
+    let elapsed = 0;
+    for (let i = this.times.length - 20; i < this.times.length; i++) elapsed += this.times[i];
+    return elapsed <= 1000;
+  }
+
   /** Warm late layers once the game is playable. Full warm-up is opt-in for captures and benchmarks. */
   warmOthers(preload = true): Promise<void> { return this.running ? this.styles.warmRest(preload) : Promise.resolve(); }
 
@@ -509,7 +518,7 @@ export class RenderCore {
       if (this.lost === null && !why) {
         const active = this.styles.active!;
         this.recovering = false; this.lastPresent = 0;
-        this.options.onShow?.(active);
+        this.options.onShow?.(active, this.recent >= LOSSES_CALM);
         // Picked while the graphics were away, too late for this start.
         if (this.wanted !== active && this.recent < LOSSES_CALM && this.styles.status(this.wanted).state === "unloaded") this.styles.request(this.wanted);
         return;

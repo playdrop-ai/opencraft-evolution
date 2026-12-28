@@ -62,7 +62,11 @@ export class Looks {
   private confirm(id: StyleId): void { this.preferred = id; this.chosen(id); }
   /** The picture is gone. What the player picks until it is back comes back with it. */
   private away = false; private asked: StyleId | null = null;
-  lost(): void { this.away = true; }
+  lost(): void {
+    this.away = true;
+    // Keep the outstanding choice, but drop readiness for the old GPU.
+    for (const id of STYLES) this.onStatus({ id, state: "unloaded", progress: 0 });
+  }
   /** A look is on screen again, after lost graphics for instance. Unless the player asked for it meanwhile, their own choice stays as it was. */
   shown(id: StyleId): boolean {
     if (this.away && this.asked === id) this.confirm(id);
@@ -88,11 +92,29 @@ export class Looks {
     if (this.times.length > 20) this.times.shift();
   }
 
-  /** Prepare late character layers. Download other styles only when the player chooses one. */
+  /** Prepare late character layers without downloading any other style at startup. */
   prime(): void {
     if (this.primed || !this.core) return;
     this.primed = true;
     void this.core.warmOthers(false);
+  }
+
+  /** The first cold switch can take longer than mining two logs on a phone.
+   * Give just Voxel a head start while a new builder finishes the first task.
+   * The renderer can use spare frames. Only an explicit choice starts a wipe,
+   * persists a preference or counts towards discovering a look. */
+  private offered = false;
+  prepareFirstLook(device: { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } }): void {
+    if (this.offered || this.away || !this.core?.canWarmAhead || this.now !== "pixel") return;
+    const s = this.core.styles;
+    if (s.active !== "pixel" || s.pending || s.waiting || s.switching || s.warming) return;
+    this.offered = true;
+    const { connection, deviceMemory } = device;
+    if ((this.core.caps?.mobile && !connection && !deviceMemory) ||
+        connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType ?? "") ||
+        (deviceMemory !== undefined && deviceMemory <= 2)) return;
+    // A manual request can retry a failed load. Never start a retry loop here.
+    if (s.status("voxel").state === "unloaded") void s.prepare("voxel").catch(() => {});
   }
 
   /** What was asked for ahead of time already. */

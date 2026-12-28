@@ -457,6 +457,8 @@ export class GameUI {
   // ---- screens ----
 
   get current(): ScreenId { return this.screen; }
+  /** Device recovery can deliberately stop retrying an expensive look. */
+  cancelPendingLook(): void { this.ctx.queued = null; }
   get preparingLook(): boolean { return this.ctx.queued !== null; }
   /** True while a screen is open. Solo worlds should pause then. */
   get blocking(): boolean { return this.screen !== "" || this.asking !== null; }

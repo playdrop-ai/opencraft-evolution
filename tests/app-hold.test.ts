@@ -346,11 +346,13 @@ describe("graphics that go away", () => {
     const k = await opened(); k.frame(); expect(k.hub.getMode()).toBe("play");
     k.given.onLost!(); expect([k.a.dark, k.hub.getMode()]).toEqual([true, "menu"]);
     k.frame(); expect(k.hub.getMode()).toBe("menu");
-    k.given.onShow!("pixel"); expect([k.a.dark, k.hub.getMode(), k.seen]).toEqual([false, "play", ["pixel"]]);
+    k.ui.ctx.queued = "real";
+    k.given.onShow!("pixel", true); expect(k.ui.preparingLook).toBe(false);
+    expect([k.a.dark, k.hub.getMode(), k.seen]).toEqual([false, "play", ["pixel"]]);
   });
   it("keep the hands also when a question is answered meanwhile", async () => {
     const k = await opened(); k.frame(); k.given.onLost!(); void k.ui.ask({ title: "A friend is here", text: "", yes: "OK", no: null }); k.ui.questions.answer(true); expect(k.hub.getMode()).toBe("menu");
-    k.given.onShow!("voxel"); expect(k.hub.getMode()).toBe("play");
+    k.given.onShow!("voxel", false); expect(k.hub.getMode()).toBe("play");
   });
   it("end the painting of small pictures when nothing brings them back", () => {
     const k = app(), dispose = vi.fn(), quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -375,7 +377,7 @@ describe("graphics that go away", () => {
     expect((page as unknown as { words: HTMLElement }).words.textContent).toBe(en["look.lost"]);
   });
   it("leave an open page open when they come back", async () => {
-    const k = await opened(); k.ui.screen = "bag"; k.given.onLost!(); k.given.onShow!("voxel"); k.frame(); expect(k.hub.getMode()).toBe("menu");
+    const k = await opened(); k.ui.screen = "bag"; k.given.onLost!(); k.given.onShow!("voxel", false); k.frame(); expect(k.hub.getMode()).toBe("menu");
   });
 });
 

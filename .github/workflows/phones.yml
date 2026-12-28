@@ -53,11 +53,15 @@ jobs:
           node-version: 24
       - run: npm ci && npm run build && node tools/phones/prepare.mjs ios
       - working-directory: tools/phones/ios
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          command -v xcodegen || brew install xcodegen
-          xcodegen generate
+          # The universal binary works on both Mac pools. Keep generation identical
+          # on Intel runners where Homebrew would build the tool from source.
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip --output xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip' | shasum -a 256 -c -
+          unzip -q xcodegen.zip -d xgen
+          cd "$GITHUB_WORKSPACE/tools/phones/ios"
+          "$RUNNER_TEMP/xgen/xcodegen/bin/xcodegen" generate
           xcodebuild -project OpenCraft.xcodeproj -scheme Game -configuration Debug -destination 'generic/platform=iOS' \
             -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing
           cd DerivedData/Build/Products

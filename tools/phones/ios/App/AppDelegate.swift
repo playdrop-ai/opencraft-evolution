@@ -92,7 +92,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
             page.trailingAnchor.constraint(equalTo: safe.trailingAnchor), page.bottomAnchor.constraint(equalTo: safe.bottomAnchor)
         ])
         window.makeKeyAndVisible()
-        status = page.observe(\.title, options: [.new]) { web, _ in label.text = web.title }
+        status = page.observe(\.title, options: [.new]) { [weak self] web, _ in self?.label.text = web.title }
         do {
             server = try BundleServer()
             server?.start(onFailure: { self.label.text = $0 }) { url in page.load(URLRequest(url: url)) }

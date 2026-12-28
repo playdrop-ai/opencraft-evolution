@@ -37,9 +37,10 @@ function setup(backend: "webgpu" | "webgl2" = "webgpu") {
     render: () => { state.drawn.push(id); }, objectMaterial: () => new THREE.MeshBasicNodeMaterial(),
   }) as never;
   const canvas = { clientWidth: 320, clientHeight: 180, width: 0, height: 0, getContext: () => ({ isContextLost: () => gl.lost }) } as unknown as HTMLCanvasElement;
-  const open = (style: StyleId = "voxel", conservativeStart = false) => RenderCore.open({ canvas, style, conservativeStart, loaders: { pixel: loader("pixel"), voxel: loader("voxel"), toon: loader("toon") }, onLost: () => said.push("lost"), onShow: (id) => said.push(id), onFatal: () => said.push("fatal") });
+  const forced: boolean[] = [];
+  const open = (style: StyleId = "voxel", conservativeStart = false) => RenderCore.open({ canvas, style, conservativeStart, loaders: { pixel: loader("pixel"), voxel: loader("voxel"), toon: loader("toon") }, onLost: () => said.push("lost"), onShow: (id, fallback) => { said.push(id); forced.push(fallback); }, onFatal: () => said.push("fatal") });
   const start = async (style?: StyleId) => { state.stuck = 0; const wait = open(style); await vi.advanceTimersByTimeAsync(1000); return wait; };
-  return { opened, said, gl, state, open, start, lose: (n = opened.length - 1) => { opened[n].onLost?.("test"); } };
+  return { opened, said, gl, state, forced, open, start, lose: (n = opened.length - 1) => { opened[n].onLost?.("test"); } };
 }
 const frame: FrameView = {
   time: 0, dt: 1 / 60, dayPhase: 0.25, sunDir: { x: 0, y: 1, z: 0 }, daylight: 1, hush: 0, underwater: false, region: "", camera: { x: 0, y: 60, z: 0, yaw: 0, pitch: 0, fov: 70 },
@@ -141,10 +142,11 @@ describe("a lost graphics device", () => {
   });
 
   it("falls back to the cheapest style when devices keep getting lost, and gives up in the end", async () => {
-    const { said, start, lose } = setup();
+    const { said, start, lose, forced } = setup();
     await start();
     for (let i = 0; i < 3; i++) { lose(); await seconds(3); }
     expect(said).toEqual(["voxel", "lost", "voxel", "lost", "voxel", "lost", "pixel"]);
+    expect(forced).toEqual([false, false, false, true]);
     for (let i = 0; i < 3; i++) { lose(); await seconds(3); }
     expect(said[said.length - 1]).toBe("fatal");
   });

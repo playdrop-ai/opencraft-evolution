@@ -290,7 +290,11 @@ export class App {
       onFatal: (message) => this.failed(new GraphicsLostError(message), "lost"),
       onLost: () => { this.dark = true; this.mirror?.renew(); this.looks.lost(); this.setHands(); },
       // Another look may stand in when the player's own does not start. That is not their choice, so it is not kept as one.
-      onShow: (id) => { this.dark = false; this.setHands(); this.looks.shown(id); },
+      onShow: (id, forcedPixel) => {
+        this.dark = false; this.setHands();
+        if (forcedPixel) this.ui.cancelPendingLook();
+        this.looks.shown(id);
+      },
     });
     // Switch to Pixel on WebGL 2 once. If either attempt meets a refused context, allow one short wait for
     // the browser to release graphics resources. Healthy devices never wait, and a permanent refusal terminates.
@@ -976,7 +980,11 @@ export class App {
       this.danger = hud.hush > 0.15 || hud.health < MOST.health * 0.4;
       if (this.settings.hints && this.discovery) {
         hud.hideDiscovery = this.danger || this.dark || hud.resting;
-        hud.discovery = this.discovery.view(this.ui.blocking || this.ui.preparingLook || hud.hideDiscovery ? 0 : dt);
+        const guiding = !this.ui.blocking && !this.ui.preparingLook && !hud.hideDiscovery;
+        hud.discovery = this.discovery.view(guiding ? dt : 0);
+        if (guiding && hud.discovery?.target === "voxel" && hud.discovery.done > 0) {
+          this.looks.prepareFirstLook(navigator as Navigator & { deviceMemory?: number });
+        }
       }
       this.ui.update(hud);
       this.lay.update(sim.player.slots[this.hub.slot]?.item);
