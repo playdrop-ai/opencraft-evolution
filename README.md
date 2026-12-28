@@ -1,8 +1,8 @@
 # OpenCraft Evolution
 
-[![OpenCraft Evolution cover showing two builders and a wolf running past a cabin in the mountains](listing/social-landscape.jpg)](https://www.playdrop.ai/@olivier/opencraft-evolution)
+[![OpenCraft Evolution cover showing two builders and a wolf running past a cabin in the mountains](listing/social-landscape.jpg)](https://www.playdrop.ai/@mnouz/opencraft-evolution)
 
-**[Play free in a browser](https://www.playdrop.ai/@olivier/opencraft-evolution)** · [Run locally](#run-it-on-your-computer) · [Host a world](#play-with-friends) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+**[Play free in a browser](https://www.playdrop.ai/@mnouz/opencraft-evolution)** · [Run locally](#run-it-on-your-computer) · [Host a world](#play-with-friends) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
 
 OpenCraft Evolution is an open source block sandbox. Build a cabin before night falls, dig down to a river of lava or fly
 over a town your friends built. Press **F1–F4** or tap the brush to see the same world in Pixel, Voxel, Toon and Real.
@@ -35,7 +35,7 @@ and diamonds. After sunset, zombies, skeletons and spiders roam the land. Four w
 
 ## Play with friends
 
-On [PlayDrop](https://www.playdrop.ai/@olivier/opencraft-evolution), sign in and open **Friends**. Start a Party with up to
+On [PlayDrop](https://www.playdrop.ai/@mnouz/opencraft-evolution), sign in and open **Friends**. Start a Party with up to
 three friends, or host a shared world and pass around its link or code. A world fits eight players, including the host.
 You can bring a copy of a solo build and keep the original private. Friends can return while you’re away.
 Keep the room code with the players you want to join.
