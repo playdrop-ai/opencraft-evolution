@@ -135,7 +135,8 @@ The hosted room uses PlayDrop’s copy of Colyseus and the MongoDB driver. The l
 
 The package includes the [store art](tools/listing/art.md), screenshots, translations, server and library notices.
 The checked-in catalogue defaults to private. To prepare a public copy after building, run
-`node tools/package.mjs --public`. To include an external movie, add `--trailer /path/to/opencraft.mp4`.
+`node tools/package.mjs --public`. Add `--trailer /path/to/opencraft.mp4` for landscape,
+`--trailer-portrait /path/to/phone.mp4` for portrait, or both.
 The [film rig](tools/film/README.md) records the game. Rendered video stays outside Git.
 
 ### Local multiplayer

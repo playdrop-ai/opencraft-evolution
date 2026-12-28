@@ -3,6 +3,8 @@ import * as THREE from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActorView, StyleId } from "../../src/contract";
 import { ActorLayer } from "../../src/actors/draw/layer";
+import { itemModel } from "../../src/actors/items";
+import { placeIn } from "../../src/actors/people/hold";
 import { Forge } from "../../src/actors/mesh/forge";
 import { LEVEL } from "../../src/actors/people/cast";
 import { serve, someone } from "./people-kit";
@@ -39,6 +41,44 @@ describe("people on the stage", () => {
     s.layer.update("pixel", view(1, [me, friend])); expect(level()).toBe(LEVEL.pixel);
     s.layer.update("toon", view(1.02, [me, friend])); expect(level()).toBe(LEVEL.toon);
     s.layer.update("voxel", view(1.04, [me, friend])); expect(level()).toBe(LEVEL.voxel);
+  });
+  it("keeps the pick in each avatar's right hand through a four-way comparison and a reversal", async () => {
+    const s = stage(), { layer } = s, { people } = layer;
+    const styles = ["pixel", "voxel", "toon", "real"] as const;
+    for (const id of styles) { s.add(id); await people.ready(id); }
+    const key = "diamond_pickaxe", model = itemModel(key);
+    const miner = someone("walk", { id: 2, z: -4, vz: 1.5, held: key });
+    // Observe the real skeletons, including those that draw after the world has stepped.
+    const grips: ReturnType<typeof placeIn>[] = [];
+    const add = people.add.bind(people), also = people.also.bind(people);
+    vi.spyOn(people, "add").mockImplementation((...args) => {
+      const hands = add(...args);
+      if (hands) grips.push(placeIn(hands.R, model, "R"));
+      return hands;
+    });
+    vi.spyOn(people, "also").mockImplementation((id, carry) => also(id, (actor, hands) => {
+      grips.push(placeIn(hands.R, model, "R"));
+      carry?.(actor, hands);
+    }));
+    const pose = vi.spyOn(layer.palette, "pose"), histories = new Map<StyleId, object>();
+    for (const tick of [0, 1]) {
+      const frame = view(1 + tick / 60, [{ ...miner, y: tick * 0.15 }], { firstPerson: false });
+      for (const id of tick ? [...styles].reverse() : styles) {
+        pose.mockClear();
+        layer.update(id, frame);
+        expect(pose, id).toHaveBeenCalledOnce();
+        const [, , place, spin, last, zoom] = pose.mock.calls[0];
+        const grip = grips.at(-1)!;
+        expect([place, spin, zoom], id).toEqual([grip.place, grip.spin, grip.zoom]);
+        if (!tick) histories.set(id, last);
+        else expect(last).toBe(histories.get(id));
+        expect(layer.stats.items).toBe(1);
+      }
+    }
+    expect(grips).toHaveLength(8);
+    expect(grips[0].place).not.toEqual(grips[3].place);
+    expect(new Set(histories.values()).size).toBe(4);
+    layer.dispose();
   });
   it("lets the bodies of an old look go once the new one is dressed", async () => {
     const s = stage(true); s.add("voxel"); await s.layer.people.ready("voxel"); s.layer.update("voxel", view(1, [me, friend, zombie]));

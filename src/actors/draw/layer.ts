@@ -25,6 +25,7 @@ import { Forge } from "../mesh/forge";
 import { sculptOf } from "../mesh/make";
 import { raycast } from "../../world/raycast";
 import { carriedBy, drawBow, itemPose, placeIn, showFace, wingBetween } from "../people/hold";
+import { LEVEL } from "../people/cast";
 import { People, type Hand } from "../people/people";
 import { Closeness } from "../pictures";
 import { handleOf } from "../people/motion";
@@ -87,6 +88,9 @@ export class ActorLayer implements SceneLayer {
   private readonly bodies = new Map<number, Body>();
   private readonly drops = new Map<number, DropMemory>();
   private readonly inHands = new Map<number, Kept>();
+  /** A second pass shares the animal pose but the jaw's grip differs in Pixel. */
+  private readonly fetching: { key: string; actor: ActorView; pose: Pose; at: Placed }[] = [];
+  private drawing: StyleId = "pixel";
   /** Zombies and skeletons as they were last seen, and since when they are gone: the picture lets them fall. */
   private readonly fallen = new Map<number, { view: ActorView; since: number; seen: number }>();
   /** Everybody's way into a saddle and out of it. */
@@ -171,6 +175,7 @@ export class ActorLayer implements SceneLayer {
   }
 
   update(style: StyleId, frame: FrameView): void {
+    this.drawing = style;
     if (frame.time !== this.stamp || this.served.has(style)) {
       // Pictures nobody sees, drawn to warm a look up, have no time of their own.
       if (frame.dt > 0 && style !== this.shown) { this.shown = style; this.again.chosen(style); this.people.chosen(style); }
@@ -241,13 +246,23 @@ export class ActorLayer implements SceneLayer {
   }
 
   // --- one frame --------------------------------------------------------------------------------------------------
-  /** The other look of a wipe, or one that warms up behind the picture: only people have a body of its own for it. */
+  /** Each skeleton owns its grip. Share simulation, drops and animal poses across the wipe. */
   private also(style: StyleId, frame: FrameView): void {
-    this.people.also(style); if (this.self) this.firstPerson(frame, this.self, style);
+    if (this.self) this.firstPerson(frame, this.self, style);
+    this.people.also(style, (a, hands) => {
+      if (!a.held && !a.offhand && a.action !== "glide") return;
+      this.lightAt(a.x, a.y + 1, a.z);
+      this.carry(a, a.held, hands, a.id * 4 + 8, frame);
+    });
+    for (const { key, actor, pose, at } of this.fetching) {
+      this.lightAt(actor.x, actor.y + 0.5, actor.z);
+      this.show(key, inMouth(key, style === "pixel", pose, at), itemPose, actor.id * 4 + 10, null);
+    }
     this.palette.end();
   }
   private fill(frame: FrameView): void {
     const ctx = this.ctx!, cam = frame.camera, tick = ++this.tick, small = this.small(), shade = ctx.quality.shadowDistance;
+    this.fetching.length = 0;
     this.palette.begin();
     for (const s of this.shelves()) s.crowd.begin();
     this.people.begin(frame.actors); this.blaze.begin(); this.lines.begin(); this.collars.begin();
@@ -290,7 +305,8 @@ export class ActorLayer implements SceneLayer {
       const collar = a.kind === "wolf" && a.tame && d < 22 && this.collars.add(pose, at, this.light);
       this.put(s, pose, at, body.last, fresh, beat, a.id, collar ? WHITE : this.dye(model, a));
       if (a.kind === "wolf" && a.held) {
-        const spot = inMouth(a.held, this.people.front === "pixel", pose, at);
+        this.fetching.push({ key: a.held, actor: a, pose, at });
+        const spot = inMouth(a.held, this.drawing === "pixel", pose, at);
         this.show(a.held, spot, itemPose, a.id * 4 + 10, null);
       }
       this.stats.actors++;
@@ -332,11 +348,11 @@ export class ActorLayer implements SceneLayer {
       if (mine && (bow || handleOf(c.key) === "shield")) spot.zoom *= 0.7;
       if (c.key === "fishing_rod") {
         if (mine) spot.zoom *= 0.86;
-        if (a.fishing) this.lines.tip(a.id, spot, mine ? mine === this.own.boxy : null);
+        if (a.fishing) this.lines.tip(a.id, spot, this.drawing);
       }
       if (shines(c.key)) {
         const flame = new THREE.Vector4(spot.place[0], spot.place[1] + (mine ? 0.06 : 0.25), spot.place[2], 0.05 + 0.75 * (1 - frame.daylight));
-        if (mine) this.flame = flame; else this.lit.push(flame);
+        if (mine) this.flame = flame; else if (!this.served.size) this.lit.push(flame);
       }
       this.show(c.key, spot, bow ? drawBow(spot, a.action === "shoot" || (a.draw ?? 0) > 0 ? hands.R : null) : itemPose, seed + (c.side === "L" ? 1 : 0), mine ? mine[c.side] : null);
     }
@@ -345,10 +361,12 @@ export class ActorLayer implements SceneLayer {
     const name = `item:${key}`, s = own ?? this.shelfFor(name);
     if (!s) return;
     if (own) this.stock(own, name, 0); else s.crowd.casts = true;
-    let kept = this.inHands.get(seed); if (!kept || kept.key !== key) this.inHands.set(seed, (kept = { key, last: { m: new Float32Array(12 * pose.n), ready: false }, seen: -1 }));
+    // Motion history belongs to one style. Keep the visual seed independent of the camera.
+    const track = seed * 8 + LEVEL[this.drawing];
+    let kept = this.inHands.get(track); if (!kept || kept.key !== key) this.inHands.set(track, (kept = { key, last: { m: new Float32Array(12 * pose.n), ready: false }, seen: -1 }));
     const fresh = kept.seen === this.tick - 1; kept.seen = this.tick;
-    this.put(s, pose, spot, kept.last, fresh, { tint: 0.5, hurt: 0 }, seed, WHITE);
-    this.stats.items++;
+    this.put(s, pose, spot, kept.last, fresh, { tint: 0.5, hurt: 0 }, seed, WHITE, this.drawing);
+    if (!this.served.size) this.stats.items++;
   }
   private bodyFor(a: ActorView, model: ActorModel): Body {
     let body = this.bodies.get(a.id);
@@ -396,9 +414,9 @@ export class ActorLayer implements SceneLayer {
     for (const a of frame.actors) if (a.kind === "maker") { const d = Math.hypot(a.x - frame.camera.x, a.z - frame.camera.z); if (d < least) { least = d; best = a; } }
     return best;
   }
-  private put(s: Shelf, pose: Pose, at: Placed, last: Body["last"], fresh: boolean, beat: Pick<Beat, "tint" | "hurt">, seed: number, dye: readonly [number, number, number]): void {
+  private put(s: Shelf, pose: Pose, at: Placed, last: Body["last"], fresh: boolean, beat: Pick<Beat, "tint" | "hurt">, seed: number, dye: readonly [number, number, number], heldIn?: StyleId): void {
     const slot = this.palette.take(pose.n);
-    if (slot < 0 || !s.crowd.add(slot)) { last.ready = false; return; }
+    if (slot < 0 || !s.crowd.add(slot, heldIn)) { last.ready = false; return; }
     const sculpt = sculptOf(s.key), h = this.head;
     h.tint = beat.tint; h.hurt = beat.hurt; h.cell = isBaked(s.key) ? sculpt.voxel * (s.detail === 2 ? 2 : 1) : cubeOf(sculpt, s.detail); h.flutter = sculpt.scale * 0.05; h.phase = (seed * 2.39996) % 31.4; h.dye = dye;
     const own = h.stand; if (sculpt.block) h.stand = wearing(BLOCK[sculpt.block], own < 0.5);
@@ -413,8 +431,7 @@ export class ActorLayer implements SceneLayer {
     if (before) this.head.lamp.copy(before);
     this.head.stand = 0; this.head.tint = a.tint ?? 0.5; this.head.hurt = a.hurt; this.head.dye = WHITE; this.flame = null;
     const hands = this.people.own(style, a, c, frame.held, this.head, feel, { aspect: this.ctx!.camera?.aspect || 16 / 9, touch: this.ctx!.quality.mobile, ...this.view, calm: this.calm, room: this.room(c) });
-    // Three looks hold things alike, so in a wipe between two of them what is held lies there already.
-    if (hands && this.arm !== how) this.carry(a, frame.held, hands, how === "boxy" ? 2 : 0, frame, this.own[how]);
+    if (hands) this.carry(a, frame.held, hands, how === "boxy" ? 2 : 0, frame, this.own[how]);
     if (this.arm) this.flame = before; else this.arm = how;
     this.head.stand = 1;
   }
@@ -489,4 +506,4 @@ export function detailAt(d: number, size: number, small: boolean): Detail {
 /** Lanterns and other lights that light whoever holds them. */
 const shines = (key: string): boolean => { const d = BLOCKS[BLOCK[key]]; return d !== undefined && d.glow[0] + d.glow[1] + d.glow[2] > 6; };
 const scratch = new Float32Array(12);
-function shelf(key: string, detail: Detail, max: number, shadows: boolean, shells = 0): Shelf { return { key, detail, crowd: new Crowd(max, shadows, shells), used: -1 }; }
+function shelf(key: string, detail: Detail, max: number, shadows: boolean, shells = 0): Shelf { return { key, detail, crowd: new Crowd(max, shadows, shells, key === ""), used: -1 }; }

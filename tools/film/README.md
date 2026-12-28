@@ -37,9 +37,20 @@ film record evolution party --only Tavi --lang en
 film cut evolution --lang en --jobs 3
 ```
 
-The store cut is `$OC_FILM_DIR/evolution/evolution-en-store.mp4`. Keep both it and the larger master outside Git.
-To include the store cut in a new package, pass `--trailer "$OC_FILM_DIR/evolution/evolution-en-store.mp4"`
-to `node tools/package.mjs` after building the client and the server. The game runs without any film files.
+For the phone edit, repeat the four commands with `evolution-tall` in place of `evolution`.
+It renders new cameras at 1080 × 1920 and shows the four views of the party in a grid.
+Both `cut` commands verify the encoded frame sizes, frame count, timing, audio sync, loudness
+and fast start. Check both store cuts in a player. The on-screen words use the selected film
+language. The listing translates each cut's title and description in all supported languages.
+After building the client and server, include either or both cuts.
+
+```sh
+node tools/package.mjs --public \
+  --trailer "$OC_FILM_DIR/evolution/evolution-en-store.mp4" \
+  --trailer-portrait "$OC_FILM_DIR/evolution-tall/evolution-tall-en-store.mp4"
+```
+
+Keep the store cuts and the larger masters outside Git. The game runs without any film files.
 
 ## How it stays exact
 

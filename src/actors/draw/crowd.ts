@@ -31,7 +31,23 @@ export function toGeometry(d: MeshData, rows: Float32Array): THREE.InstancedBuff
   return g;
 }
 export interface CrowdMaterials { solid: THREE.Material; veil: THREE.Material; /** Bodies of the real look with four bones a point; their second mesh is fur, drawn once for each shell, */ coat?: boolean; /** or fire and smoke. */ air?: boolean }
-interface Look { solid: THREE.Mesh; veil: THREE.Mesh; ready: boolean; hasVeil: boolean; /** State of the rows its buffers hold. */ sent: number; coat: boolean;
+/** Items share their ground transforms. A carried item uses the grip of this look's skeleton.
+ * Keep those row numbers first, even when the whole shelf is full of drops. */
+class GripRows {
+  readonly rows: Float32Array;
+  count = 0;
+  state = 0;
+  constructor(max: number) { this.rows = new Float32Array(max).fill(-1); }
+  set(i: number, row: number): void {
+    if (this.rows[i] !== row) { this.rows[i] = row; this.state++; }
+  }
+  withDrops(drops: Float32Array, n: number): number {
+    const end = Math.min(this.rows.length, this.count + n);
+    for (let i = this.count; i < end; i++) this.set(i, drops[i - this.count]);
+    return end;
+  }
+}
+interface Look { grips?: GripRows; solid: THREE.Mesh; veil: THREE.Mesh; ready: boolean; hasVeil: boolean; /** State of the rows its buffers hold. */ sent: number; coat: boolean;
   /** What its body is made of, unless a stand-in lies there. */ skin: THREE.Material }
 
 export class Crowd {
@@ -46,13 +62,14 @@ export class Crowd {
   casts = true;
   /** Name of the model on show. Item crowds change it as things come and go. */
   key = "";
-  constructor(readonly max: number, readonly shadows: boolean, readonly shells = 0) {
+  constructor(readonly max: number, readonly shadows: boolean, readonly shells = 0, private readonly items = false) {
     this.rows = new Float32Array(max).fill(-1); this.shelled = shells ? new Float32Array(max * shells) : null;
   }
   /** Adds hidden meshes with a stand-in triangle, so that pipelines exist before the model does. */
   attach(style: StyleId, root: THREE.Object3D, m: CrowdMaterials, veils = true): void {
+    const grips = this.items ? new GripRows(this.max) : undefined;
     const make = (material: THREE.Material, veil: boolean) => {
-      const mesh = new THREE.Mesh(toGeometry(m.coat ? NONE_COAT : NONE, m.coat && veil && this.shelled ? this.shelled : this.rows), material);
+      const mesh = new THREE.Mesh(toGeometry(m.coat ? NONE_COAT : NONE, m.coat && veil && this.shelled ? this.shelled : grips?.rows ?? this.rows), material);
       mesh.name = `actors-${style}${veil ? "-veil" : ""}`; mesh.visible = false; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
       mesh.castShadow = this.shadows && !veil; mesh.receiveShadow = !(veil && m.air);
       if (mesh.castShadow) mesh.layers.enable(SHADOW_LAYER);
@@ -60,22 +77,32 @@ export class Crowd {
       if (!veil || veils) root.add(mesh);
       return mesh;
     };
-    this.looks.set(style, { solid: make(m.solid, false), veil: make(m.veil, true), ready: false, hasVeil: false, sent: -1, coat: !!m.coat, skin: m.solid });
+    this.looks.set(style, { grips, solid: make(m.solid, false), veil: make(m.veil, true), ready: false, hasVeil: false, sent: -1, coat: !!m.coat, skin: m.solid });
   }
   /** `plain` is for a stand-in from another look: the material its mesh is made for, when that is not the one this crowd wears. */
   fill(style: StyleId, mesh: LookMesh, plain?: THREE.Material): void {
     const look = this.looks.get(style);
     if (!look) return;
-    const swap = (to: THREE.Mesh, d: MeshData, rows = this.rows) => { to.geometry.dispose(); to.geometry = toGeometry(d, rows); };
+    const base = look.grips?.rows ?? this.rows;
+    const swap = (to: THREE.Mesh, d: MeshData, rows = base) => { to.geometry.dispose(); to.geometry = toGeometry(d, rows); };
     if (mesh.solid.index.length) swap(look.solid, mesh.solid);
     look.solid.material = plain ?? look.skin;
-    if (mesh.veil) swap(look.veil, mesh.veil, look.coat && this.shelled ? this.shelled : this.rows);
+    if (mesh.veil) swap(look.veil, mesh.veil, look.coat && this.shelled ? this.shelled : base);
     look.hasVeil = !!mesh.veil; look.ready = true; look.sent = -1;
   }
   empty(style: StyleId): void { const l = this.looks.get(style); if (l) l.ready = false; }
   ready(style: StyleId): boolean { return this.looks.get(style)?.ready ?? false; }
-  begin(): void { this.count = 0; }
-  add(at: number): boolean {
+  begin(): void {
+    this.count = 0;
+    if (this.items) for (const l of this.looks.values()) l.grips!.count = 0;
+  }
+  add(at: number, heldIn?: StyleId): boolean {
+    if (heldIn) {
+      const grips = this.looks.get(heldIn)?.grips;
+      if (!grips || grips.count >= this.max) return false;
+      grips.set(grips.count++, at);
+      return true;
+    }
     if (this.count >= this.max) return false;
     if (this.rows[this.count] !== at) {
       this.rows[this.count] = at; this.state++;
@@ -87,15 +114,17 @@ export class Crowd {
   show(style: StyleId): void {
     const l = this.looks.get(style);
     if (!l) return;
-    const on = l.ready && this.count > 0;
+    const count = l.grips?.withDrops(this.rows, this.count) ?? this.count;
+    const state = l.grips?.state ?? this.state;
+    const on = l.ready && count > 0;
     l.solid.visible = on; l.veil.visible = on && l.hasVeil;
     if (this.shadows && l.solid.castShadow !== this.casts) { l.solid.castShadow = this.casts; if (this.casts) l.solid.layers.enable(SHADOW_LAYER); else l.solid.layers.disable(SHADOW_LAYER); }
     for (const m of [l.solid, l.veil]) {
       const g = m.geometry as THREE.InstancedBufferGeometry;
-      g.instanceCount = this.count * (l.coat && m === l.veil ? this.shells || 1 : 1);
-      if (on && l.sent !== this.state) (g.getAttribute("aBase") as THREE.InstancedBufferAttribute).needsUpdate = true;
+      g.instanceCount = count * (l.coat && m === l.veil ? this.shells || 1 : 1);
+      if (on && l.sent !== state) (g.getAttribute("aBase") as THREE.InstancedBufferAttribute).needsUpdate = true;
     }
-    if (on) l.sent = this.state;
+    if (on) l.sent = state;
   }
   detach(style: StyleId): void {
     const l = this.looks.get(style);

@@ -11,7 +11,7 @@ const MAX_LINES = 8, STEPS = 14, SIDES = 12, TAU = Math.PI * 2;
 const thread = new THREE.Color("#e0d3ac"), red = new THREE.Color("#f83b19"), white = new THREE.Color("#fff5cd");
 const stem = new THREE.Color("#4f251a"), water = new THREE.Color("#b8f7ff");
 const pixelTip = [0, 0.717, 0] as const;
-type Tip = { grip: Placed; boxy: boolean | null };
+type Tip = { grip: Placed; style: StyleId };
 type Point = [number, number, number];
 
 /** Two triangles per length of thread, five float bands and two rings. Allocated only while a rod is in use. */
@@ -108,9 +108,9 @@ export class Angling {
   attach(style: StyleId, root: THREE.Object3D, factory: MaterialFactory): void { this.roots.set(style, { root, factory }); }
   detach(style: StyleId): void { this.batches.get(style)?.dispose(); this.batches.delete(style); this.roots.delete(style); }
   begin(): void { this.grips.clear(); }
-  tip(id: number, grip: Placed, boxy: boolean | null): void {
+  tip(id: number, grip: Placed, style: StyleId): void {
     const tips = this.grips.get(id) ?? [];
-    tips.push({ grip, boxy }); this.grips.set(id, tips);
+    tips.push({ grip, style }); this.grips.set(id, tips);
   }
   show(style: StyleId, frame: FrameView): void {
     let batch = this.batches.get(style);
@@ -123,7 +123,7 @@ export class Angling {
     let count = 0;
     for (const actor of frame.actors) {
       if (!actor.fishing) continue;
-      const tip = this.grips.get(actor.id)?.find((t) => t.boxy === null || t.boxy === (style === "pixel"));
+      const tip = this.grips.get(actor.id)?.find((t) => t.style === style);
       if (!tip) continue;
       batch.add(actor, tip.grip, frame, style);
       if (++count === MAX_LINES) break;

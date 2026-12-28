@@ -17,7 +17,7 @@ interface Report { errors: string[]; notes: string[]; dropped: string[]; archive
 const { checkCatalogue, checkFiles, makePackage, plan } = (await import(/* @vite-ignore */ TOOL)) as {
   checkCatalogue(c: any): { errors: string[]; notes: string[] };
   checkFiles(f: FileEntry[], app: any): Report;
-  makePackage(o: { root: string; dist: string; out: string; draft?: boolean; publicRelease?: boolean; trailer?: string }): Report;
+  makePackage(o: { root: string; dist: string; out: string; draft?: boolean; publicRelease?: boolean; trailer?: string; trailerPortrait?: string }): Report;
   plan(f: FileEntry[], app: string): { path: string; contentType: string; sizeBytes: number; sha256: string; md5Base64: string; role?: string; app?: string }[];
 };
 const catalogue = () => JSON.parse(readFileSync(join(ROOT, "catalogue.json"), "utf8")) as { apps: [any] };
@@ -165,6 +165,26 @@ describe("the packager", () => {
     expect(new Set(captions.map((m) => m.alt)).size).toBe(LOCALES.length);
     expect(JSON.parse(readFileSync(join(p.root, "catalogue.json"), "utf8"))).toEqual(catalogue());
     expect(makePackage(p).files.some((f) => f.path.endsWith(".mp4"))).toBe(false);
+  });
+  it("keeps wide and upright cuts distinct across every locale and supports a phone-only listing", () => {
+    const p = project(art), trailer = join(p.root, "wide.mp4"), trailerPortrait = join(p.root, "tall.mp4");
+    const upright = Buffer.concat([MP4, Buffer.from([1])]);
+    writeFileSync(trailer, MP4); writeFileSync(trailerPortrait, upright);
+    const r = makePackage({ ...p, publicRelease: true, trailer, trailerPortrait });
+    expect(r.errors).toEqual([]);
+    const app = JSON.parse(r.files[0].bytes.toString()).apps[0];
+    for (const { listing } of [app, ...Object.values(app.listingLocalizations)] as any[]) {
+      const [wide] = listing.videosLandscape, [tall] = listing.videosPortrait;
+      expect(tall).toEqual({ ...wide, path: "listing/videos/opencraft-portrait.mp4" });
+      expect(r.files.find((f) => f.path === wide.path)?.bytes).toEqual(MP4);
+      expect(r.files.find((f) => f.path === tall.path)?.bytes).toEqual(upright);
+    }
+    const phone = makePackage({ ...p, trailerPortrait });
+    expect(phone.errors).toEqual([]);
+    expect(phone.files.filter((f) => f.path.endsWith(".mp4"))).toEqual([{ path: "listing/videos/opencraft-portrait.mp4", bytes: upright }]);
+    expect(makePackage({ ...p, trailerPortrait: p.root }).errors.join(" ")).toContain("ordinary file");
+    writeFileSync(trailerPortrait, MP4);
+    expect(makePackage({ ...p, trailer, trailerPortrait }).errors.join(" ")).toContain("different films");
   });
   it("refuses a public draft and invalid movie arguments", () => {
     const p = project(art);

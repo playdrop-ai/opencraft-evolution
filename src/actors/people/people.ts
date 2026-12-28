@@ -127,7 +127,12 @@ export class People {
     return hands;
   }
   /** Everybody of this frame once more, for the other look of a wipe. */
-  also(style: StyleId): void { for (const t of this.turns) this.pose(style, t, null); }
+  also(style: StyleId, carry?: (a: ActorView, hands: Hands) => void): void {
+    for (const turn of this.turns) {
+      const hands = this.pose(style, turn, null);
+      if (hands && (turn.how.zoom ?? 1) === 1) carry?.(turn.a, hands);
+    }
+  }
   /** Whoever is closer than this has their full shape. */
   private close(): number { return this.reach ?? (this.small() ? 6 : 10); }
   /** Without a head the entry gets that of the first look. */

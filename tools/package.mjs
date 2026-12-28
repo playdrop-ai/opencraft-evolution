@@ -5,6 +5,7 @@
  *   node tools/package.mjs --draft     leaves missing art out of the copy, for a private test build
  *   node tools/package.mjs --public    sets PUBLIC in the output copy only. Incompatible with --draft.
  *   node tools/package.mjs --trailer <file.mp4>    includes the optional game trailer with local titles and descriptions
+ *   node tools/package.mjs --trailer-portrait <file.mp4>    includes the optional upright cut for phones
  *   node tools/package.mjs --plan      also prints the catalogue and every file with type, size and checksums, in the shape the
  *                                      upload call takes. That alone goes to the standard output: --plan > upload.json
  *
@@ -323,32 +324,37 @@ function clearable(out, names, homes) {
   return foreign ? no(`"${foreign}" in it was not made by this tool`) : { made: mark.made };
 }
 
-/** Collects, checks and writes the package. Returns the report; writes nothing when there is an error. */
-function includeTrailer(app, errors) {
+/** Both edits show the same actions and share one set of translated captions. */
+function includeTrailers(app, errors, wide, tall) {
   const captions = JSON.parse(readFileSync(new URL("./listing/trailer.json", import.meta.url), "utf8"));
   const source = app.sourceLocale ?? "en";
   const path = captions[source]?.path;
   if (!safePath(path) || !/^listing\/videos\/[\w-]+\.mp4$/.test(path)) {
     errors.push("trailer: expected an mp4 in listing/videos");
-    return;
+    return [];
   }
+  const portrait = path.replace(/\.mp4$/, "-portrait.mp4");
   for (const [lang, info] of Object.entries({ ...app.listingLocalizations, [source]: app })) {
     const record = captions[lang];
     if (!info.listing || record?.path !== path || !record.title?.trim() || !record.alt?.trim()) {
       errors.push(`trailer: missing or inconsistent listing for ${lang}`);
-    } else info.listing.videosLandscape = [record];
+      continue;
+    }
+    if (wide) info.listing.videosLandscape = [record];
+    if (tall) info.listing.videosPortrait = [{ ...record, path: portrait }];
   }
-  return path;
+  return [[path, wide], [portrait, tall]].filter(([, file]) => file);
 }
 
-export function makePackage({ root, dist, out, draft = false, publicRelease = false, trailer }) {
+/** Collects, checks and writes the package. Writes nothing when there is an error. */
+export function makePackage({ root, dist, out, draft = false, publicRelease = false, trailer, trailerPortrait }) {
   const errors = [], notes = [];
   const catalogue = JSON.parse(readFileSync(join(root, "catalogue.json"), "utf8"));
   if (draft && publicRelease) errors.push("a draft cannot be public");
   const source = catalogue.apps?.[0];
   if (source && publicRelease) source.visibility = "PUBLIC";
   else if (source && source.visibility !== "PRIVATE") errors.push("the source catalogue must be private until --public is requested");
-  const movie = source && trailer ? includeTrailer(source, errors) : undefined;
+  const movies = source && (trailer || trailerPortrait) ? includeTrailers(source, errors, trailer, trailerPortrait) : [];
   const first = checkCatalogue(catalogue);
   errors.push(...first.errors); notes.push(...first.notes);
   let app = catalogue.apps?.[0] ?? {};
@@ -360,10 +366,14 @@ export function makePackage({ root, dist, out, draft = false, publicRelease = fa
   for (const f of walk(dist, errors, (full) => resolve(full) === resolve(out))) add(f.path, f.full);
   const ignored = new Set([resolve(out), resolve(root, "listing/videos")]);
   for (const folder of ["listing", "achievements"]) for (const f of walk(join(root, folder), errors, (full) => ignored.has(resolve(full)))) add(`${folder}/${f.path}`, f.full);
-  if (movie) {
-    const stat = lstatSync(trailer, { throwIfNoEntry: false });
-    if (!stat?.isFile() || stat.size > LIMITS.file) errors.push("trailer: supply an ordinary file of at most 50 MiB");
-    else add(movie, trailer);
+  for (const [movie, file] of movies) {
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+    if (!stat?.isFile() || stat.size > LIMITS.file) errors.push(`${movie}: supply an ordinary file of at most 50 MiB`);
+    else add(movie, file);
+  }
+  if (movies.length === 2) {
+    const [wide, tall] = movies.map(([name]) => files.get(name));
+    if (wide && tall && wide.equals(tall)) errors.push("trailer: use different films for the landscape and portrait slots");
   }
   if (app.server) {
     const built = join(root, "server/dist/index.mjs");
@@ -411,13 +421,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const folders = {};
   for (let i = 0; i < args.length; i++) {
     if (["--draft", "--public", "--plan"].includes(args[i])) continue;
-    if (!["--dist", "--out", "--trailer"].includes(args[i])) stop(`${args[i]}: not known. There are --draft, --public, --trailer <file>, --plan, --dist <folder> and --out <folder>`);
+    if (!["--dist", "--out", "--trailer", "--trailer-portrait"].includes(args[i])) stop(`${args[i]}: not known. There are --draft, --public, --trailer <file>, --trailer-portrait <file>, --plan, --dist <folder> and --out <folder>`);
     const folder = args[i + 1];
-    if (!folder || folder.startsWith("-")) stop(`${args[i]}: the name of a ${args[i] === "--trailer" ? "file" : "folder"} is missing`);
+    if (!folder || folder.startsWith("-")) stop(`${args[i]}: the name of a ${args[i].startsWith("--trailer") ? "file" : "folder"} is missing`);
     folders[args[i++]] = resolve(folder);
   }
   const dist = folders["--dist"] ?? join(root, "dist"), out = folders["--out"] ?? join(dist, "package");
-  const r = makePackage({ root, dist, out, draft: args.includes("--draft"), publicRelease: args.includes("--public"), trailer: folders["--trailer"] }), planned = args.includes("--plan"), say = planned ? console.error : console.log;
+  const r = makePackage({ root, dist, out, draft: args.includes("--draft"), publicRelease: args.includes("--public"), trailer: folders["--trailer"], trailerPortrait: folders["--trailer-portrait"] }), planned = args.includes("--plan"), say = planned ? console.error : console.log;
   for (const n of r.notes) say(`note   ${n}`);
   for (const e of r.errors) console.error(`error  ${e}`);
   say(`${r.files.length} files, ${r.entries} entries of ${LIMITS.entries}, ${mib(r.total)} of 200 MiB`);
