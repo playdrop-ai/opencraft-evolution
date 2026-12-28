@@ -24,9 +24,9 @@ export class Land {
   private readonly shown = new Set<string>();
   private readonly off: (() => void)[];
 
-  constructor(private readonly core: RenderCore, seed: number | string, edits: string | null = null) {
+  constructor(private readonly core: RenderCore, seed: number | string, edits: string | null = null, worker?: () => Worker) {
     this.edits = edits;
-    this.world = new WorldClient(seed, { edits });
+    this.world = new WorldClient(seed, { edits, worker });
     core.setWorld(this.world);
     this.off = [
       this.world.onRegion((mesh) => {

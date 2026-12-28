@@ -379,6 +379,7 @@
     "load.party": "Warte auf deine Gruppe",
     "load.back": "Zurück in deine Welt",
     "load.failed": "Dieses Gerät konnte die Welt nicht starten.",
+    "load.download": "Die Grafik konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "load.retry": "Erneut versuchen",
     "worlds.title": "Deine Welten",
     "worlds.first": "Erste Welt",

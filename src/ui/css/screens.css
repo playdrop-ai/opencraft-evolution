@@ -90,6 +90,9 @@
 /* ---- Title: the name, a column of ways in, and a quiet foot ---- */
 .oc-screen.is-title { background: linear-gradient(180deg, rgba(10, 13, 22, .42), rgba(10, 13, 22, .12) 46%, rgba(10, 13, 22, .55)); padding: 0; overflow: hidden; }
 .oc-title { position: absolute; inset: 0; display: grid; } .oc-scenery { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.1s; } .oc-ui[data-backdrop="live"] .oc-scenery { opacity: 0; }
+.oc-scenery canvas { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; }
+.oc-scenery canvas:last-child, .oc-ui[data-layout="tall"] .oc-scenery canvas:first-child { display: none; }
+.oc-ui[data-layout="tall"] .oc-scenery canvas:last-child { display: block; }
 .oc-titlebody { position: relative; min-height: 0; padding: max(var(--in-t), max(var(--tl-h), var(--tr-h)) + 6px, 5vh) max(24px, var(--in-r)) max(16px, var(--in-b)) max(24px, var(--in-l)); display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); justify-items: center; }
 .oc-wordmark svg { width: min(640px, 80vw); height: auto; display: block; overflow: visible; } .oc-wordmark .px { display: none; } .oc-ui[data-style="pixel"] .oc-wordmark .px { display: block; } .oc-ui[data-style="pixel"] .oc-wordmark .cord { display: none; }
 .w-edge, .w-cord { fill: none; stroke-linecap: round; stroke-linejoin: round; } .w-edge { stroke: #15171f; stroke-width: 20; } .w-cord { stroke: #f7f1e2; stroke-width: 12; } .w-glow { fill: #ffcf74; opacity: .2; } .w-flame { fill: #ffb93f; } .w-core { fill: #fff2c4; }

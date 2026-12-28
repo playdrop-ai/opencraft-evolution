@@ -379,6 +379,7 @@
     "load.party": "Väntar på gruppen",
     "load.back": "Återvänder till din värld",
     "load.failed": "Enheten kunde inte starta världen.",
+    "load.download": "Det gick inte att läsa in grafiken. Kontrollera anslutningen och försök igen.",
     "load.retry": "Försök igen",
     "worlds.title": "Dina världar",
     "worlds.first": "Första världen",

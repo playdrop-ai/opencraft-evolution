@@ -117,7 +117,7 @@ export const en = {
   "faint.by.zombie": "A zombie beat you.", "faint.by.skeleton": "A skeleton's arrow found you.", "faint.by.spider": "A spider bit you.", "faint.by.wolf": "A wolf bit you.",
   "faint.by.emberwisp": "An emberwisp's spark burned you.", "faint.by.hushling": "A hushling took the last warmth out of you.", "faint.by.dimming": "The Dimming's storm knocked you down.",
 
-  "load.building": "Getting ready", "load.world": "Raising the land", "load.look": "Preparing the look", "load.gate": "Opening the gate", "load.party": "Waiting for your party", "load.back": "Going back to your world", "load.failed": "This device could not start the world.", "load.retry": "Try again",
+  "load.building": "Getting ready", "load.world": "Raising the land", "load.look": "Preparing the look", "load.gate": "Opening the gate", "load.party": "Waiting for your party", "load.back": "Going back to your world", "load.failed": "This device could not start the world.", "load.download": "Couldn’t load the graphics. Check your connection and try again.", "load.retry": "Try again",
 
   // Worlds. The words for the save say only what is true: "Saved" means it is in the player's PlayDrop save.
   "worlds.title": "Your worlds", "worlds.first": "First World", "worlds.new": "New world", "worlds.play": "Play", "worlds.more": "More about {name}", "worlds.meta.journey": "Survival, day {day}", "worlds.meta.workshop": "Creative",

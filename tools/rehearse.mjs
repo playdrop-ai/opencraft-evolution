@@ -4,7 +4,7 @@
  * installed Chrome, with tools/mock-host.html in the place of PlayDrop. Nothing leaves this machine.
  *
  *   npm run package                                   makes dist/package first
- *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, phone, conflict, slow. Default: all
+ *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, phone, conflict, recovery, slow. Default: all
  *
  *   guest     no host at all, nobody signed in: play, dig, load the page again, go on
  *   account   a guest signs in, the world joins the account and stands on a second device
@@ -12,7 +12,8 @@
  *   party     PlayDrop starts the game for two friends, and the one who follows lands where the leader is
  *   phone     390 x 844 and 844 x 390, with both upper corners covered by the host
  *   conflict  another device saves first
- *   slow      a net of 1.6 Mbit/s with 150 ms delay, from an empty cache to the title
+ *   recovery  a dropped renderer download, then two failures with a stalled cloud save
+ *   slow      a net of 1.6 Mbit/s with 150 ms delay, from an empty cache to play
  *
  *   --package dir  default dist/package     --port n  default 5341     --room n  default 2597     --out dir  default captures/rehearse
  *   --headed       show the windows
@@ -220,14 +221,61 @@ const parts = {
     const both = await p.page.evaluate(() => { const d = window.mockCloud.peek("user1"); return !!d.prefs?.otherDevice && Object.keys(d.worlds).length === 1; });
     check("a save that came second is refused once, joined with the other device's, and written", refused && both); await context.close();
   },
+  async recovery() {
+    for (const failures of [1, 2]) {
+      const context = await desk();
+      let release, attempts = 0;
+      const held = new Promise((done) => { release = done; });
+      await context.route("**/assets/graphics-*.js", async (route) => {
+        await held;
+        if (++attempts > failures) return route.continue();
+        await route.fulfill({ status: 503, headers: { "cache-control": "no-store" }, body: "" });
+      });
+      const name = "download-" + failures;
+      const p = await Player.open(context, name, failures === 2 ? { player: 1 } : null);
+      await p.title();
+      if (failures === 2) {
+        await p.until(() => window.__game.platform.host.who.userId === 1);
+        // The write is deliberately left hanging. A device copy must survive the reload.
+        await p.ask(() => { window.__game.platform.sdk.me.updateAppData = () => new Promise(() => {}); });
+      }
+      await p.press(WAY.first);
+      await p.until(() => window.__game?.stage === "loading");
+      release();
+      if (failures === 2) {
+        const button = p.see(".oc-loading button");
+        await button.waitFor({ timeout: 8000 });
+        check("a failed download offers an accessible retry", await p.see(".oc-loading [role=alert]").isVisible() &&
+          !await p.see(".oc-loading [role=progressbar]").count() && attempts === 2);
+        const started = Date.now();
+        await p.press(".oc-loading button");
+        await p.until(() => window.__game?.marks.ready && window.__game.ui.current === "title", null, 8000);
+        check("retry keeps the world while the cloud is stalled", await p.worlds() === 1 && Date.now() - started < 8000);
+        await p.press(WAY.first);
+      }
+      await p.playing({ direct: true });
+      check("world opens after " + failures + " failed graphics request(s)", attempts === failures + 1);
+      await context.close();
+      // Only the synthetic outage and its final report are expected. Keep all unrelated errors.
+      for (let i = trouble.length - 1; i >= 0; i--) {
+        if (trouble[i].startsWith(name + ": ") && /Failed to load resource: .*503|Could not load graphics/.test(trouble[i])) trouble.splice(i, 1);
+      }
+    }
+  },
   async slow() {
     const context = await desk({ viewport: { width: 1280, height: 720 } }), page = await context.newPage(), cdp = await context.newCDPSession(page); let bytes = 0;
-    await cdp.send("Network.enable"); cdp.on("Network.loadingFinished", (e) => { bytes += e.encodedDataLength; });
+    await cdp.send("Network.enable"); cdp.on("Network.dataReceived", (e) => { bytes += e.dataLength; });
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 94_000 });
     const p = new Player(page, "slow", false), began = Date.now(), at = () => ((Date.now() - began) / 1000).toFixed(1);
     await page.goto(`${base}/play/index.html?debug=1`, { waitUntil: "commit" }); await p.until(() => window.__game?.ui.current === "title", null, 120_000); const seen = at(); await p.title();
     // This server sends files as they are. A host that packs them needs about a third of it.
-    check("a slow net reaches the title", true, `first seen after ${seen} s, ready after ${at()} s, ${(bytes / 1e6).toFixed(2)} MB not packed`); await context.close();
+    check("the title is interactive within 1.5 MB on a slow net", bytes > 0 && bytes <= 1_500_000, `first seen after ${seen} s, ready after ${at()} s, ${(bytes / 1e6).toFixed(2)} MB not packed`);
+    // Start while graphics are still loading. A fast title is only useful if it takes the first press.
+    check("the menu works before graphics finish", await p.ask(() => !window.__game.core && !window.__game.actors));
+    await p.press(WAY.first);
+    await p.until(() => window.__game?.stage === "play", null, 120_000);
+    check("the first press reaches a world", await p.ask(() => !!window.__game.land?.world && !!window.__game.core?.running), `playing after ${at()} s`);
+    await context.close();
   },
 };
 const unknown = wanted.filter((w) => !parts[w]);

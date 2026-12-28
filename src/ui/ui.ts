@@ -507,7 +507,7 @@ export class GameUI {
     const { looks, look } = this.ctx;
     if (this.screen === "looks") (this.pages.looks as LooksPage).follow(id);
     // Back to the look that is on: the one that was waited for is called off.
-    if (id === look) { const waited = this.ctx.queued; this.ctx.queued = null; if (waited) this.host.pickLook(id); return; }
+    if (id === look) { this.ctx.queued = null; this.host.pickLook(id); return; }
     if (looks[id].state === "ready") { this.ctx.queued = null; this.host.pickLook(id); this.ctx.cue("look"); return; }
     this.ctx.queued = id; this.ctx.cue("pick");
     // The host may want to warm this look first.

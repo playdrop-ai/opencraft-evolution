@@ -1,5 +1,5 @@
 /** What the address asks for. Players never see these; pictures and tests do. */
-import { readCaptureParams, type CaptureParams } from "../render/core";
+import { readCaptureParams, type CaptureParams } from "../render/core/capture";
 import type { SaveMode } from "../platform/save";
 
 export interface Opening extends CaptureParams {

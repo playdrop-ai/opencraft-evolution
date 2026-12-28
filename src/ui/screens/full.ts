@@ -1,5 +1,6 @@
 import type { CreatureKind, HurtBy, StyleId } from "../../contract";
-import { h, svg } from "../dom";
+import { h } from "../dom";
+import { scenery } from "./scenery";
 import { icon } from "../icons";
 import type { GameMode } from "../model";
 import { t, tMaybe } from "../text";
@@ -14,6 +15,7 @@ import { wordmark } from "./wordmark";
  */
 export class TitlePage implements Page {
   readonly el = h("div", { class: "oc-title" });
+  private valley?: HTMLDivElement;
   constructor(private readonly ui: UiContext, private readonly pick: (id: StyleId) => void, private readonly backdrop: boolean) {}
 
   render(): void {
@@ -31,7 +33,7 @@ export class TitlePage implements Page {
     const looks = titleLooks(this.ui.look, this.pick);
     const quiet = (name: string, text: string, run: () => void) => h("button", { class: "oc-btn", type: "button", "aria-label": text, title: text, on: { click: run } }, icon(name, 20), h("span", null, text));
     this.el.replaceChildren(
-      ...(this.backdrop ? [scenery()] : []),
+      ...(this.backdrop ? [this.valley ??= scenery()] : []),
       h("div", { class: "oc-titlebody" }, wordmark(), h("p", { class: "tagline" }, t("title.tagline")),
         h("div", { class: "oc-ways" }, ways, way("friends", t("title.friends"), home.shared.waiting ? t("title.friends.waiting") : home.shared.coming ?? t("title.friends.note"), () => this.ui.go("friends"))),
         h("div", { class: "oc-titlefoot" }, looks, this.saveNote(),
@@ -45,23 +47,6 @@ export class TitlePage implements Page {
     return null;
   }
   nav(nav: string): boolean { return nav === "back"; }
-}
-
-/** Shown only when no live world is behind the title: hills of blocks, a lake and a tree in the evening light. */
-function scenery(): SVGElement {
-  const C = 20, W = 64, H = 36, box = (x: number, y: number, w: number, d: number, fill: string) => svg("rect", { x: x * C, y: y * C, width: w * C + 0.5, height: d * C + 0.5, fill });
-  const art = svg("svg", { class: "oc-scenery", viewBox: `0 0 ${W * C} ${H * C}`, preserveAspectRatio: "xMidYMax slice", "aria-hidden": "true", "shape-rendering": "crispEdges" });
-  const sky = ["#3d5f95", "#5277a8", "#6d90b8", "#8ea8c2", "#b4bcc0", "#d9c8b0", "#efcf9f", "#f6d596"];
-  sky.forEach((c, i) => art.append(box(0, i * 3, W, 3 + (i === 7 ? 15 : 0), c)));
-  art.append(box(44, 13, 3, 3, "#fff1c4"), ...[[6, 5, 9], [9, 4, 5], [30, 7, 11], [33, 6, 6], [50, 4, 7]].map(([x, y, w]) => box(x, y, w, 1, "rgba(255,255,255,.4)")));
-  const hill = (f: (x: number) => number, top: string, side: string) => { for (let x = 0; x < W; x++) { const y = Math.round(f(x)); if (y >= H) continue; art.append(box(x, y, 1, 1, top), box(x, y + 1, 1, H - y, side)); } };
-  hill((x) => 20 - 4 * Math.sin(x * 0.13 + 1) - 2 * Math.sin(x * 0.31), "#8596a8", "#74879c");
-  hill((x) => 24 - 2.500 * Math.sin(x * 0.17 + 4) - Math.sin(x * 0.4), "#5e8a68", "#4f7860");
-  art.append(box(0, 28, W, H, "#3c6f8f"), box(0, 28, W, 1, "#6699b0"), box(40, 29, 8, 1, "#e8d0a0"), box(42, 31, 5, 1, "#b9b59c"));
-  hill((x) => 29 + (x < 26 ? -2.500 * Math.cos(x * 0.1) : 0) + (x > 26 && x < 50 ? 9 : 0) - (x >= 50 ? (x - 50) * 0.28 : 0), "#55803d", "#5d4632");
-  // One tree stands in front of the light.
-  art.append(box(12, 17, 1, 10, "#3f2d20"), box(9, 14, 7, 3, "#2f5530"), box(10, 12, 5, 2, "#3a6638"), box(11, 11, 3, 1, "#467544"));
-  return art;
 }
 
 export class PausePage implements Page {
@@ -111,22 +96,28 @@ export class FaintPage implements Page {
 
 /** Loading: the bar follows real progress and never runs in circles. */
 export class LoadingPage implements Page {
-  readonly el = h("div", { class: "oc-loading", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" });
-  progress = 0; stage: "building" | "world" | "look" | "gate" | "party" | "back" | "failed" | "lost" = "building";
+  readonly el = h("div", { class: "oc-loading" });
+  progress = 0; stage: "building" | "world" | "look" | "gate" | "party" | "back" | "failed" | "lost" | "download" | "slow" = "building";
   press: (() => void) | null = null;
   private words = h("p", { role: "status" }); private shown = "";
   render(): void {
     this.shown = "";
-    const failed = this.stage === "failed" || this.stage === "lost";
-    this.el.replaceChildren(wordmark(), failed ? "" : h("div", { class: "bar", "aria-hidden": "true" }, h("i")), this.words);
-    if (this.press) this.el.append(h("button", { class: `oc-btn ${failed ? "is-main" : ""}`, type: "button", "data-first": "", on: { click: () => this.press?.() } }, failed ? null : icon("back", 20), t(failed ? "load.retry" : "common.back")));
+    const failed = this.stage === "failed" || this.stage === "lost" || this.stage === "download";
+    const retry = failed || this.stage === "slow";
+    this.words.setAttribute("role", failed ? "alert" : "status");
+    this.el.replaceChildren(wordmark(), failed ? "" : h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }, h("i")), this.words);
+    if (this.press) this.el.append(h("button", { class: `oc-btn ${retry ? "is-main" : ""}`, type: "button", "data-first": "", on: { click: () => this.press?.() } }, retry ? null : icon("back", 20), t(retry ? "load.retry" : "common.back")));
     this.update();
   }
   update(): void {
     const n = Math.round(Math.max(0, Math.min(1, this.progress)) * 100), key = `${n}${this.stage}`;
     if (key === this.shown) return;
     this.shown = key;
-    this.el.style.setProperty("--n", String(n / 100)); this.el.setAttribute("aria-valuenow", String(n));
-    this.words.textContent = t(this.stage === "lost" ? "look.lost" : `load.${this.stage}`);
+    this.el.style.setProperty("--n", String(n / 100));
+    const label = t(this.stage === "lost" ? "look.lost" : this.stage === "slow" ? "load.look" : `load.${this.stage}`);
+    this.words.textContent = label;
+    const bar = this.el.querySelector(".bar");
+    bar?.setAttribute("aria-valuenow", String(n));
+    bar?.setAttribute("aria-label", label);
   }
 }

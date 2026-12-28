@@ -1,5 +1,5 @@
 /** Public face of the world module. Import from here, not from the files behind it. */
-export { WorldClient, type WorldClientOptions } from "./client";
+export { WorldClient, prepareWorldWorker, type WorldClientOptions } from "./client";
 export { World, worldHash } from "./world";
 export { raycast, type RayHit, type RayOptions } from "./raycast";
 export { collisionBoxes, pickBoxes, modelOf, linksAt, type Box, type Part, type Model } from "./shapes";

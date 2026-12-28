@@ -18,13 +18,34 @@ export class Looks {
   private primed = false;
   /** Asked for before there was a renderer. */
   private early: StyleId | null = null;
+  private opening: StyleId | null = null;
   /** Milliseconds of the last few switches, from the press to the end of the wipe. */
   readonly times: { to: StyleId; ms: number }[] = [];
 
-  constructor(public now: StyleId, private readonly chosen: (id: StyleId) => void) {}
+  /** May differ from the visible look while a saved choice loads or a fallback is showing. */
+  private preferred: StyleId;
+  constructor(public now: StyleId, private readonly chosen: (id: StyleId) => void) { this.preferred = now; }
 
   bindUi(ui: GameUI): void { this.ui = ui; ui.useIcons(this.showIcon); }
-  bindCore(core: RenderCore): void { this.core = core; if (this.early) this.pick(this.early); }
+  /** Remember which style the device is building while a cloud save can still arrive. */
+  initialStyle(): StyleId { this.opening = this.now; return this.now; }
+
+  restore(id: StyleId): void {
+    this.preferred = id;
+    if (this.core) { this.pick(id); return; }
+    // Loading settings clears the menu's pending choice. Only queue a switch if a different look is already starting.
+    this.early = this.opening && this.opening !== id ? id : null;
+    this.now = id;
+    this.ui?.setLook(id);
+  }
+
+  bindCore(core: RenderCore): void {
+    this.core = core;
+    this.opening = null;
+    const asked = this.early;
+    this.early = null;
+    if (asked) this.pick(asked);
+  }
 
   /** Never makes the page wait: the picture is painted by a worker and arrives a moment later. */
   readonly showIcon: ShowIcon = showing(this.studio, () => this.now);
@@ -39,13 +60,14 @@ export class Looks {
     // Picking the current look cancels any queued switch in the renderer too.
     if (this.core.switchStyle(id) || this.core.styles.active === id) this.show(id);
   }
-  private show(id: StyleId): void { if (this.shown(id)) this.chosen(id); }
+  private show(id: StyleId): void { if (this.shown(id) || this.preferred !== id) this.confirm(id); }
+  private confirm(id: StyleId): void { this.preferred = id; this.chosen(id); }
   /** The picture is gone. What the player picks until it is back comes back with it. */
   private away = false; private asked: StyleId | null = null;
   lost(): void { this.away = true; }
   /** A look is on screen again, after lost graphics for instance. Unless the player asked for it meanwhile, their own choice stays as it was. */
   shown(id: StyleId): boolean {
-    if (this.away && this.asked === id) this.chosen(id);
+    if (this.away && this.asked === id) this.confirm(id);
     this.away = false; this.asked = null;
     if (id === this.now) return false;
     this.now = id;

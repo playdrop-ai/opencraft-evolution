@@ -379,6 +379,7 @@
     "load.party": "Menunggu grupmu",
     "load.back": "Kembali ke duniamu",
     "load.failed": "Perangkat ini tidak bisa memulai dunia.",
+    "load.download": "Grafik gagal dimuat. Periksa koneksimu dan coba lagi.",
     "load.retry": "Coba lagi",
     "worlds.title": "Duniamu",
     "worlds.first": "Dunia Pertama",

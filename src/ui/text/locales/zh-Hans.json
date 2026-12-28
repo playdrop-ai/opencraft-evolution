@@ -379,6 +379,7 @@
     "load.party": "正在等待派对成员",
     "load.back": "正在返回你的世界",
     "load.failed": "这台设备无法启动世界。",
+    "load.download": "画面加载失败。请检查网络连接后重试。",
     "load.retry": "重试",
     "worlds.title": "你的世界",
     "worlds.first": "第一个世界",

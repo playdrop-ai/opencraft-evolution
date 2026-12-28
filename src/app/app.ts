@@ -3,14 +3,12 @@
  * they meet here. One frame reads the devices, runs the ticks that are due, tells everyone what happened and draws.
  */
 import { DAY_TICKS, MOST, type FrameView, type SimEvent, type StyleId } from "../contract";
-import { ActorLayer } from "../actors";
-import { Mirror } from "../actors/people/mirror";
+import type { ActorLayer, Mirror, RenderCore } from "./graphics";
 import { AudioDirector } from "../audio";
 import { InputHub, haptics, loadKeyLayout, surroundings, type Glass } from "../input";
 import { soloBytes, type NewWorld, type PingKind } from "../net";
 import type { OpenWorld, Platform, SdkParty, ShareResult, WorldCard, WorldsNews } from "../platform";
 import { MAX_WORLDS } from "../platform";
-import { RenderCore, installCapture } from "../render/core";
 import type { Mode, Preview, SimCue } from "../sim";
 import { daylightAt, sunDirection } from "../sim/clock";
 import { answers } from "../sim/hands";
@@ -18,7 +16,7 @@ import { REACH } from "../sim/tuning";
 import { inAir, sets } from "./why";
 import { drawFigure, GameUI, emptyState, hudFromSim, itemName, readSettings, t, type HomeView, type NewWorldChoice, type Settings, type UiHost } from "../ui";
 import { shareWords, suggestName } from "../ui/words";
-import { EditStore, GENERATOR_VERSION, encodeEdits, seedOf, toBase64 } from "../world";
+import { EditStore, GENERATOR_VERSION, encodeEdits, prepareWorldWorker, seedOf, toBase64 } from "../world";
 import { CameraRig, drowned, overlook, type Shot } from "./camera";
 import { Course, WorldBroken, type Ask, type Gate, type Hands, type Tell } from "./course";
 import { PartyWatch } from "./party-watch";
@@ -58,6 +56,17 @@ const kept = overReload(KEPT);
 /** The picture was lost before this reload. After two crashes a browser may refuse graphics for two minutes, unless the player reloads the page there. */
 const gone = overReload("oc-lost");
 
+class GraphicsDownloadError extends Error {}
+/** Retry a failed module fetch once without reloading the page or losing the player's first press. */
+async function loadGraphics() {
+  const load = () => import("./graphics");
+  try { return await load(); } catch (error) { if (!(error instanceof TypeError)) throw error; }
+  await wait(500);
+  try { return await load(); } catch (cause) {
+    throw new GraphicsDownloadError("Could not load graphics", { cause });
+  }
+}
+
 export class App {
   readonly opening: Opening = readOpening();
   /** Captures and tests go straight into a world of their own. They read and write nothing of the player's. */
@@ -68,9 +77,10 @@ export class App {
   readonly looks: Looks;
   readonly friends: Friends;
   readonly rig = new CameraRig();
-  readonly actors = new ActorLayer({ localId: 1 });
+  actors: ActorLayer | null = null;
   core: RenderCore | null = null;
   land: Land | null = null;
+  private terrain?: ReturnType<typeof prepareWorldWorker>;
   session: Session | null = null;
   /** Where the player is and what comes next. */
   readonly course: Course;
@@ -92,8 +102,10 @@ export class App {
   /** Seconds the host has covered the game for, without a break. */
   private covered = 0;
   /** The player on the pack page. */
-  private readonly mirror = new Mirror(this.actors.people.wardrobe, (...of) => this.core?.portrait(...of) ?? Promise.resolve(null));
+  private mirror: Mirror | null = null;
   private readonly lay: LaySwitch;
+  private loadStarted: number | null = null;
+  private restarting = false;
   private lookDone = 0; private directStage: Stage = "loading"; private dead = false;
   private readonly nextSeed = this.opening.seed ?? newSeed();
   private readonly photos = new CameraRoll();
@@ -125,7 +137,7 @@ export class App {
       pref: (key) => this.saves.pref(key), setPref: (key, value) => this.saves.setPref(key, value), say: (text) => this.ui.answer(text), announce: (text) => this.ui.announce(text),
       changed: () => this.showFriends(), moved: () => this.course.note(), ended: (why, code) => { console.warn(`[friends] the visit to ${code} ended: ${why ?? "no reason given"}`); this.course.ended(why, code); },
       // The new land is here, and only now the solo world we came from makes room for it.
-      makeWorld: (seed, edits) => { this.putSoloAway(); this.session = null; this.dropLand(); this.land = new Land(this.core!, seed, toBase64(edits)); this.land.inUse = true; this.borrowed = this.through = true; return this.land.world; },
+      makeWorld: (seed, edits) => { this.putSoloAway(); this.session = null; this.dropLand(); this.land = new Land(this.core!, seed, toBase64(edits), this.terrain?.take); this.land.inUse = true; this.borrowed = this.through = true; return this.land.world; },
     });
     this.ui = new GameUI({ root, hub: this.hub, host: this.host(), settings: this.settings, look: this.looks.now, locale: host.language, hosted: platform.hosted, says: SAYS, points: POINTS });
     this.looks.bindUi(this.ui);
@@ -170,10 +182,10 @@ export class App {
     if (this.ui.languageReady) await Promise.race([this.ui.languageReady, wait(350)]);
     this.showTitle(); this.mark("title");
     this.course.restore(kept.read(), Friends.returnCode());
-    // The player's own look and detail decide what the renderer builds first, so it is worth a short wait.
-    await saveReady;
-    this.adoptSettings();
-    void this.boot().then(() => this.preview());
+    // Fetch the renderer alongside cloud saves. Its first look and detail still come from the player's settings.
+    const preferences = saveReady.then(() => this.adoptSettings());
+    void this.boot(preferences).then(() => this.preview());
+    await preferences;
     const recover = async () => {
       await saves.ready;
       if (this.ui.languageReady) await Promise.race([this.ui.languageReady, wait(550)]);
@@ -209,22 +221,37 @@ export class App {
   }
   onParty(party: SdkParty | null): void { this.course.party(party); }
 
-  private async boot(): Promise<void> {
-    try { this.bootDone(await this.openCore()); } catch (error) { this.failed(error, gone.read() ? "lost" : "failed"); this.bootFailed(error); }
+  private async boot(preferences?: Promise<void>): Promise<void> {
+    try { this.bootDone(await this.openCore(preferences)); }
+    catch (error) {
+      if (!this.dead) this.failed(error, error instanceof GraphicsDownloadError ? "download" : gone.read() ? "lost" : "failed");
+      this.bootFailed(error);
+    }
   }
-  private async openCore(): Promise<RenderCore> {
+  private async openCore(preferences?: Promise<void>): Promise<RenderCore> {
     if (this.direct) this.ui.loading(0.05, "look");
+    this.loadStarted = performance.now();
+    const [{ ActorLayer, Mirror, RenderCore, installCapture }] = await Promise.all([loadGraphics(), preferences]);
+    this.loadStarted = null;
+    if (this.dead) throw new Error("Opening cancelled");
+    this.terrain = prepareWorldWorker();
     const { quality } = this.settings, tier = this.opening.tier ?? (quality === "auto" ? undefined : quality);
     const core = await RenderCore.open({
-      canvas: this.canvas, style: this.looks.now, tier, forceWebGL: this.opening.backend === "webgl",
+      canvas: this.canvas, style: this.looks.initialStyle(), tier, forceWebGL: this.opening.backend === "webgl",
       onStatus: (s) => { if (s.state === "ready") this.mark(s.id); this.looks.onStatus(s); this.lookDone = s.progress; this.sew(); },
       onSwitched: (id, ms) => this.looks.onSwitched(id, ms),
       onFatal: (message) => this.failed(new Error(message), "lost"),
-      onLost: () => { this.dark = true; this.mirror.renew(); this.looks.lost(); this.setHands(); },
+      onLost: () => { this.dark = true; this.mirror?.renew(); this.looks.lost(); this.setHands(); },
       // Another look may stand in when the player's own does not start. That is not their choice, so it is not kept as one.
       onShow: (id) => { this.dark = false; this.setHands(); this.looks.shown(id); },
     });
+    if (this.dead) { core.dispose(); throw new Error("Opening cancelled"); }
     gone.write(null);
+    if (!this.opening.tier && quality !== this.settings.quality) core.setTier(this.settings.quality);
+    this.actors = new ActorLayer({ localId: 1 });
+    const { wardrobe } = this.actors.people;
+    wardrobe.profiles.library = this.platform.sdk?.libs?.avatarKit;
+    this.mirror = new Mirror(wardrobe, (...args) => core.portrait(...args));
     core.setDropLayer(this.actors);
     core.calm = this.calm;
     core.hold(frozen(this.opening));
@@ -242,7 +269,7 @@ export class App {
     const world = latest ? await saves.load(latest.id).catch(() => null) : null, seed = world?.seed ?? this.nextSeed | 0, edits = editsText(world?.edits ?? null);
     if (!this.course.home || visit !== this.course.visit || this.land?.matches(seed, edits)) return;
     this.dropLand();
-    try { this.land = new Land(core, seed, edits); } catch { this.land = new Land(core, this.nextSeed); }
+    try { this.land = new Land(core, seed, edits, this.terrain?.take); } catch { this.land = new Land(core, this.nextSeed, null, this.terrain?.take); }
     const { spawn, look } = this.land.world;
     this.titleAt = { x: spawn.x, y: spawn.y, z: spawn.z, look };
   }
@@ -269,15 +296,20 @@ export class App {
   }
   private showFriends(): void { this.ui.setCrew(this.friends.crew); this.ui.setBanner(this.friends.banner); }
 
-  private failed(error: unknown, how: "failed" | "lost" = "failed"): void {
+  private readonly reload = (): void => {
+    if (this.restarting) return;
+    this.restarting = true;
+    void this.saves.beforeReload().finally(() => location.reload());
+  };
+  private failed(error: unknown, how: "failed" | "lost" | "download" = "failed"): void {
     console.error(error);
     if (this.dead) return;
-    this.dead = true; this.parties.clear();
+    this.dead = true; this.parties.clear(); this.terrain?.dispose();
     if (how === "lost") gone.write("yes");
     this.looks.dispose();                              // nobody looks at pictures any more
-    if (!this.core?.running) this.platform.fail("no_3d");
+    if (!this.core?.running) this.platform.fail(how === "download" ? "graphics_download_failed" : "no_3d");
     this.course.failed();
-    this.ui.loading(1, how, () => { void this.saves.flush().finally(() => location.reload()); });
+    this.ui.loading(1, how, this.reload);
   }
 
   // ---- Solo worlds ---------------------------------------------------------------------------------------------------
@@ -313,7 +345,7 @@ export class App {
   private async begin(mode: Mode, seed: number, saved: OpenWorld | null, still: () => boolean): Promise<boolean> {
     const core = this.core!, edits = editsText(saved?.edits ?? null), o = this.opening;
     const near = this.land?.matches(seed, edits) === true;
-    if (!near) { this.dropLand(); this.land = new Land(core, seed, edits); }
+    if (!near) { this.dropLand(); this.land = new Land(core, seed, edits, this.terrain?.take); }
     const land = this.land!, { world } = land;
     let state = saved?.state ?? null, session: Session;
     try {
@@ -614,10 +646,10 @@ export class App {
       },
       signIn: (reason) => void platform.signIn(reason),
       pickLook: (id) => {
-        if (this.session) this.actors.people.prepare(id, this.session.view().actors);
+        if (this.session) this.actors?.people.prepare(id, this.session.view().actors);
         this.looks.pick(id);
       },
-      figure: (canvas, look) => { if (!this.mirror.show(canvas, this.looks.now, { ...look, avatar: this.session?.view().actors[0]?.avatar })) drawFigure(canvas, look); },
+      figure: (canvas, look) => { if (!this.mirror?.show(canvas, this.looks.now, { ...look, avatar: this.session?.view().actors[0]?.avatar })) drawFigure(canvas, look); },
       settings: (s, changed) => this.change(s, changed),
       resume: () => { this.audio.unlock(); },
       leave: () => this.leave(),
@@ -649,10 +681,7 @@ export class App {
     this.ui.loadSettings(next);
     const look = this.opening.style ?? next.look;
     // A saved choice supersedes an unfinished request, including a return to the active look.
-    if (look) {
-      if (this.core) this.looks.pick(look);
-      else { this.looks.now = look; this.ui.setLook(look); }
-    }
+    if (look) this.looks.restore(look);
   }
   /** Nothing would be interrupted now. PlayDrop's review card waits for such a moment. */
   get atEase(): boolean { return this.stage === "play" && !this.ui.blocking && !this.danger && !this.session?.shared; }
@@ -682,9 +711,10 @@ export class App {
     host.onCorners.on((corners) => this.ui.setCorners(corners));
     this.ui.setCorners(host.corners);
     host.onWho.on(() => { this.showHome(); this.course.who(); });
-    const profiles = this.actors.people.wardrobe.profiles;
-    profiles.library = this.platform.sdk?.libs?.avatarKit;
-    this.platform.onSdk.on((sdk) => { profiles.library = sdk.libs?.avatarKit; void this.findDoor(); });
+    this.platform.onSdk.on((sdk) => {
+      if (this.actors) this.actors.people.wardrobe.profiles.library = sdk.libs?.avatarKit;
+      void this.findDoor();
+    });
     let was = this.saves.status.state;
     this.saves.onStatus.on(({ state }) => {
       this.showHome();
@@ -815,7 +845,12 @@ export class App {
   private sew(): void {
     if (this.dead || this.stage !== "loading") return;
     const { gate } = this, back = this.course.place === "knocking" ? this.giveUp : null;
-    if (!this.core) { this.ui.loading(0.05 + this.lookDone * 0.35, "look", back); return; }
+    if (!this.core) {
+      // A stalled request might never reject. A slow download can still complete while the button is visible.
+      const stalled = !back && this.loadStarted != null && performance.now() - this.loadStarted >= 20_000;
+      this.ui.loading(0.05 + this.lookDone * 0.35, stalled ? "slow" : "look", stalled ? this.reload : back);
+      return;
+    }
     if (gate && !this.through) { this.ui.loading(0.4, gate.follow ? "party" : gate.back ? "back" : "gate", back); return; }
     if (!this.land) { this.ui.loading(0.4, "world", back); return; }
     const { done, total } = this.land.world.progress;
@@ -840,7 +875,7 @@ export class App {
     if (now < this.slowAt) return;
     this.slowAt = now + 200;
     const { session } = this;
-    if (!session || this.stage !== "play") { if (this.stage === "title") this.looks.warmIcons([]); return; }
+    if (!session || this.stage !== "play") { if (this.stage === "title" && this.core) this.looks.warmIcons([]); return; }
     const { sim } = session;
     if (this.helper?.slow(0.2)) this.keepHelp();
     this.quilt.visit(this.land!.world, sim.player.x, sim.player.z);
@@ -859,7 +894,7 @@ export class App {
 
   /** Captures wait until the whole view stands and the actors have their bodies. */
   private settle(): void {
-    if (this.quiet > 0 || !this.land?.settled || (this.direct && this.stage !== "play")) return;
+    if (this.quiet > 0 || !this.actors || !this.land?.settled || (this.direct && this.stage !== "play")) return;
     this.quiet = 1;
     const at = this.frames + 12, style = this.core!.styles.active!;
     const wait = () => { if (this.frames >= at) { this.mark("settled"); this.showReady(); } else requestAnimationFrame(wait); };

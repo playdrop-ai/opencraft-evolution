@@ -379,6 +379,7 @@
     "load.party": "Grubun bekleniyor",
     "load.back": "Dünyana dönülüyor",
     "load.failed": "Bu cihaz dünyayı başlatamadı.",
+    "load.download": "Grafikler yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     "load.retry": "Tekrar dene",
     "worlds.title": "Dünyaların",
     "worlds.first": "İlk Dünya",

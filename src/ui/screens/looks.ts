@@ -7,13 +7,19 @@ import pixel from "../previews/pixel.webp?url";
 import voxel from "../previews/voxel.webp?url";
 import toon from "../previews/toon.webp?url";
 import real from "../previews/real.webp?url";
+import pixelTitle from "../previews/title/pixel.webp?inline";
+import voxelTitle from "../previews/title/voxel.webp?inline";
+import toonTitle from "../previews/title/toon.webp?inline";
+import realTitle from "../previews/title/real.webp?inline";
 import { t } from "../text";
 import type { Page, UiContext } from "./screen";
 
 /** One farm, one camera and the actual four renderers. No renderer has to load just for the menu. */
 const pictures: Record<StyleId, string> = { pixel, voxel, toon, real };
-export function lookPicture(style: StyleId): HTMLImageElement {
-  return h("img", { alt: "", src: pictures[style], draggable: false, decoding: "async" });
+/** The title strip and its popovers are at most 330 px wide. Leave the larger pictures for the Looks page. */
+const miniatures: Record<StyleId, string> = { pixel: pixelTitle, voxel: voxelTitle, toon: toonTitle, real: realTitle };
+export function lookPicture(style: StyleId, source = pictures): HTMLImageElement {
+  return h("img", { alt: "", src: source[style], draggable: false, decoding: "async" });
 }
 
 /** A tap picks a style. Holding or sliding a finger compares local
@@ -29,8 +35,8 @@ export function titleLooks(current: StyleId, pick: (id: StyleId) => void): HTMLE
   for (const id of STYLES) {
     const button = h("button", {
       type: "button", "aria-pressed": String(current === id), "aria-label": t(`looks.${id}`),
-    }, lookPicture(id), h("span", null, t(`looks.${id}`)),
-    h("span", { class: "oc-preview", "aria-hidden": "true" }, lookPicture(id), h("b", null, t("title.preview", { style: t(`looks.${id}`) }))));
+    }, lookPicture(id, miniatures), h("span", null, t(`looks.${id}`)),
+    h("span", { class: "oc-preview", "aria-hidden": "true" }, lookPicture(id, miniatures), h("b", null, t("title.preview", { style: t(`looks.${id}`) }))));
     button.onpointerdown = (e) => {
       if (!e.isPrimary) return;
       skipTap = false;

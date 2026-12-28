@@ -258,6 +258,15 @@ export class CloudSaves {
    * once: the promise may take 10 seconds. It resolves when the cloud has it, or when it is clear that it cannot now.
    */
   async close(): Promise<void> { this.capture(true); this.running = null; await this.flush(); }
+  /** A retry must work even when the network that stalled graphics also stalled the cloud. Only leave early
+   * when the entire current save is recoverable on this device. Normal saves still wait for the cloud. */
+  async beforeReload(): Promise<void> {
+    const cloud = this.flush();
+    if (!this.kept || this.here !== this.doc || this.running?.stuck) return cloud;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try { await Promise.race([cloud, new Promise<void>((done) => { timer = setTimeout(done, 1_500); })]); }
+    finally { clearTimeout(timer); }
+  }
   /** Asks for a cloud write as soon as the 10 seconds allow. The copy on this device is written at once. */
   flush(): Promise<void> {
     this.capture(true); this.keepHere();

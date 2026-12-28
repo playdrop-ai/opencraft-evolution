@@ -26,7 +26,7 @@ function app(o: { shared?: boolean } = {}) {
   Object.assign(ui, { hub, screen: "", asking: null, before: null, ctx: { cue() {} }, el: new StandIn(), stage: { dir: "ltr" }, inWorld: true, host: {} });
   ui.questions = new Questions((q) => ui.showQuestion(q));
   const host = { paused: false, who: { skin: null } }, seen: string[] = [], a = Object.create(App.prototype);
-  Object.assign(a, { hub, ui, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host }, session: { shared: !!o.shared }, looks: { now: "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
+  Object.assign(a, { hub, ui, reload() {}, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host }, session: { shared: !!o.shared }, looks: { now: "voxel", initialStyle: () => "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
   ui.host = a.host();                                     // the real answers of the app to the interface
   return { a, hub, ui, host, seen, frame: () => a.setHands(), pause: (on: boolean) => { host.paused = on; a.setHands(); } };
 }

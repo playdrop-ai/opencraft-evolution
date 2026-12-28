@@ -379,6 +379,7 @@
     "load.party": "Venter på gruppa",
     "load.back": "På vei tilbake til verdenen din",
     "load.failed": "Denne enheten kunne ikke starte verdenen.",
+    "load.download": "Kunne ikke laste inn grafikken. Sjekk tilkoblingen og prøv igjen.",
     "load.retry": "Prøv igjen",
     "worlds.title": "Verdenene dine",
     "worlds.first": "Første verden",

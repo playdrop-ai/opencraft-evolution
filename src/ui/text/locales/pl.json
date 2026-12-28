@@ -379,6 +379,7 @@
     "load.party": "Czekam na grupę",
     "load.back": "Wracam do twojego świata",
     "load.failed": "To urządzenie nie mogło uruchomić świata.",
+    "load.download": "Nie udało się wczytać grafiki. Sprawdź połączenie i spróbuj ponownie.",
     "load.retry": "Spróbuj ponownie",
     "worlds.title": "Twoje światy",
     "worlds.first": "Pierwszy świat",

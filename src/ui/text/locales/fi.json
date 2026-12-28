@@ -379,6 +379,7 @@
     "load.party": "Odotetaan ryhmääsi",
     "load.back": "Palataan maailmaasi",
     "load.failed": "Tämä laite ei pystynyt käynnistämään maailmaa.",
+    "load.download": "Grafiikan lataus epäonnistui. Tarkista verkkoyhteys ja yritä uudelleen.",
     "load.retry": "Yritä uudelleen",
     "worlds.title": "Omat maailmat",
     "worlds.first": "Ensimmäinen maailma",

@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildSync } from "esbuild";
 import { BLOCK } from "../src/content/blocks";
-import { World, WorldClient, fromBase64, toBase64, encodeEdits, decodeEdits, EditStore, GENERATOR_VERSION, OtherLandError, type WorldRegionMesh } from "../src/world";
+import { World, WorldClient, prepareWorldWorker, fromBase64, toBase64, encodeEdits, decodeEdits, EditStore, GENERATOR_VERSION, OtherLandError, type WorldRegionMesh } from "../src/world";
 import { CELLS, keyOf } from "../src/world/chunks";
 import { Hash64, Rng } from "../src/world/hash";
 import type { SiteHint, WorldPort } from "../src/sim/world-port";
@@ -15,6 +15,44 @@ const settled = () => new Promise((r) => setTimeout(r, 0));
 async function until(done: () => boolean, what: string): Promise<void> {
   for (const end = performance.now() + 60_000; !done();) { if (performance.now() > end) throw new Error(`Timed out: ${what}`); await settled(); }
 }
+
+describe("loading the first terrain worker before choosing a world", () => {
+  const fake = () => ({ onerror: null, terminate: vi.fn(), postMessage: vi.fn() }) as unknown as Worker;
+
+  it("waits for a seed, serves one world and leaves the next world its own worker", () => {
+    const first = fake(), next = fake(), make = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(next);
+    const ready = prepareWorldWorker(make)!;
+    expect(first.postMessage).not.toHaveBeenCalled();
+    const a = new WorldClient(7, { worker: ready.take });
+    const b = new WorldClient(9, { worker: ready.take });
+    expect(make).toHaveBeenCalledTimes(2);
+    expect(first.postMessage).toHaveBeenCalledWith({ t: "start", seed: 7, edits: null });
+    expect(next.postMessage).toHaveBeenCalledWith({ t: "start", seed: 9, edits: null });
+    ready.dispose();
+    expect(first.terminate).not.toHaveBeenCalled();
+    a.dispose(); b.dispose();
+    expect(first.terminate).toHaveBeenCalledTimes(1);
+    expect(next.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops a worker that failed to load before use, keeping the normal same-thread fallback", () => {
+    const failed = fake(), make = vi.fn().mockReturnValueOnce(failed).mockImplementation(() => { throw new Error("blocked"); });
+    const ready = prepareWorldWorker(make)!;
+    failed.onerror?.({} as ErrorEvent);
+    expect(failed.terminate).toHaveBeenCalledTimes(1);
+    const w = new WorldClient(7, { worker: ready.take });
+    expect(w.fallback).toBe("blocked");
+    w.dispose();
+    expect(prepareWorldWorker(make)).toBeUndefined();
+  });
+
+  it("releases an unused worker once when the renderer cannot start", () => {
+    const worker = fake(), ready = prepareWorldWorker(() => worker)!;
+    ready.dispose(); ready.dispose();
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+    expect(worker.postMessage).not.toHaveBeenCalled();
+  });
+});
 
 /** The real worker file, bundled as Vite would, on a real thread behind the browser's Worker interface. */
 function realWorker(): Worker {

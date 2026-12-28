@@ -379,6 +379,7 @@
     "load.party": "パーティーを待っています",
     "load.back": "ワールドに戻っています",
     "load.failed": "この端末ではワールドを開始できませんでした。",
+    "load.download": "グラフィックを読み込めませんでした。接続を確認してもう一度お試しください。",
     "load.retry": "再試行",
     "worlds.title": "マイワールド",
     "worlds.first": "最初の世界",

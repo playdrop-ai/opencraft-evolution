@@ -11,6 +11,64 @@ function made(state: Record<string, boolean> = {}) {
   return { looks, ui, core, chosen, warm, state };
 }
 
+it("a restored look before opening the device cancels an earlier menu request", () => {
+  const { core, ui } = made();
+  const looks = new Looks("pixel", vi.fn());
+  looks.bindUi(ui as never);
+  looks.pick("real");
+  looks.restore("voxel");
+  expect(looks.initialStyle()).toBe("voxel");
+  looks.bindCore(core as never);
+  expect(core.asked).toEqual([]);
+  expect(ui.setLook).toHaveBeenLastCalledWith("voxel");
+});
+
+it("keeps a cloud choice that arrives while the first style is being built", () => {
+  const { core } = made({ toon: true });
+  const looks = new Looks("voxel", vi.fn());
+  expect(looks.initialStyle()).toBe("voxel");
+  looks.restore("toon");
+  looks.shown("voxel");
+  looks.bindCore(core as never);
+  expect(core.asked).toEqual(["toon"]);
+  expect(looks.now).toBe("toon");
+});
+
+it("a later press overrides a late save, and a fallback is never recorded as a choice", () => {
+  const { core } = made({ voxel: true });
+  const chosen = vi.fn(), looks = new Looks("real", chosen);
+  looks.initialStyle();
+  looks.restore("toon");
+  looks.pick("voxel");
+  looks.shown("pixel");
+  expect(chosen).not.toHaveBeenCalled();
+  looks.bindCore(core as never);
+  expect(core.asked).toEqual(["voxel"]);
+  expect(chosen).toHaveBeenCalledWith("voxel");
+});
+
+it("keeps the visible style if chosen instead of a pending cloud preference", () => {
+  const { core, looks, chosen } = made();
+  looks.restore("toon"); // still warming up
+  looks.pick("voxel");
+  expect(core.asked).toEqual(["toon", "voxel"]);
+  expect(chosen).toEqual(["voxel"]);
+  looks.onSwitched("toon", 200);
+  expect(looks.now).toBe("voxel");
+});
+
+it("remembers a choice of the initial look that overtakes a restored one during boot", () => {
+  const { core } = made();
+  const chosen = vi.fn(), looks = new Looks("voxel", chosen);
+  looks.initialStyle();
+  looks.restore("toon");
+  looks.pick("voxel");
+  looks.shown("voxel");
+  looks.bindCore(core as never);
+  expect(core.asked).toEqual(["voxel"]);
+  expect(chosen).toHaveBeenCalledWith("voxel");
+});
+
 it("gives the interface pictures that never make the page wait", () => {
   const { looks, ui } = made(); expect(ui.useIcons).toHaveBeenCalledWith(looks.showIcon);
   const show = vi.spyOn(looks.studio, "show").mockImplementation(() => undefined), now = vi.spyOn(looks.studio, "now"), img = {} as HTMLImageElement;

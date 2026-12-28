@@ -12,6 +12,29 @@ import { Game, HOUR, alone, blocksOf, device, fakeTime, fresh, names, spaced } f
 
 fakeTime();
 
+describe("reloading after a failed graphics download", () => {
+  it.each([true, false])("waits for a slow cloud write only without a current device copy (storage available: %s)", async (space) => {
+    const storage = new MockStorage(), cloud = new MockCloud();
+    const d = device({ cloud, userId: 1, latency: 5000 }, storage);
+    await pass(vi, 12_000);
+    if (!space) storage.room = 0;
+    const game = fresh(d.p);
+    game.build(1, 2, 3, 5);
+    let safe = false;
+    void d.saves.beforeReload().then(() => { safe = true; });
+    await pass(vi, 2000);
+    expect(safe).toBe(space);
+    if (space) {
+      const again = device({ userId: 1, cloud }, storage);
+      await pass(vi, 0);
+      expect(await blocksOf(again.p, game.open.id)).toEqual(["1,2,3,5"]);
+    }
+    await pass(vi, 15_000);
+    expect(safe).toBe(true);
+    expect(cloud.peek<SaveDoc>("user1")?.worlds[game.open.id]).toBeDefined();
+  });
+});
+
 describe("on this device only", () => {
   it("brings the world back after the page closes, even in the same second", async () => {
     const storage = new MockStorage(), a = alone(storage);

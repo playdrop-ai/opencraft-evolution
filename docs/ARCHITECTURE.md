@@ -43,6 +43,16 @@
 | `src/app` | Start, session, what joins the parts |
 | `tools`, `tests` | [Tools](../tools/README.md) and tests |
 
+**First play.** The title can accept a press while the renderer downloads. The first screen needs the simulation, controls
+and local previews. Three and the avatar layer load through `src/app/graphics.ts` at the same time as cloud preferences.
+Both must arrive before the renderer picks an initial style and quality. Pixel travels with the renderer because it also
+serves as the fallback. Voxel, Toon and Real load on demand. The first terrain worker loads while the device opens.
+Only the world that claims it sends the seed and edits. Later worlds each start a fresh worker.
+
+Run `node tools/rehearse.mjs slow` after `npm run package` to measure a cold start in Chrome at 1.6 Mbit/s and
+150 ms latency. It checks the uncompressed transfer through the interactive title against a 1.5 MB budget, presses
+Play immediately and checks that a world opens with a running renderer. It prints both times separately.
+
 How `src/world/gen` makes a chunk, in this order. Every step reads the seed and the bare land of the eight chunks around, never a
 finished neighbour, so the order in which chunks arrive changes nothing.
 

@@ -16,6 +16,28 @@ import { collisionBoxes, linksAt, type Box } from "./shapes";
 import { Streamer } from "./streamer";
 import { NO_BOXES, worldHash } from "./world";
 
+const createWorldWorker = () => new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
+
+/** The first worker can load alongside the renderer. It has no world or messages until a client takes it. */
+export function prepareWorldWorker(make = createWorldWorker) {
+  let first: Worker | undefined;
+  const dispose = () => { first?.terminate(); first = undefined; };
+  try {
+    first = make();
+    first.onerror = dispose;
+  } catch { return undefined; } // The client already handles hosts without workers.
+  return {
+    dispose,
+    take(): Worker {
+      if (!first) return make();
+      const worker = first;
+      first = undefined;
+      worker.onerror = null;
+      return worker;
+    },
+  };
+}
+
 export interface WorldClientOptions {
   /** Saved edits from exportEdits() or exportEditsText(). */
   edits?: Uint8Array | string | null;
@@ -172,7 +194,7 @@ export class WorldClient implements WorldView {
   private startWorker(make: (() => Worker) | null): void {
     try {
       if (!make && typeof Worker === "undefined") throw new Error("this browser has no workers");
-      const w = make ? make() : new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
+      const w = (make ?? createWorldWorker)();
       this.worker = w;
       w.onmessage = (e: MessageEvent<FromWorld>) => this.receive(e.data);
       // A worker that fails to load or crashes is replaced on the spot; the edits here are complete.

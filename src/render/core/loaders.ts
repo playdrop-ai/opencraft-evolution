@@ -1,12 +1,13 @@
-/** Finds the style folders that exist and loads each one on demand, so the first style does not pay for the rest. */
+/** Pixel is also the fallback. Ship it with the renderer to avoid another network round trip on first play. */
 import { STYLES, type StyleId } from "../../contract";
 import type { StyleFactory, StyleLoader } from "../types";
+import { createPixelStyle } from "../styles/pixel";
 
-const modules = import.meta.glob<Record<string, unknown>>("../styles/*/index.ts");
+const modules = import.meta.glob<Record<string, unknown>>(["../styles/*/index.ts", "!../styles/pixel/index.ts"]);
 
 /** A style folder exports `create<Name>Style`, for example `createPixelStyle`. */
 export function styleLoaders(): Partial<Record<StyleId, StyleLoader>> {
-  const out: Partial<Record<StyleId, StyleLoader>> = {};
+  const out: Partial<Record<StyleId, StyleLoader>> = { pixel: async () => createPixelStyle };
   for (const id of STYLES) {
     const load = modules[`../styles/${id}/index.ts`];
     if (!load) continue;
