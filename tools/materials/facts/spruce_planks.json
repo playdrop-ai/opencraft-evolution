@@ -1,0 +1,14 @@
+{
+ "name": "spruce_planks",
+ "metres": 1.8,
+ "low": -0.007179652235936374,
+ "high": 0.004456122609553864,
+ "mean": [
+  0.165,
+  0.108,
+  0.063
+ ],
+ "rough": 0.782,
+ "note": "dark_wooden_planks, cut into pieces",
+ "rows": 5
+}

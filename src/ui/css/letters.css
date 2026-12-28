@@ -1,0 +1,17 @@
+/*
+ * The letters of the Pixel look. They are drawn in dots (src/ui/letters), and a dot must cover whole pixels of the screen or the
+ * word turns to mush. So this look knows four sizes, --f1 to --f4 from src/ui/sizes.ts, whatever size the pages ask for: the
+ * repeated attribute makes these lines count more than theirs, and :where() keeps the order below the only thing that decides.
+ */
+.oc-ui[data-style="pixel"] { font-synthesis: none; font-kerning: none; -webkit-font-smoothing: antialiased; --halo: calc(var(--f2) / 9) calc(var(--f2) / 9) 0 rgba(20, 18, 24, .8); --drop: calc(var(--f2) / 9) calc(var(--f2) / 9) 0 rgba(20, 18, 24, .55); }
+.oc-ui[data-style="pixel"][data-style][data-style][data-style][data-style] :where(*) { font-size: var(--f1); font-weight: 400; letter-spacing: 0; line-height: calc(var(--f1) * 1.34); }
+.oc-ui[data-style="pixel"][data-style][data-style][data-style][data-style] :where(.oc-btn, .oc-btn *, b, h3, input, .oc-held, .oc-call, .oc-tab, .oc-tab *, .oc-said, .oc-faint p, .tagline) { font-size: var(--f2); line-height: calc(var(--f2) * 1.23); }
+.oc-ui[data-style="pixel"][data-style][data-style][data-style][data-style] :where(h2, h2 *, .oc-way b) { font-size: var(--f3); line-height: calc(var(--f3) * 1.12); }
+.oc-ui[data-style="pixel"][data-style][data-style][data-style][data-style] :where(h1, h1 *, .oc-faint h2) { font-size: var(--f4); line-height: calc(var(--f4) * 1.23); }
+.oc-ui[data-style="pixel"][data-style][data-style][data-style][data-style] :where(small) { font-size: var(--f1); line-height: calc(var(--f1) * 1.23); }
+/* The number on a thing is made of whole dots of its own, a little smaller than those of the picture: --nd over the pack, --nu over the bar. */
+.oc-ui[data-style="pixel"][data-style][data-style][data-style][data-style] :where(.oc-slot, .oc-entry, .oc-inhand) :where(.n) { font-size: calc(var(--nd) * 9); line-height: calc(var(--nd) * 8); }
+.oc-ui[data-style="pixel"][data-style] .oc-code { font-family: var(--font); letter-spacing: .06em; } .oc-ui[data-style="pixel"][data-style][data-style][data-style][data-style][data-style] .oc-bigcode { font: 400 var(--f3)/1.2 var(--font) !important; letter-spacing: .06em; }
+.oc-ui[data-style="pixel"] .oc-say > .oc-icon { color: var(--text); }
+.oc-ui[data-style="pixel"] :is(.oc-btn:not(.is-quiet), .oc-way, .oc-tab[aria-selected="true"]) { text-shadow: var(--drop); }
+.oc-ui[data-style="pixel"] .oc-cap { height: auto; min-height: 24px; padding: 2px 6px 4px; }

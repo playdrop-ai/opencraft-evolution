@@ -1,0 +1,10 @@
+@playdrop/avatar-kit 0.4.0 — OpenCraft Evolution subset
+Copyright (c) 2026 PlayDrop Inc.
+
+PlayDrop licenses the files bundled in this folder under the MIT License.
+This covers the skeleton and limb solvers, animator, four motion clips
+(stand, walk, run and flinch), loader and supporting declarations.
+
+This grant is limited to the bundled subset. The full Avatar Kit, other
+animations, Character Studio and separately distributed characters, art
+and services retain their own terms. For model credits see docs/CREDITS.md.

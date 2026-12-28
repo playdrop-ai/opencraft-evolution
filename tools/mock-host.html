@@ -1,0 +1,193 @@
+<!doctype html>
+<!--
+  A pretend PlayDrop around the game, for trying by hand what is hard to meet on purpose: a slow or broken host, a player
+  who signs in half way, a second device, a full save, a party whose news comes late, twice or in the wrong order.
+  Needs the dev server: npm run dev, then /tools/mock-host.html
+  Every field can be set in the address by its id: ?player=1&mode=3000&rooms=ws://127.0.0.1:2577&party=on&news=messy
+  Rooms are those of "node server/dev.mjs". Windows of one browser share their party, so each can be another player.
+  Nothing leaves this machine. The "cloud" lives in this page and is gone when it closes.
+  "Page" takes the address of a finished build that finds the pretend SDK by itself, as tools/rehearse.mjs serves it.
+  "Adapter only" runs src/platform without the game and shows what it reports.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/src/favicon.svg" />
+    <title>Mock host, OpenCraft Evolution</title>
+    <style>
+      :root { color-scheme: dark; font: 13px/1.4 system-ui, sans-serif; background: #14181c; color: #dde3e8 }
+      body { margin: 0; display: grid; grid-template-columns: 300px 1fr; height: 100vh }
+      aside { overflow: auto; padding: 12px; box-sizing: border-box; border-right: 1px solid #2c343b }
+      fieldset { border: 1px solid #2c343b; margin: 0 0 10px; padding: 8px; display: grid; gap: 6px }
+      legend { padding: 0 4px; color: #9fb0bd }
+      label { display: flex; justify-content: space-between; gap: 8px; align-items: center }
+      .row { display: flex; flex-wrap: wrap; gap: 6px }
+      button, select, input { font: inherit; background: #222a31; color: inherit; border: 1px solid #3a454e; padding: 4px 8px }
+      button:focus-visible, select:focus-visible { outline: 2px solid #f3bd55 }
+      main { position: relative; overflow: hidden; display: grid; place-items: center }
+      #frame { border: 0; width: 100%; height: 100%; background: #000 }
+      .corner { position: absolute; top: 0; background: #f3bd5566; border: 1px dashed #f3bd55; box-sizing: border-box; pointer-events: none }
+      pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 11px; max-height: 260px; overflow: auto }
+      @media (max-width: 700px) { body { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr } aside { border-right: 0 } }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <fieldset>
+        <legend>Before the start</legend>
+        <label>Run <select id="run"><option value="game">The game</option><option value="adapter">Adapter only</option></select></label>
+        <label>Page <input id="page" size="20" placeholder="the sources" /></label>
+        <label>Host <select id="mode">
+          <option value="good">Answers at once</option><option value="1500">Answers after 1.5 s</option><option value="3000">Answers after 3 s</option><option value="5000">Answers after 5 s</option><option value="13000">Answers after 13 s</option><option value="never">Never answers</option>
+          <option value="fails">Refuses init</option><option value="none">No host</option></select></label>
+        <label>Player <select id="player"><option value="">Guest</option><option value="1">Player 1</option><option value="2">Player 2</option><option value="3">Player 3</option></select></label>
+        <label>Language <input id="language" value="en" size="8" /></label>
+        <label>Sound allowed <input id="audio" type="checkbox" checked /></label>
+        <label>Save requests take <select id="latency"><option value="0">0 s</option><option value="800">0.8 s</option><option value="6000">6 s</option></select></label>
+        <label>Link payload <input id="payload" size="14" /></label>
+        <label>Screen <select id="size"><option value="">Fill</option><option value="1280x720">1280 x 720</option><option value="390x844">390 x 844</option><option value="844x390">844 x 390</option></select></label>
+        <label>Room server <input id="rooms" size="20" placeholder="none" /></label>
+        <label>Has parties <input id="party" type="checkbox" /></label>
+        <label>Party news <select id="news"><option value="calm">Once, in order</option><option value="messy">Twice, the second one late</option></select></label>
+        <label>Sign-in covers the game <input id="covers" type="checkbox" /></label>
+        <button id="start">Load the page</button>
+      </fieldset>
+      <fieldset>
+        <legend>While it runs</legend>
+        <div class="row"><button id="pause">Pause</button><button id="resume">Resume</button><button id="mute">Sound off</button><button id="unmute">Sound on</button></div>
+        <label>Covered corners <select id="corners"><option value="">Not reported</option><option value="0,0,0,0">None</option><option value="120,52,0,0">Left button</option><option value="64,96,150,56">Both</option></select></label>
+        <label>Phase <select id="phase"><option>play</option><option>preview</option></select></label>
+        <div class="row"><button data-player="1">Sign in as 1</button><button data-player="2">Sign in as 2</button><button data-player="">Sign out</button></div>
+        <label>Signing in loads the page again <input id="reload" type="checkbox" /></label>
+      </fieldset>
+      <fieldset>
+        <legend>Party</legend>
+        <div class="row"><button id="p-open">Open</button><button id="p-close">Close its window</button><button id="p-invite">Invite 2</button><button id="p-accept">2 joins</button><button id="p-accept3">3 joins</button></div>
+        <div class="row"><button id="p-start">Start again</button><button id="p-cancel">Call the start off</button><button id="p-leave">Leave it</button><button id="p-end">End it</button></div>
+        <div class="row"><button id="p-repeat">Last news again</button><button id="p-old">First news again</button><button id="p-none">Say there is none</button></div>
+      </fieldset>
+      <fieldset>
+        <legend>Cloud</legend>
+        <div class="row"><button id="conflict">Another device saves</button><button id="limited">Next write: too many</button><button id="ended">Next write: session over</button><button id="renew">Same player, new session</button></div>
+        <label>Offline <input id="offline" type="checkbox" /></label>
+        <label>Room for a save <select id="limit"><option value="1048576">1 MiB</option><option value="2000">2 kB</option></select></label>
+        <div class="row"><button id="forget">Clear the copy on this device</button></div>
+        <pre id="cloud"></pre>
+      </fieldset>
+      <fieldset><legend>What the game asked for</legend><pre id="log"></pre></fieldset>
+    </aside>
+    <main><iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad"></iframe><div class="corner" id="left" hidden></div><div class="corner" id="right" hidden></div></main>
+    <script type="module">
+      import { MockCloud, MockPlaydrop } from "../src/platform/testing/mock-playdrop.ts";
+      import { MockParties } from "../src/platform/testing/mock-party.ts";
+      const $ = (id) => document.getElementById(id), frame = $("frame"), cloud = window.mockCloud = new MockCloud(), parties = window.mockParties = new MockParties();
+      let mock = null;
+
+      // Every window of this browser knows the same party. The newer revision wins, so an echo ends by itself.
+      const line = new BroadcastChannel("mock-party"), heard = [];
+      parties.watch(() => { heard.push(parties.of(me())); line.postMessage(parties.save()); });
+      line.onmessage = ({ data }) => { if (data === "hello") line.postMessage(parties.save()); else parties.load(data); };
+      line.postMessage("hello");
+      const me = () => ($("player").value ? Number($("player").value) : null);
+      const party = {
+        open: () => parties.open(me() ?? 1), close: () => mock?.closeParty(), invite: () => parties.invite(2), accept: () => parties.accept(2), accept3: () => parties.accept(3),
+        start: () => parties.start(), cancel: () => parties.cancel(), leave: () => parties.leave(me()), end: () => parties.end(),
+        repeat: () => mock?.tellParty(heard.at(-1) ?? null), old: () => mock?.tellParty(heard.find((p) => p) ?? null), none: () => mock?.tellParty(null),
+      };
+      for (const [id, press] of Object.entries(party)) $(`p-${id}`).onclick = press;
+
+      // The adapter reports into a page of its own: enough to see every state without the game.
+      const adapterPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Adapter</title>
+        <style>:root{color-scheme:dark;font:13px/1.5 ui-monospace,monospace;background:#10161a;color:#dde3e8}body{margin:0;padding:calc(max(env(safe-area-inset-top),var(--pd-tl-h,0px),var(--pd-tr-h,0px)) + 16px) 16px 16px}button{font:inherit;margin:0 6px 6px 0}pre{white-space:pre-wrap}</style></head>
+        <body><button id="new">New world</button><button id="build">Place a block</button><button id="lamp">Light a Waylamp</button><button id="signin">Sign in</button><button id="invite">Invite</button><button id="adopt">Take earlier guest worlds</button><pre id="out"></pre>
+        <script type="module">
+          import { startPlatform } from "/src/platform/index.ts";
+          import { EditStore, encodeEdits, GENERATOR_VERSION } from "/src/world/index.ts";
+          import { keyOf } from "/src/world/chunks.ts";
+          const p = window.platform = startPlatform(), news = [], t0 = performance.now(), $ = (id) => document.getElementById(id);
+          const say = (m) => { news.unshift(((performance.now() - t0) / 1000).toFixed(1) + " s  " + m); draw(); };
+          let world = null, blocks = new EditStore(), n = 0;
+          const start = (open) => { world = open; blocks = new EditStore(); n = open.record.ticks;
+            p.saves.play(open, () => ({ edits: encodeEdits(blocks, open.seed, GENERATOR_VERSION), mode: "journey", day: 1, ticks: n, state: { placed: n } })); };
+          $("new").onclick = () => { start(p.saves.create({ name: "", seed: Date.now() | 0, gen: GENERATOR_VERSION, mode: "journey" })); draw(); };
+          $("build").onclick = () => { if (!world) return; n++; blocks.addUnseen(keyOf(n >> 6, 0), n * 7, 3); p.saves.touch(); draw(); };
+          $("lamp").onclick = () => p.watch([{ type: "waylampLit", index: 0, x: 0, y: 0, z: 0 }], { mode: "journey", waylamps: [{ state: "lit" }], cards: { size: 0 }, stats: { placed: n, rekindled: 0, dawns: 1, made: {}, found: {}, placedOf: {} } });
+          $("signin").onclick = () => p.signIn("save"); $("invite").onclick = () => p.share.room({ text: "Come and build", room: "TEST" }).then((r) => say("share " + r)); $("adopt").onclick = () => p.saves.adoptStrays();
+          for (const k of ["onPause", "onResume", "onAudio", "onLanguage", "onPhase"]) p.host[k].on((v) => say(k + " " + v));
+          p.host.onWho.on((w) => say("onWho " + JSON.stringify(w))); p.saves.onStatus.on((s) => say("save " + s.state)); p.saves.onWorlds.on((w) => say("worlds " + JSON.stringify(w)));
+          p.scriptReady.then(() => say("scriptReady")); p.settled.then(() => { say("settled"); p.ready(); });
+          function draw() { $("out").textContent = JSON.stringify({ hosted: p.hosted, sdk: !!p.sdk, launch: p.launch, phase: p.host.phase, paused: p.host.paused, sound: p.host.audioAllowed, language: p.host.language, who: p.host.who, corners: p.host.corners, save: p.saves.status, worlds: p.saves.worlds().map((w) => w.name + " " + w.id + " " + w.bytes + " B" + (w.held ? " held" : "")), earlierGuest: p.saves.strays().map((w) => w.name) }, null, 1) + "\\n\\n" + news.slice(0, 30).join("\\n"); }
+          draw();
+        <\/script></body></html>`;
+
+      async function load() {
+        const mode = $("mode").value, player = $("player").value;
+        const rooms = $("rooms").value ? (await import("../src/platform/testing/mock-rooms.ts")).localRooms($("rooms").value) : null;
+        mock?.retire();
+        mock = mode === "none" ? null : new MockPlaydrop({
+          rooms, parties: $("party").checked ? parties : null, partyNews: $("news").value, promptPauses: $("covers").checked,
+          cloud, userId: player ? Number(player) : null, language: $("language").value, audioAllowed: $("audio").checked, latency: Number($("latency").value),
+          initDelay: mode === "never" ? Infinity : Number(mode) || 0, initError: mode === "fails" ? "host_init_refused" : "", launchPayload: $("payload").value || null, phase: $("phase").value, corners: corners(),
+        });
+        window.mockPlaydrop = mock;
+        const adapter = $("run").value === "adapter", page = $("page").value, res = adapter || page ? null : await fetch("/index.html");
+        const html = adapter ? adapterPage : page ? "" : await res.text();
+        // A page from srcdoc has no address of its own, so relative paths need a base. The SDK is there before any script.
+        const head = `<base href="${location.origin}/">` + (mock ? "<script>window.playdrop = parent.mockPlaydrop<\/script>" : "");
+        if (page && !adapter) { frame.removeAttribute("srcdoc"); frame.src = page; } else frame.srcdoc = html.replace(/<head[^>]*>/i, (m) => m + head);
+        const [w, h] = $("size").value.split("x");
+        frame.style.width = w ? `${w}px` : "100%"; frame.style.height = h ? `${h}px` : "100%";
+        place();
+      }
+      function corners() {
+        const v = $("corners").value;
+        if (!v) return null;
+        const [a, b, c, d] = v.split(",").map(Number);
+        return { topLeft: { width: a, height: b }, topRight: { width: c, height: d } };
+      }
+      function place() {
+        const c = corners(), box = frame.getBoundingClientRect(), main = frame.parentElement.getBoundingClientRect();
+        for (const [id, corner] of [["left", c?.topLeft], ["right", c?.topRight]]) {
+          const el = $(id), on = !!corner?.width;
+          el.hidden = !on;
+          if (on) Object.assign(el.style, { width: `${corner.width}px`, height: `${corner.height}px`, top: `${box.top - main.top}px`, left: `${id === "left" ? box.left - main.left : box.right - main.left - corner.width}px` });
+        }
+      }
+      $("start").onclick = load;
+      $("pause").onclick = () => mock?.pause(); $("resume").onclick = () => mock?.resume();
+      $("mute").onclick = () => mock?.setAudio(false); $("unmute").onclick = () => mock?.setAudio(true);
+      $("corners").onchange = () => { mock?.setCorners(corners()); place(); };
+      $("phase").onchange = () => mock?.setPhase($("phase").value);
+      addEventListener("resize", place);
+      for (const b of document.querySelectorAll("[data-player]")) b.onclick = () => {
+        $("player").value = b.dataset.player;
+        if ($("reload").checked) load(); else mock?.setPlayer(b.dataset.player ? Number(b.dataset.player) : null);
+      };
+      $("conflict").onclick = () => {
+        if (!mock) return;
+        const now = cloud.peek(mock.owner) ?? { saveVersion: 1, worlds: {} };
+        cloud.put(mock.owner, { ...now, prefs: { ...now.prefs, otherDevice: Date.now() } });
+      };
+      $("limited").onclick = () => mock?.failNext("custom_save_rate_limited", 429, { retryAfterMs: 20_000 });
+      $("ended").onclick = () => mock?.failNext("E_RUNTIME_AUTH_REQUIRED", 401);
+      $("renew").onclick = () => mock?.setPlayer($("player").value ? Number($("player").value) : null);
+      $("offline").onchange = () => { cloud.offline = $("offline").checked; if (!cloud.offline) mock?.reread(); if (!cloud.offline) frame.contentWindow?.dispatchEvent(new Event("online")); };
+      $("limit").onchange = () => { cloud.limit = Number($("limit").value); };
+      $("forget").onclick = () => { for (const k of Object.keys(localStorage)) if (k.startsWith("oce.")) localStorage.removeItem(k); };
+
+      setInterval(() => {
+        const time = (at) => new Date(at).toLocaleTimeString();
+        $("cloud").textContent = ["guest", "user1", "user2"].map((o) => { const d = cloud.peek(o); return `${o}: ${d ? `${JSON.stringify(d).length} B, worlds ${Object.values(d.worlds ?? {}).map((w) => w.name).join(", ") || "none"}` : "nothing"}`; }).join("\n")
+          + "\n" + cloud.writes.slice(-8).reverse().map((w) => `${time(w.at)} ${w.owner} ${w.bytes} B ${w.ok ? "saved" : "refused"}`).join("\n");
+        $("log").textContent = (mock?.calls ?? []).slice(-30).reverse().map((c) => `${time(c.at)} ${c.name} ${c.detail === undefined ? "" : JSON.stringify(c.detail)}`).join("\n");
+      }, 300);
+      for (const [id, value] of new URLSearchParams(location.search)) {
+        if (id === "adapter") $("run").value = "adapter";
+        const field = $(id);
+        if (field?.matches("select, input")) if (field.type === "checkbox") field.checked = value !== "off"; else field.value = value;
+      }
+      load();
+    </script>
+  </body>
+</html>

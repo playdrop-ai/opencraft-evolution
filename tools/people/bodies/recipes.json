@@ -1,0 +1,58 @@
+{
+ "about": "What was typed into PlayDrop character builder (family, config) for each raw body that tools/people/cook.mjs starts from. The skeletons and the Pixel bodies have no raw body: they are made by rule.",
+ "bodies": [
+  {
+   "name": "a5",
+   "family": "real",
+   "config": "{\"v\": 2, \"sex\": \"male\", \"years\": 22, \"height\": 180, \"muscle\": 62, \"fat\": 24, \"frameSize\": -2, \"legs\": -11, \"physique\": \"onyx\", \"buildMix\": 74, \"shoulders\": 11, \"slope\": 11, \"neck\": -3, \"neckLength\": 3, \"ribcage\": 7, \"torso\": 22, \"waistDepth\": 13, \"upperArms\": -17, \"handSize\": -3, \"calves\": 11, \"posture\": -12, \"armRest\": 7, \"armBend\": 23, \"footSpan\": 35, \"energy\": 26, \"handCurl\": 28, \"identity\": \"sol\", \"partner\": \"teo\", \"identityMix\": 14, \"eyeMix\": 26, \"mouthMix\": 52, \"jawMix\": 35, \"gonion\": -6, \"faceIndex\": 26, \"mandibularForm\": -6, \"midfaceScale\": 24, \"lipVolume\": 20, \"jawTaper\": 6, \"chinSpan\": -13, \"chinRelief\": -16, \"chinPad\": 19, \"alarSpan\": -17, \"cheekHeight\": 3, \"cheekVolume\": 14, \"lowerThird\": 24, \"asymmetry\": 21, \"bite\": -8, \"lowerJaw\": 8, \"chinDepth\": 1, \"cheekPlane\": -4, \"browLine\": \"soft\", \"eyes\": -5, \"spacing\": 8, \"aperture\": 25, \"lowerLid\": 7, \"browArch\": 8, \"browWeight\": 33, \"noseHeight\": -23, \"bridge\": -15, \"noseLength\": 20, \"nose\": -24, \"noseTip\": -1, \"tip\": 7, \"noseWing\": -11, \"noseBase\": -13, \"septum\": 4, \"flare\": 4, \"mouth\": -11, \"mouthDepth\": 29, \"upperLip\": 18, \"lowerLip\": 7, \"laughLines\": 18, \"grin\": 6, \"eyeSmile\": 8, \"smileSide\": 28, \"earSize\": -5, \"skinTone\": \"walnut\", \"skinTexture\": \"beautyMarks\", \"irisDetail\": \"radial\", \"markings\": 106, \"eyeShade\": -9, \"eye\": \"#382424\", \"irisScale\": 101, \"hair\": \"texture\", \"hairColor\": \"#1d1613\", \"hairLength\": 90, \"hairVolume\": 111, \"parting\": -14, \"sweep\": \"dropped\", \"beard\": 13, \"moustache\": 48, \"soulPatch\": 24, \"beardDensity\": 115, \"beardSides\": 45, \"beardCurl\": 20, \"top\": \"zip\", \"topBlock\": \"bound\", \"topColor\": \"#a86c22\", \"trim\": \"#6d4313\", \"folds\": 104, \"ease\": 24, \"cuffFit\": 6, \"hemFit\": 28, \"drop\": 18, \"zipFit\": \"open\", \"lining\": \"#d9c9ac\", \"bottom\": \"work\", \"bottomColor\": \"#3b3c40\", \"legEase\": 30, \"shoes\": \"boots\", \"shoeColor\": \"#5b3a22\", \"soleColor\": \"#2b2118\"}"
+  },
+  {
+   "name": "b5",
+   "family": "real",
+   "config": "{\"v\": 2, \"sex\": \"female\", \"height\": 172, \"muscle\": 56, \"fat\": 25, \"frameSize\": -25, \"legs\": 32, \"headScale\": 5, \"physique\": \"pearl\", \"buildMix\": 86, \"shoulders\": 13, \"slope\": -3, \"neck\": -16, \"neckLength\": 17, \"ribcage\": -6, \"torso\": -19, \"hips\": -22, \"hipDepth\": -6, \"rise\": 14, \"definition\": 19, \"central\": 3, \"distribution\": -4, \"chestFullness\": -1, \"chestHeight\": -1, \"lats\": 3, \"stomach\": 3, \"seat\": -8, \"deltoid\": -2, \"ribDepth\": 18, \"armLength\": 1, \"upperArms\": -14, \"forearms\": -9, \"handSize\": -8, \"thighs\": -21, \"calves\": -8, \"posture\": -19, \"armRest\": -34, \"armBend\": 11, \"footSpan\": 20, \"stride\": -3, \"identity\": \"jade\", \"faceShape\": \"oval\", \"cheekbones\": \"gentle\", \"eyeShape\": \"round\", \"mouthShape\": \"bow\", \"neckShape\": \"graceful\", \"browWeight\": 10, \"lashLength\": 117, \"earTurn\": -48, \"earTilt\": 12, \"skinTone\": \"peach\", \"skinTexture\": \"lightFreckles\", \"makeup\": \"natural\", \"eyeColor\": \"seaGreen\", \"irisDetail\": \"flecked\", \"skin\": \"#f3c9a5\", \"variation\": 100, \"complexion\": 78, \"sheen\": 87, \"freckles\": 9, \"rouge\": 15, \"lipTint\": 16, \"eye\": \"#402418\", \"irisPattern\": 4, \"irisScale\": 105, \"irisAmber\": 0, \"limbalRing\": 100, \"gazePitch\": 2, \"capillaries\": 35, \"gloss\": 84, \"hair\": \"long01\", \"hairColor\": \"#5a3020\", \"sweep\": \"styled\", \"top\": \"cable\", \"topColor\": \"#7f2438\", \"trim\": \"#e2d3ba\", \"folds\": 49, \"ease\": 10, \"drop\": -9, \"bottom\": \"cargo\", \"bottomColor\": \"#6d6250\", \"legEase\": 2, \"breakLength\": 6, \"shoes\": \"boots\", \"shoeColor\": \"#4a3122\", \"soleColor\": \"#2b2118\"}"
+  },
+  {
+   "name": "z5",
+   "family": "real",
+   "config": "{\"v\": 2, \"sex\": \"male\", \"years\": 82, \"height\": 187, \"muscle\": 8, \"fat\": 0, \"frameSize\": -38, \"legs\": 12, \"physique\": \"slate\", \"buildMix\": 47, \"shoulders\": -9, \"neck\": -16, \"ribcage\": -11, \"torso\": -14, \"armLength\": 9, \"handSize\": 9, \"thighs\": -8, \"posture\": -30, \"armRest\": 15, \"armBend\": 23, \"footSpan\": 32, \"energy\": 10, \"handCurl\": 38, \"identity\": \"oran\", \"faceIndex\": -9, \"mandibularForm\": -12, \"foreheadSlope\": 15, \"jawTaper\": 11, \"chinSpan\": 3, \"chinRelief\": -11, \"chinPad\": -14, \"cheekVolume\": -100, \"jawDefinition\": 12, \"cheekPlane\": 13, \"browLine\": \"full\", \"eyes\": 15, \"aperture\": 44, \"lowerLid\": 12, \"brows\": 27, \"eyeBag\": 12, \"browWeight\": 2, \"mouth\": -19, \"laughLines\": 90, \"eyeSmile\": 27, \"smileSide\": -36, \"skinTone\": \"custom\", \"skinTexture\": \"realSkin\", \"irisDetail\": \"radial\", \"blood\": 10, \"markings\": 127, \"eyeShade\": -12, \"eye\": \"#c9c7ab\", \"irisScale\": 88, \"hair\": \"sides\", \"hairColor\": \"#4b463d\", \"grey\": 35, \"hairLength\": 120, \"hairVolume\": 68, \"parting\": -24, \"sweep\": \"styled\", \"recession\": 65, \"beardStyle\": \"clean\", \"beardGrey\": 34, \"top\": \"oxford\", \"topBlock\": \"bound\", \"topColor\": \"#a99f86\", \"fabric\": \"selvedge\", \"trim\": \"#8d8369\", \"ease\": 50, \"drop\": 16, \"bottom\": \"work\", \"bottomColor\": \"#4a3c2d\", \"bandStyle\": \"tonal\", \"shoes\": \"dress\", \"shoeColor\": \"#2a231c\", \"soleColor\": \"#bbad99\", \"definition\": 95, \"central\": -20, \"stomach\": -60, \"cheeks\": -100, \"cheekMass\": -90, \"cheekBody\": -90, \"eyeDepth\": -90, \"orbitalDepth\": 80, \"temple\": -90, \"facialFullness\": \"defined\", \"skin\": \"#8d8b76\", \"variation\": 150, \"melanin\": 30, \"thinning\": 90, \"capillaries\": 140, \"browArch\": 30, \"partLips\": 60, \"lowerJaw\": 20, \"folds\": 130}"
+  },
+  {
+   "name": "z5bare",
+   "family": "real",
+   "config": "{\"v\": 2, \"sex\": \"male\", \"years\": 82, \"height\": 187, \"muscle\": 8, \"fat\": 0, \"frameSize\": -38, \"legs\": 12, \"physique\": \"slate\", \"buildMix\": 47, \"shoulders\": -9, \"neck\": -16, \"ribcage\": -11, \"torso\": -14, \"armLength\": 9, \"handSize\": 9, \"thighs\": -8, \"posture\": -30, \"armRest\": 15, \"armBend\": 23, \"footSpan\": 32, \"energy\": 10, \"handCurl\": 38, \"identity\": \"oran\", \"faceIndex\": -9, \"mandibularForm\": -12, \"foreheadSlope\": 15, \"jawTaper\": 11, \"chinSpan\": 3, \"chinRelief\": -11, \"chinPad\": -14, \"cheekVolume\": -100, \"jawDefinition\": 12, \"cheekPlane\": 13, \"browLine\": \"full\", \"eyes\": 15, \"aperture\": 44, \"lowerLid\": 12, \"brows\": 27, \"eyeBag\": 12, \"browWeight\": 2, \"mouth\": -19, \"laughLines\": 90, \"eyeSmile\": 27, \"smileSide\": -36, \"skinTone\": \"custom\", \"skinTexture\": \"realSkin\", \"irisDetail\": \"radial\", \"blood\": 10, \"markings\": 127, \"eyeShade\": -12, \"eye\": \"#c9c7ab\", \"irisScale\": 88, \"hair\": \"sides\", \"hairColor\": \"#4b463d\", \"grey\": 35, \"hairLength\": 120, \"hairVolume\": 68, \"parting\": -24, \"sweep\": \"styled\", \"recession\": 65, \"beardStyle\": \"clean\", \"beardGrey\": 34, \"top\": \"bare\", \"topBlock\": \"bound\", \"topColor\": \"#602e31\", \"fabric\": \"selvedge\", \"trim\": \"#dbbb8c\", \"ease\": 14, \"drop\": 16, \"bottom\": \"shorts\", \"bottomColor\": \"#4a3c2d\", \"bandStyle\": \"tonal\", \"shoes\": \"dress\", \"shoeColor\": \"#2a231c\", \"soleColor\": \"#bbad99\", \"definition\": 95, \"central\": -20, \"stomach\": -60, \"cheeks\": -100, \"cheekMass\": -90, \"cheekBody\": -90, \"eyeDepth\": -90, \"orbitalDepth\": 80, \"temple\": -90, \"facialFullness\": \"defined\", \"skin\": \"#8d8b76\", \"variation\": 150, \"melanin\": 30, \"thinning\": 90, \"capillaries\": 140, \"browArch\": 30, \"partLips\": 60, \"lowerJaw\": 20}"
+  },
+  {
+   "name": "a4",
+   "family": "toon",
+   "config": "pd4.2;headSize=1.16;build=broad;skin=7a4a30;jaw=0.9;nose=0.7;brows=0.9;browTilt=0.1;blush=0;eyeSize=-0.55;eyes=4a2a18;lips=6b3b2c;lashes=0;stubble=1;hair=knot;hairLength=0;frontLocks=0;hairColour=241a16;top=crew;topFit=0.2;sleeves=0;shortSleeves=0;topColour=c07a22;trimColour=5b3a1c;collar=0;motif=0;bottom=trousers;legs=0.1;bottomColour=3d3e44;kneeBands=1;shoes=boots;bootColour=6b4427;bootCuffs=1;wristbands=0;belt=1;buckle=1"
+  },
+  {
+   "name": "b4",
+   "family": "toon",
+   "config": "pd4.2;headSize=1.18;build=standard;skin=f0c3a0;jaw=-0.4;nose=-0.3;brows=0;blush=0.6;eyeSize=-0.2;eyes=3c7f6d;lips=b9574c;lashes=1;hair=long;hairLength=0.35;frontLocks=1;hairColour=5f3220;top=crew;topFit=0;sleeves=0.2;topColour=8d2440;trimColour=e8d8b8;collar=0;motif=0;bottom=trousers;legs=0;bottomColour=7a6c55;kneeBands=1;shoes=boots;bootColour=54361f;bootCuffs=1;wristbands=1;belt=1;buckle=1"
+  },
+  {
+   "name": "z4",
+   "family": "toon",
+   "config": "pd4.2;headSize=1.16;build=slim;skin=8f927a;jaw=0.6;nose=0.8;brows=0.6;browTilt=0.9;blush=0;eyeSize=-0.6;eyes=c9b458;lips=5c4a44;lashes=0;hair=knot;hairLength=0;frontLocks=0;hairColour=3c372f;top=tee;topFit=0.4;shortSleeves=1;topColour=8c7f63;trimColour=6b5f49;motif=0;bottom=knee;legs=0;bottomColour=4c3b2b;kneeBands=0;shoes=low;bootColour=30261d;bootCuffs=0;wristbands=0;belt=0;buckle=0"
+  },
+  {
+   "name": "a3",
+   "family": "boxy",
+   "config": "roy.roy.josh.josh~skin=umber~hair=black",
+   "look": 3
+  },
+  {
+   "name": "b3",
+   "family": "boxy",
+   "config": "winter.nat.josh.nat~top=red~skin=light~hair=chestnut",
+   "look": 3
+  },
+  {
+   "name": "z3",
+   "family": "boxy",
+   "config": "josh.josh.cap.josh~skin=light~hair=brown",
+   "look": 3
+  }
+ ]
+}

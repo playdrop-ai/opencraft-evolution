@@ -1,0 +1,13 @@
+{
+ "name": "mud",
+ "metres": 1.8,
+ "low": -0.0017720088362693787,
+ "high": 0.016500025941059013,
+ "mean": [
+  0.0456,
+  0.0331,
+  0.0222
+ ],
+ "rough": 0.319,
+ "note": "brown_mud_dry, soaked and trodden"
+}

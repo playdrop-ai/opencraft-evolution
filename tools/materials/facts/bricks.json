@@ -1,0 +1,15 @@
+{
+ "name": "bricks",
+ "metres": 2.0,
+ "low": -0.011788564478047192,
+ "high": 0.005753656750312118,
+ "mean": [
+  0.232,
+  0.124,
+  0.086
+ ],
+ "rough": 0.928,
+ "note": "medieval_red_brick",
+ "rows": 15,
+ "upright": true
+}

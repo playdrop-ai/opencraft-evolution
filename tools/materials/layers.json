@@ -1,0 +1,7 @@
+{
+  "tiles": ["grass_top", "dirt", "stone", "cobblestone", "sand", "gravel", "oak_bark", "oak_planks",
+    "coarse_dirt", "forest_floor", "red_sand", "clay", "mud", "snow", "ice", "mossy_cobblestone", "granite", "diorite", "andesite", "limestone", "dark_stone",
+    "sandstone", "red_sandstone", "obsidian", "birch_bark", "spruce_bark", "oak_end", "birch_end", "spruce_end", "birch_planks", "spruce_planks",
+    "stone_bricks", "mossy_stone_bricks", "bricks", "wool", "thatch", "hay", "iron", "leather", "glass_smudge", "ore_coal", "ore_iron", "ore_copper", "ore_gold", "ore_diamond", "ore_umbrite"],
+  "cards": ["oak_leaves", "grass_blades", "grass_dry", "seed_heads", "birch_leaves", "spruce_leaves", "fern", "flowers", "dead_bush", "dead_leaves", "oak_boughs", "birch_boughs", "spruce_boughs"]
+}

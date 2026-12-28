@@ -1,0 +1,74 @@
+/** The look that is on: who picked it, one that failed, and the pictures asked for ahead of time. */
+import { expect, it, vi } from "vitest";
+import { Looks } from "../src/app/looks";
+import type { StyleId } from "../src/contract";
+
+function made(state: Record<string, boolean> = {}) {
+  const chosen: StyleId[] = [], ui = { setLook: vi.fn(), setLookStatus: vi.fn(), useIcons: vi.fn() }, looks = new Looks("voxel", (id) => chosen.push(id));
+  const core = { styles: { active: "voxel" }, asked: [] as StyleId[], warmOthers: vi.fn(async () => undefined), switchStyle(id: StyleId) { this.asked.push(id); if (!state[id]) return false; this.styles.active = id; return true; } };
+  const warm = vi.spyOn(looks.studio, "warm").mockReturnValue(undefined as never);
+  looks.bindUi(ui as never); looks.bindCore(core as never);
+  return { looks, ui, core, chosen, warm, state };
+}
+
+it("gives the interface pictures that never make the page wait", () => {
+  const { looks, ui } = made(); expect(ui.useIcons).toHaveBeenCalledWith(looks.showIcon);
+  const show = vi.spyOn(looks.studio, "show").mockImplementation(() => undefined), now = vi.spyOn(looks.studio, "now"), img = {} as HTMLImageElement;
+  looks.showIcon(img, "stone"); expect(show.mock.calls[0].slice(0, 3)).toEqual([img, "stone", "voxel"]);
+  // The look of the moment, not the one from the start.
+  looks.shown("pixel"); looks.showIcon(img, "stone", true); expect(show.mock.calls[1][2]).toBe("pixel"); expect(show.mock.calls[1][3]).toBeGreaterThan(show.mock.calls[0][3] as number); expect(now).not.toHaveBeenCalled();
+});
+
+it("remembers a look only when the player picked it", () => {
+  const { looks, ui, chosen, state } = made({ toon: true });
+  expect(looks.shown("real")).toBe(true); expect(looks.now).toBe("real"); expect(ui.setLook).toHaveBeenLastCalledWith("real"); expect(chosen).toEqual([]);
+  expect(looks.shown("real")).toBe(false); expect(ui.setLook).toHaveBeenCalledTimes(1);
+  looks.pick("toon"); expect(looks.now).toBe("toon"); expect(chosen).toEqual(["toon"]); void state;
+});
+
+it("remembers a look that was picked while the picture was gone, once it is on", () => {
+  const { looks, core, chosen } = made(); looks.lost(); looks.pick("pixel"); looks.pick("toon");
+  expect(core.asked).toEqual(["pixel", "toon"]); expect(chosen).toEqual([]); expect(looks.now).toBe("voxel");
+  expect(looks.shown("toon")).toBe(true); expect(chosen).toEqual(["toon"]);
+  // Another look that had to stand in is not a choice, and neither is one from an earlier loss.
+  looks.lost(); expect(looks.shown("real")).toBe(true); looks.lost(); looks.pick("pixel"); looks.shown("voxel"); expect(chosen).toEqual(["toon"]);
+  looks.lost(); looks.shown("pixel"); expect(chosen).toEqual(["toon"]);
+});
+
+it("remembers the requested look across a graphics loss while it was warming up", () => {
+  const { looks, chosen } = made();
+  looks.pick("real"); looks.lost(); looks.lost();
+  looks.shown("real"); looks.lost(); looks.shown("real");
+  expect(chosen).toEqual(["real"]);
+  looks.pick("pixel"); looks.pick("real"); looks.lost(); looks.shown("pixel");
+  expect(chosen).toEqual(["real"]);
+});
+
+it("asks the renderer again for a look that did not load", () => {
+  const { looks, core, chosen, state } = made(); looks.pick("pixel"); looks.onStatus({ id: "pixel", state: "failed", progress: 0 } as never); expect(looks.now).toBe("voxel");
+  state.pixel = true; looks.pick("pixel"); expect(core.asked).toEqual(["pixel", "pixel"]); expect(chosen).toEqual(["pixel"]);
+});
+
+it("passes a cancellation to the renderer even if the chosen look is already on screen", () => {
+  const { looks, core, chosen } = made();
+  looks.pick("real"); looks.pick("voxel");
+  expect(core.asked).toEqual(["real", "voxel"]);
+  expect(chosen).toEqual([]);
+  looks.onSwitched("real", 200);   // late completion cannot change either the saved preference or the UI
+  expect(looks.now).toBe("voxel");
+  expect(chosen).toEqual([]);
+});
+
+it("primes late layers once and leaves unselected styles unloaded", () => {
+  const { looks, core } = made();
+  looks.prime(); looks.prime();
+  expect(core.warmOthers.mock.calls).toEqual([[false]]);
+});
+
+it("asks for pictures ahead of time once, and again when the pack or the look is another", () => {
+  const { looks, warm } = made(); looks.warmIcons(["stone", "stick"]); const once = warm.mock.calls.length; expect(once).toBeGreaterThan(4);
+  // What is carried comes first, in the look that is on.
+  expect(warm.mock.calls[0].slice(0, 2)).toEqual([["stone", "stick"], "voxel"]);
+  looks.warmIcons(["stick", "stone", "stick"]); expect(warm.mock.calls.length).toBe(once);
+  looks.warmIcons(["stick"]); expect(warm.mock.calls.length).toBe(once * 2); looks.shown("real"); looks.warmIcons(["stick"]); expect(warm.mock.calls.length).toBe(once * 3); expect(warm.mock.calls[once * 2][1]).toBe("real");
+});

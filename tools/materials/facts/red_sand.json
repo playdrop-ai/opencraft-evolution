@@ -1,0 +1,13 @@
+{
+ "name": "red_sand",
+ "metres": 2.2,
+ "low": -0.014242943353019654,
+ "high": 0.013881446141749718,
+ "mean": [
+  0.2999,
+  0.138,
+  0.072
+ ],
+ "rough": 0.919,
+ "note": "red_sand, ripples of our own"
+}

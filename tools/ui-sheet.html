@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Interface sheet</title>
+    <!--
+      Development only. Shows the whole interface with made-up data and no 3D world.
+      Open without options for all three sizes side by side, or pick one view:
+      ?solo&screen=pack&look=toon&device=touch&lang=fr&mode=workshop&corners=1&hosted=1
+      screen: hud pack table furnace chest title worlds newworld map almanac looks settings help pause faint sleep loading friends newshared crew signals ask online
+      In the pack: pick=furnace presses that recipe in the book, hold=9 takes a stack in hand, book opens or shuts the book, fresh starts with nothing, mode=workshop is Creative.
+      In play: low, water, bare, shield, news, begun, goal=torches, marker, lessons=walk,look, say=<notice>. Worlds: older, full, saved.
+      device=pad shows focus rings and button names.
+      letters=wide draws every word with the widest letters a device may have, letters=plain with those of most phones. window.sheet.ui.say("Maple joined") shows a note on any page.
+      tests/input-screen.test.ts opens this page in Chrome and measures it.
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #101820; }
+      body.solo { overflow: hidden; touch-action: none; }
+      #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      body > form { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 14px; padding: 12px 16px; background: #1b2a35; color: #f2ead8; font: 14px system-ui; }
+      select { font: inherit; }
+      .frames { display: flex; flex-wrap: wrap; gap: 22px; padding: 18px; align-items: flex-start; }
+      .frames div { color: #a9bac0; font: 13px system-ui; }
+      iframe { display: block; border: 1px solid #3a4c58; margin-top: 5px; background: #000; }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="/src/ui/dev/sheet.ts"></script>
+  </body>
+</html>

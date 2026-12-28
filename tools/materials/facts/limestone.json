@@ -1,0 +1,14 @@
+{
+ "name": "limestone",
+ "metres": 1.8,
+ "low": -0.01739506747107953,
+ "high": 0.015019659581594182,
+ "mean": [
+  0.36,
+  0.33,
+  0.277
+ ],
+ "rough": 0.827,
+ "note": "rock_boulder_dry, beds of our own",
+ "upright": true
+}

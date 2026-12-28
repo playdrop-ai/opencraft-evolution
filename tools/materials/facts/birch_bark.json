@@ -1,0 +1,14 @@
+{
+ "name": "birch_bark",
+ "metres": 1.6,
+ "low": -0.007103197736432776,
+ "high": 0.005879771208856293,
+ "mean": [
+  0.355,
+  0.335,
+  0.3
+ ],
+ "rough": 0.695,
+ "note": "own, the scars from Bark001",
+ "upright": true
+}

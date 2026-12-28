@@ -1,0 +1,14 @@
+{
+ "name": "spruce_bark",
+ "metres": 0.9,
+ "low": -0.009507281379774213,
+ "high": 0.006964512838749279,
+ "mean": [
+  0.128,
+  0.1,
+  0.08
+ ],
+ "rough": 0.931,
+ "note": "the owner's scan of bark",
+ "upright": true
+}

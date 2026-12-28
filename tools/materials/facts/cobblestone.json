@@ -1,0 +1,13 @@
+{
+ "name": "cobblestone",
+ "metres": 1.5,
+ "low": -0.01766330376267433,
+ "high": 0.014110174344386906,
+ "mean": [
+  0.178,
+  0.168,
+  0.15
+ ],
+ "rough": 0.771,
+ "note": "cobblestone_floor_04, the weeds in the joints dried"
+}

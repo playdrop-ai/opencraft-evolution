@@ -1,0 +1,9 @@
+/* The row switch: beside the jump button, one step further along the way of the thumb. */
+.oc-thumb.lay { right: calc(var(--in-r) + 94px); bottom: calc(max(var(--in-b), 14px) + 84px); width: 46px; height: 46px; pointer-events: auto; }
+.oc-thumb.lay[hidden] { display: none; }
+.oc-thumb.lay .set { fill: currentColor; stroke: none; } .oc-thumb.lay .next { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-dasharray: 2.6 2; }
+.oc-thumb.lay.is-on { background: var(--accent); color: var(--on-accent); } .oc-thumb.lay.is-on .next { stroke-dasharray: none; fill: currentColor; fill-opacity: .45; }
+.oc-ui[data-hand="left"] .oc-thumb.lay { right: auto; left: calc(var(--in-l) + 94px); }
+/* On a phone held upright the bar takes the whole width, and the switch stands above the button that crouches. */
+.oc-ui[data-layout="tall"] .oc-thumb.lay { right: calc(var(--in-r) + 94px); bottom: calc(var(--dock-t, 100px) + 74px); }
+.oc-ui[data-layout="tall"][data-hand="left"] .oc-thumb.lay { right: auto; left: calc(var(--in-l) + 94px); }

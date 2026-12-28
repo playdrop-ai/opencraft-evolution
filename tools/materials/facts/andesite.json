@@ -1,0 +1,13 @@
+{
+ "name": "andesite",
+ "metres": 1.8,
+ "low": -0.011030828696675599,
+ "high": 0.011684851301834026,
+ "mean": [
+  0.112,
+  0.113,
+  0.112
+ ],
+ "rough": 0.808,
+ "note": "own crystals over rock_face_03"
+}

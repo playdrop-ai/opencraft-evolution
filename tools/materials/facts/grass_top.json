@@ -1,0 +1,13 @@
+{
+ "name": "grass_top",
+ "metres": 2.0,
+ "low": -0.010540161281824112,
+ "high": 0.018171679228544235,
+ "mean": [
+  0.083,
+  0.099,
+  0.037
+ ],
+ "rough": 0.762,
+ "note": "own blades and clover, earth and litter from leafy_grass"
+}

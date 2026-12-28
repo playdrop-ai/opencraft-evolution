@@ -1,0 +1,13 @@
+{
+ "name": "oak_end",
+ "metres": 1.0,
+ "low": -0.011278195364866406,
+ "high": 0.0012885547010228042,
+ "mean": [
+  0.2993,
+  0.2125,
+  0.1333
+ ],
+ "rough": 0.835,
+ "note": "own rings, stains from rock_boulder_dry, rim from oak_bark"
+}

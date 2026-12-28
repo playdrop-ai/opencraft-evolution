@@ -1,0 +1,14 @@
+{
+ "name": "thatch",
+ "metres": 1.08,
+ "low": -0.016848442261107266,
+ "high": 0.016901859408244495,
+ "mean": [
+  0.178,
+  0.144,
+  0.096
+ ],
+ "rough": 0.941,
+ "note": "thatch_roof_angled, laid in patches",
+ "upright": true
+}

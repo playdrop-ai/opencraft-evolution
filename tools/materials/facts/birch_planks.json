@@ -1,0 +1,14 @@
+{
+ "name": "birch_planks",
+ "metres": 1.8571428571428572,
+ "low": -0.006153216806706041,
+ "high": 0.0019547868520021563,
+ "mean": [
+  0.45,
+  0.35,
+  0.245
+ ],
+ "rough": 0.779,
+ "note": "weathered_brown_planks, cut into pieces",
+ "rows": 7
+}

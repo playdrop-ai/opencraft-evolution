@@ -1,0 +1,14 @@
+{
+ "name": "stone",
+ "metres": 2.7,
+ "low": -0.018868467584252358,
+ "high": 0.017865343182347736,
+ "mean": [
+  0.208,
+  0.2,
+  0.188
+ ],
+ "rough": 0.866,
+ "note": "rock_face_03, the iron brown taken out",
+ "upright": true
+}

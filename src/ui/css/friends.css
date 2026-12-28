@@ -1,0 +1,95 @@
+/* Worlds, friends and all that is said between people. Colors and edges come from the variables of the current look. */
+.oc-btn.is-danger { color: var(--danger); background: var(--panel-3); } .oc-ui[data-style="pixel"] .oc-btn.is-danger { background: #a33a30; color: #fff; box-shadow: 0 0 0 var(--px) #17151b, inset var(--px) var(--px) 0 #d9776a, inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #6e2019; }
+.oc-field { width: 100%; height: 46px; padding: 0 14px; background: var(--panel-3); border: 0; border-radius: var(--radius-s); box-shadow: inset 0 0 0 1.5px var(--thread); color: var(--text); font-size: 16px; appearance: none; pointer-events: auto; -webkit-user-select: text; user-select: text; }
+.oc-field::placeholder { color: var(--muted); opacity: 1; } .oc-ui .oc-field:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.oc-ui[data-style="pixel"] .oc-field { background: #f6f3ea; box-shadow: inset 0 0 0 var(--px) #17151b; }
+.oc-fieldrow { display: flex; gap: 8px; } .oc-fieldrow .oc-field { flex: 1; min-width: 0; } .oc-fieldrow .oc-btn { flex: none; }
+
+/* The save, honestly: an icon and one word in the header, a whole sentence on the pages. */
+.oc-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px 3px 8px; border-radius: var(--radius-s); background: var(--panel-3); color: var(--muted); font-size: 13px; white-space: nowrap; } .oc-badge .oc-icon { width: 18px; height: 18px; }
+.oc-ui[data-device="touch"] button.oc-badge { min-width: 44px; min-height: 44px; justify-content: center; }
+.oc-badge.is-good .oc-icon { color: var(--leaf); } .oc-badge.is-bad { color: var(--danger); font-weight: 700; }
+.oc-ui[data-layout="tall"] .oc-badge span { display: none; } .oc-ui[data-layout="tall"] .oc-badge { padding: 3px 8px; } .oc-ui[data-layout="tall"] .oc-badge.is-bad span { display: inline; }
+.oc-patch > .oc-badge { justify-self: start; margin: -4px 0 4px; } .oc-ui[data-layout="tall"] .oc-patch > .oc-badge span { display: inline; }
+.oc-saveline { display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 14px; background: var(--panel-3); border-radius: var(--radius-s); font-size: 14px; } .oc-saveline p { flex: 1; min-width: 0; } .oc-saveline > .oc-icon { color: var(--muted); } .oc-saveline .oc-btn { flex: none; min-height: 44px; }
+.oc-saveline.is-good > .oc-icon { color: var(--leaf); } .oc-saveline.is-bad { box-shadow: inset 4px 0 0 var(--danger); } .oc-saveline.is-bad > .oc-icon { color: var(--danger); }
+.oc-ui[data-layout="tall"] .oc-saveline { flex-wrap: wrap; } .oc-ui[data-layout="tall"] .oc-saveline p { flex: 1 1 calc(100% - 40px); } .oc-ui[data-layout="tall"] .oc-saveline .oc-btn { flex: 1; justify-content: center; }
+.oc-setbody .oc-saveline { margin: 12px 0 4px; } .oc-ui .oc-row.oc-wayout { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* ---- Worlds ---- */
+.oc-worlds { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; } .oc-worlds:has(> .oc-scroll:only-child) { grid-template-rows: minmax(0, 1fr); } .oc-worlds > .oc-scroll { padding: 5px; margin: -5px; }
+.oc-worldlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; align-items: start; } .oc-ui[data-layout="tall"] .oc-worldlist { grid-template-columns: minmax(0, 1fr); } .oc-ui[data-layout="short"] .oc-worldlist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.oc-world { position: relative; min-height: 72px; display: grid; grid-template-columns: minmax(0, 1fr) auto; background: var(--panel-3); border-radius: var(--radius-s); box-shadow: inset 0 0 0 1px var(--thread); text-align: start; }
+.oc-world .face, .oc-ui .oc-worlds .oc-world.is-new { min-height: 72px; padding: 8px 6px 8px 14px; display: grid; grid-template: "i n" auto "i d" auto "i h" auto / 40px minmax(0, 1fr); column-gap: 13px; align-content: center; text-align: start; border-radius: inherit; }
+.oc-ui .oc-worlds .oc-world.is-new { border-radius: var(--radius-s); } .oc-world .face:hover, .oc-world.is-new:hover:not(:disabled) { background: var(--slot-hot); }
+.oc-world .badge { grid-area: i; align-self: center; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-slot); background: #4d8f46; color: #fff; } .oc-world.is-workshop .badge { background: #3c7f9c; } .oc-world:is(.is-shut, .is-broken) .badge { background: var(--panel-2); color: var(--muted); } .oc-world.is-new .badge { background: var(--accent); color: var(--on-accent); }
+.oc-world b { grid-area: n; font: var(--display-weight) 17px/1.2 var(--display); overflow-wrap: anywhere; } .oc-world .face > span:not(.badge), .oc-world.is-new > span:not(.badge) { grid-area: d; font-size: 13px; color: var(--muted); } .oc-world .face > .held.held { grid-area: h; display: inline-flex; align-items: center; gap: 4px; color: var(--danger); } .held .oc-icon { width: 16px; height: 16px; flex: none; }
+.oc-world.is-shut b { color: var(--muted); }
+.oc-world .more, .oc-known .more { width: 48px; min-height: 46px; display: grid; place-items: center; color: var(--muted); border-radius: var(--radius-s); } .oc-world .more .oc-icon { stroke-width: 3.6; stroke-linecap: round; } .oc-world .more:hover, .oc-known .more:hover { color: var(--text); background: var(--slot-hot); }
+.oc-world:has(> .face:focus-visible) { box-shadow: 0 0 0 3px var(--accent); } .oc-ui[data-device="touch"] .oc-world { box-shadow: inset 0 0 0 1px var(--thread); } .oc-ui[data-style="pixel"]:not([data-device="touch"]) .oc-world:has(> .face:focus-visible) { box-shadow: 0 0 0 var(--px) #fff, 0 0 0 calc(2 * var(--px)) #17151b; }
+.oc-world .tools { grid-column: 1 / 3; padding: 2px 10px 11px 14px; display: flex; flex-wrap: wrap; gap: 7px; } .oc-world .tools .oc-btn { min-height: 44px; padding: 7px 12px; font-size: 14px; } .oc-world.is-naming { padding: 12px; grid-template-columns: minmax(0, 1fr); gap: 9px; } .oc-world.is-naming .tools { grid-column: 1; padding: 0; }
+.oc-world.is-new:disabled { opacity: .7; }
+/* Worlds of the test version stand apart, with one way to clear them all away. */
+.oc-older { margin-top: 18px; padding-top: 12px; border-top: var(--stitch); display: grid; gap: 10px; } .oc-older > .oc-saveline { background: none; padding: 0 2px; }
+.oc-newworld { display: grid; gap: 11px; max-width: 640px; margin: 0 auto; padding: 5px; } .oc-newworld + .oc-btn { margin: 4px auto 0; display: flex; }
+.oc-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.oc-kind { min-height: 118px; padding: 14px 14px 15px; display: grid; justify-items: center; align-content: center; gap: 5px; text-align: center; background: var(--panel-3); border-radius: var(--radius-s); box-shadow: inset 0 0 0 1px var(--thread); } .oc-kind b { font: var(--display-weight) 19px/1.2 var(--display); } .oc-kind span { font-size: 13px; line-height: 1.32; color: var(--muted); } .oc-kind:hover { background: var(--panel-2); }
+.oc-kind[aria-checked="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; } .oc-kind[aria-checked="true"] span { color: inherit; opacity: .86; } .oc-ui[data-style="pixel"] .oc-kind[aria-checked="true"] { color: #fff; background: #4c8a3f; box-shadow: 0 0 0 var(--px) #17151b, inset var(--px) var(--px) 0 #86bf72, inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #2f5c27; }
+.oc-ui[data-layout="short"] .oc-kind { min-height: 74px; padding: 8px 12px; grid-template: "i b" auto "i s" auto / auto 1fr; justify-items: start; text-align: start; gap: 0 12px; } .oc-ui[data-layout="short"] .oc-kind .oc-icon { grid-area: i; align-self: center; } .oc-ui[data-layout="short"] .oc-newworld { max-width: none; gap: 9px; grid-template-columns: 1fr 1fr; } .oc-ui[data-layout="short"] .oc-newworld > :is(p, .oc-kinds, .oc-btn) { grid-column: 1 / 3; }
+
+/* ---- Friends ---- */
+.oc-friends { padding: 5px; margin: -5px; display: grid; align-content: start; gap: 12px; } .oc-friends[data-view="closed"] { align-content: center; }
+.oc-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } .oc-ui[data-layout="tall"] .oc-doors { grid-template-columns: minmax(0, 1fr); } .oc-door-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.oc-door { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 14px 16px 16px; background: var(--panel-3); border-radius: var(--radius-s); box-shadow: inset 0 0 0 1px var(--thread); }
+.oc-door h3 { display: flex; align-items: center; gap: 9px; min-height: 26px; } .oc-door h3 small { margin-left: auto; font: 600 13px/1.2 var(--font); color: var(--muted); letter-spacing: 0; } .oc-door > p { font-size: 14px; } .oc-door .wrong { color: var(--danger); font-size: 14px; } .oc-door .wrong:empty { display: none; }
+.oc-door > .oc-btn { width: 100%; }
+.oc-meet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oc-meet .is-party, .oc-meet .is-open { grid-column: 1; }
+.oc-meet .is-join, .oc-meet .is-known { grid-column: 2; }
+.oc-meet .is-join { grid-row: 1; }
+@media (max-width: 735px) {
+  .oc-ui[data-layout="short"] .oc-meet .oc-door { padding: 10px 12px; }
+  .oc-ui[data-layout="short"] .oc-meet .oc-fieldrow { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+.oc-ui[data-layout="tall"] .oc-meet > .oc-door { grid-column: auto; grid-row: auto; }
+.oc-bring > summary { width: 100%; cursor: pointer; list-style: none; pointer-events: auto; } .oc-bring > summary::-webkit-details-marker { display: none; } .oc-bring[open] { display: grid; gap: 6px; } .oc-bring > p { font-size: 13px; margin: 4px 0; }
+.oc-line-btn { width: 100%; min-height: 46px; padding: 5px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; text-align: start; border-radius: var(--radius-s); background: var(--panel-2); } .oc-line-btn b { flex: 1 1 auto; min-width: 0; max-width: 100%; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .oc-line-btn span { color: var(--muted); font-size: 13px; white-space: nowrap; } .oc-line-btn:hover { filter: brightness(1.08); } .oc-bring .oc-line-btn { margin-top: 6px; }
+.oc-known { display: flex; gap: 4px; } .oc-known .oc-line-btn { flex: 1; min-width: 0; }
+.oc-code { font: 700 20px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; } .oc-code::placeholder { opacity: .45; } @media (max-width: 374px) { .oc-door .oc-code { font-size: 17px; letter-spacing: .05em; padding: 0 10px; } .oc-door .oc-fieldrow .oc-btn { padding-inline: 12px; } }
+.oc-letters { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; } .oc-letters button { height: 40px; display: grid; place-items: center; font-weight: 700; background: var(--panel-2); border-radius: var(--radius-slot); }
+.oc-bigcode { padding: 12px 4px; text-align: center; font: 800 30px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace !important; letter-spacing: .1em; background: var(--panel); border-radius: var(--radius-s); box-shadow: inset 0 0 0 1.5px var(--thread); -webkit-user-select: text; user-select: text; pointer-events: auto; }
+.oc-crew { list-style: none; margin: 0; padding: 0; display: grid; } .oc-crew li { min-height: 50px; display: flex; align-items: center; gap: 10px; border-bottom: var(--stitch); } .oc-crew li:last-child { border-bottom: 0; } .oc-crew i { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--radius-slot); background: var(--panel-2); color: var(--text); }
+.oc-crew b { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .oc-crew span { flex: 1; font-size: 13px; color: var(--muted); } .oc-crew .is-away { opacity: .62; } .oc-crew .oc-btn { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.oc-ui:not([data-layout="wide"]) .oc-crew li { flex-wrap: wrap; row-gap: 0; } .oc-ui:not([data-layout="wide"]) .oc-crew .oc-btn { margin: 0 0 4px auto; }
+.oc-door.is-keeper .oc-toggle { border-bottom: 0; padding: 0; min-height: 46px; }
+.oc-closed { display: grid; justify-items: center; gap: 10px; max-width: 460px; margin: auto; text-align: center; } .oc-closed .oc-icon { width: 60px; height: 60px; color: var(--muted); } .oc-closed h3 { font-size: 21px; } .oc-closed p { color: var(--muted); }
+
+/* ---- Signals ---- */
+.oc-screen.is-signals { background: linear-gradient(180deg, transparent 30%, rgba(8, 10, 16, .5)); place-items: end center; }
+.oc-signals { width: min(720px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 14px 18px 18px; background: var(--panel-fill); border: var(--edge-w) solid var(--edge); border-radius: var(--radius); box-shadow: var(--lift); } .oc-signals h3 { color: var(--muted); font-size: 14px; }
+.oc-signals :is(.says, .points) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; } .oc-ui[data-layout="tall"] .oc-signals :is(.says, .points) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .oc-ui[data-layout="short"] .oc-signals { padding: 9px 14px 12px; gap: 5px; }
+.oc-say { min-height: 52px; padding: 5px 12px; display: flex; align-items: center; gap: 10px; text-align: start; font-family: var(--display); font-weight: var(--display-weight); line-height: 1.15; background: var(--panel-3); border-radius: var(--radius-s); } .oc-say:hover { background: var(--panel-2); } .oc-say i { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50% 50% 50% 4px; background: var(--dot); color: var(--ink); } .oc-say > .oc-icon { color: var(--accent); } .oc-ui[data-layout="short"] .oc-say { min-height: 46px; } @media (max-width: 350px) { .oc-ui[data-layout="tall"] .oc-say { padding: 5px 8px; gap: 7px; font-size: 13px; } }
+
+/* ---- The second question, and short answers on an open page ---- */
+.oc-ask { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: var(--in-t) var(--in-r) var(--in-b) var(--in-l); background: rgba(8, 12, 22, .58); pointer-events: auto; animation: oc-fade .14s ease-out; }
+.oc-ui .oc-ask .oc-patch { width: min(430px, 100%); grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 24px 26px 24px; animation: oc-pinned .22s ease-out; } @keyframes oc-pinned { from { transform: translateY(8px); } }
+.oc-ui .oc-ask .oc-patch > * { grid-column: 1; }
+.oc-ask .answers { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 6px; } .oc-ui .oc-ask .answers .oc-btn { flex: 1 1 auto; justify-content: center; }
+.oc-answer { position: absolute; z-index: 5; left: 50%; bottom: calc(var(--in-b) + 10px); translate: -50% 0; max-width: min(90%, 480px); padding: 10px 18px; background: var(--accent); color: var(--on-accent); border: var(--edge-w) solid var(--edge); border-radius: var(--radius-s); font-weight: 700; text-align: center; box-shadow: var(--lift-s); animation: oc-note-up .2s ease-out; } @keyframes oc-note-up { from { transform: translateY(12px); opacity: 0; } }
+
+/* ---- In the world: names, pings and the strip about the line ---- */
+.oc-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .oc-tagged { position: absolute; left: 0; top: 0; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; will-change: transform; }
+.oc-tagged > * { flex: none; } .oc-tagged b { padding: 2px 10px; font: 700 14px/1.35 var(--display); white-space: nowrap; color: #fff; background: rgba(12, 14, 20, .55); border-radius: var(--radius-slot); } .oc-ui[data-style="pixel"] .oc-tagged b { border-radius: 0; } .oc-tagged.is-away b { opacity: .6; font-style: italic; }
+.oc-tagged .says { margin-bottom: 5px; padding: 5px 13px 5px 9px; display: flex; align-items: center; gap: 7px; white-space: nowrap; font: var(--display-weight) 15px/1.2 var(--display); color: #fff; background: var(--tag-fill); border: var(--edge-w) solid var(--edge); border-radius: var(--radius-s); box-shadow: var(--lift-s); animation: oc-pop .25s; } .oc-ui[data-style="pixel"] .oc-tagged .says { border-radius: 0; }
+.oc-tagged i { width: 34px; height: 34px; margin-bottom: 4px; display: grid; place-items: center; color: var(--ink); background: var(--dot, var(--accent)); border: 2px solid rgba(6, 16, 24, .7); border-radius: 50%; } .oc-tagged.is-ping b { font-size: 13px; }
+.oc-banner { position: absolute; left: 50%; top: calc(max(var(--in-t), var(--tl-h) + 8px)); translate: -50% 0; max-width: min(440px, 86vw); display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 13px; font-size: 14px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: var(--edge-w) solid var(--edge); border-radius: var(--radius-s); box-shadow: var(--lift-s); z-index: 1; animation: oc-note-up .2s ease-out; }
+/* Pages say it themselves, and a strip over their buttons would be in the way. Only a dropped line shows on top of them. */
+.oc-ui[data-screen]:not([data-screen=""]) .oc-banner:not(.is-busy) { display: none; }
+.oc-banner.is-short { padding: 5px 13px 5px 9px; font-size: 13px; }
+.oc-banner.is-busy .oc-icon { animation: oc-wait .7s ease-in-out infinite alternate; } .oc-ui[data-screen]:not([data-screen=""]) .oc-banner { top: auto; bottom: calc(var(--in-b) + 8px); z-index: 3; } .oc-ui[data-screen="loading"] .oc-banner, .oc-ui[data-screen="title"] .oc-banner { display: none; }
+.oc-ui[data-layout="short"] .oc-banner { top: calc(var(--in-t) + 54px); } .oc-ui[data-layout="wide"][data-device="touch"][data-screen=""] .oc-banner { top: calc(max(var(--in-t), var(--tl-h) + 8px) + 98px); } .oc-ui[data-layout="tall"] .oc-banner { top: calc(max(var(--in-t), max(var(--tl-h), var(--tr-h)) + 8px) + 58px + var(--goal-h, 0px)); width: max-content; }
+/* A wide window that is not so wide has the goal on the left up to its middle: there the strip hangs between the goal and the clock. */
+/* Beside keys and controllers it hangs under the buttons at the top right, as wide as the goal leaves it. */
+.oc-ui[data-layout="wide"][data-screen=""]:not([data-device="touch"]) .oc-banner { left: auto; right: var(--in-r); translate: none; top: calc(max(var(--in-t), var(--tr-h) + 6px) + 44px); max-width: min(440px, 100vw - var(--in-l) - var(--in-r) - min(360px, 42vw) - 14px); }
+/* On a phone or a tablet the news about the line takes the place of the advice under the goal. */
+.oc-ui:is([data-layout="short"], [data-layout="tall"], [data-layout="wide"][data-device="touch"])[data-banner="on"] .oc-goal .hint { display: none !important; }

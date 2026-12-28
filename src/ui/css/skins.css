@@ -1,0 +1,68 @@
+/*
+ * One design for all four looks: calm dark glass over the world, one lamp-yellow for what is chosen. What differs between
+ * the looks lives in these variables. Voxel is soft, Toon has an ink line, Real has hairlines. Pixel is drawn in pixels:
+ * pale stone with lit and shaded edges, letters of our own on the same grid, and nothing round.
+ */
+.oc-ui {
+  --bone: #f4f1ea; --ink: #1b1d22;
+  /* Defaults are the Voxel skin. */
+  --panel: #2b2f36; --panel-2: #3b4049; --panel-3: #202329; --text: #f6f3ec; --muted: #b6bbc3;
+  --edge: #15171b; --thread: rgba(255, 255, 255, .14); --accent: #f4bd4f; --on-accent: #2a1c06; --danger: #ff9584;
+  --leaf: #8fd37a; --leaf-2: #6cb85a;
+  --panel-fill: linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 120px), var(--panel);
+  --tag-fill: rgba(24, 26, 31, .8);
+  /* Squares of the pack, and those of the bar, which lie over the world. */
+  --slot: #1c1f24; --slot-edge: inset 0 0 0 1px rgba(255, 255, 255, .09), inset 0 2px 4px rgba(0, 0, 0, .35); --slot-hot: rgba(255, 255, 255, .13);
+  --bar: rgba(16, 18, 22, .52); --bar-line: rgba(255, 255, 255, .17); --bar-edge: rgba(8, 9, 12, .7); --bar-pick: #fff;
+  --edge-w: 0px; --radius: 12px; --radius-s: 7px; --radius-slot: 5px;
+  --lift: 0 0 0 1px rgba(255, 255, 255, .08), 0 18px 48px rgba(4, 6, 10, .5); --lift-s: inset 0 0 0 1px rgba(255, 255, 255, .08);
+  --stitch: 1px solid var(--thread);
+  --clip: none; --clip-s: none;
+  --font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", Nunito, "Trebuchet MS", system-ui, sans-serif;
+  --display: var(--font); --display-weight: 700; --display-spacing: 0; --body-weight: 500;
+  --icon-w: 1.9; --icon-join: round; --icon-cap: round;
+  --scrim: rgba(10, 12, 16, .52); --halo: 0 1px 2px rgba(6, 8, 12, .85), 0 0 3px rgba(6, 8, 12, .6);
+}
+.oc-ui[data-style="toon"] {
+  --panel: #2c3558; --panel-2: #3f4b78; --panel-3: #212845; --text: #fffaf0; --muted: #c2c9e2;
+  --edge: #12152a; --thread: rgba(255, 255, 255, .17); --accent: #ffcc55; --on-accent: #33200a; --danger: #ffa08f;
+  --tag-fill: rgba(25, 30, 54, .84);
+  --slot: #1f2542; --slot-edge: inset 0 0 0 2px #12152a; --bar: rgba(20, 24, 46, .6); --bar-line: rgba(18, 21, 42, .95); --bar-edge: #12152a;
+  --edge-w: 2.5px; --radius: 18px; --radius-s: 11px; --radius-slot: 8px;
+  --lift: 0 10px 0 -4px rgba(10, 12, 28, .5); --lift-s: none;
+  --font: "Avenir Next", Avenir, "Century Gothic", "URW Gothic", Montserrat, "Segoe UI", system-ui, sans-serif; --body-weight: 600;
+  --icon-w: 2.2; --scrim: rgba(14, 17, 36, .5);
+}
+.oc-ui[data-style="real"] {
+  --panel: #1f2123; --panel-2: #313437; --panel-3: #17191b; --text: #f3f2ef; --muted: #b0b3b5;
+  --edge: rgba(255, 255, 255, .14); --thread: rgba(255, 255, 255, .11); --accent: #ecc582; --on-accent: #241a0e; --danger: #f3a08e;
+  --panel-fill: linear-gradient(180deg, rgba(42, 45, 48, .95), rgba(27, 29, 31, .96)); --tag-fill: rgba(18, 20, 22, .72);
+  --slot: rgba(10, 11, 12, .55); --slot-edge: inset 0 0 0 1px rgba(255, 255, 255, .1); --bar: rgba(14, 15, 17, .46); --bar-line: rgba(255, 255, 255, .13); --bar-edge: rgba(0, 0, 0, .35);
+  --edge-w: 1px; --radius: 8px; --radius-s: 5px; --radius-slot: 3px;
+  --lift: 0 22px 60px rgba(0, 0, 0, .5); --lift-s: none;
+  --font: system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif; --display-weight: 600; --body-weight: 400;
+  --icon-w: 1.5; --scrim: rgba(8, 9, 10, .55);
+}
+.oc-ui[data-style="pixel"] {
+  --panel: #c9c5bb; --panel-2: #b3aea3; --panel-3: #b9b4a9; --text: #2b2830; --muted: #5c5761;
+  --edge: #17151b; --thread: #8c877c; --accent: #ffe08a; --on-accent: #2b2830; --danger: #a3201c;
+  --leaf: #3e8a35; --leaf-2: #2f6f28;
+  --panel-fill: var(--panel); --tag-fill: rgba(18, 16, 22, .72);
+  --slot: #918b80; --slot-edge: inset var(--px) var(--px) 0 #4c4841, inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #f4f1e8; --slot-hot: rgba(255, 255, 255, .36);
+  --bar: rgba(22, 20, 27, .56); --bar-line: rgba(178, 174, 166, .5); --bar-edge: #121015;
+  --radius: 0px; --radius-s: 0px; --radius-slot: 0px;
+  /* Lit from the upper left, like every block in this look. */
+  --bevel: inset var(--px) var(--px) 0 #f6f3ea, inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #7f796e;
+  --lift: 0 0 0 var(--px) #17151b, inset var(--px) var(--px) 0 var(--px) #f6f3ea, inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 var(--px) #7f796e; --lift-s: var(--bevel);
+  --stitch: var(--px) solid #aaa59a;
+  --font: "OpenCraft Pixel", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --display: var(--font); --display-weight: 400; --body-weight: 400;
+  --icon-w: 2.4; --icon-join: miter; --icon-cap: square;
+  --scrim: rgba(14, 12, 18, .6); --halo: var(--px) var(--px) 0 rgba(20, 18, 24, .85);
+}
+
+/* Use a single typeface for scripts and accents outside the hand-drawn Pixel alphabet. */
+.oc-ui[data-style="pixel"]:is(:lang(pl), :lang(tr), :lang(vi), :lang(ar), :lang(th), :lang(ko), :lang(ja), :lang(zh)) {
+  --font: system-ui, sans-serif; --display: var(--font); --display-weight: 700;
+}
+.oc-ui[data-style="pixel"] .oc-language-list .oc-chip { font-family: system-ui, sans-serif; }

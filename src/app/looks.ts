@@ -1,0 +1,87 @@
+/**
+ * The four looks as the player sees them: which one is on, how warm the others are, and the interface and item
+ * pictures that change along with the world. The simulation is never told.
+ */
+import { STYLES, type StyleId } from "../contract";
+import { ICON_KEYS } from "../art/icons";
+import { ICON_RANK, IconStudio } from "../art/icons-studio";
+import type { RenderCore } from "../render/core";
+import type { StyleStatus } from "../render/types";
+import type { GameUI } from "../ui";
+import type { ShowIcon } from "../ui/pictures";
+
+export class Looks {
+  /** All looks share it, so nothing is painted twice. */
+  readonly studio = new IconStudio();
+  private core: RenderCore | null = null;
+  private ui: GameUI | null = null;
+  private primed = false;
+  /** Asked for before there was a renderer. */
+  private early: StyleId | null = null;
+  /** Milliseconds of the last few switches, from the press to the end of the wipe. */
+  readonly times: { to: StyleId; ms: number }[] = [];
+
+  constructor(public now: StyleId, private readonly chosen: (id: StyleId) => void) {}
+
+  bindUi(ui: GameUI): void { this.ui = ui; ui.useIcons(this.showIcon); }
+  bindCore(core: RenderCore): void { this.core = core; if (this.early) this.pick(this.early); }
+
+  /** Never makes the page wait: the picture is painted by a worker and arrives a moment later. */
+  readonly showIcon: ShowIcon = showing(this.studio, () => this.now);
+  /** The address of a picture, painted on the spot. For whoever cannot wait; the interface uses `showIcon`. */
+  readonly iconFor = (key: string): string => this.studio.now(key, this.now);
+
+  /** The player asks for a look. A cold one starts by itself once it is warm: the interface asks again then. One that failed is built anew. */
+  pick(id: StyleId): void {
+    if (!this.core) { this.early = id; return; }
+    this.asked = id;
+    if (this.away) { this.core.switchStyle(id); return; }
+    // Picking the current look cancels any queued switch in the renderer too.
+    if (this.core.switchStyle(id) || this.core.styles.active === id) this.show(id);
+  }
+  private show(id: StyleId): void { if (this.shown(id)) this.chosen(id); }
+  /** The picture is gone. What the player picks until it is back comes back with it. */
+  private away = false; private asked: StyleId | null = null;
+  lost(): void { this.away = true; }
+  /** A look is on screen again, after lost graphics for instance. Unless the player asked for it meanwhile, their own choice stays as it was. */
+  shown(id: StyleId): boolean {
+    if (this.away && this.asked === id) this.chosen(id);
+    this.away = false; this.asked = null;
+    if (id === this.now) return false;
+    this.now = id;
+    this.ui?.setLook(id);
+    return true;
+  }
+
+  onStatus(s: StyleStatus): void {
+    if (s.state === "failed" && s.id === this.asked) this.asked = null;
+    this.ui?.setLookStatus(s.id, { state: s.state === "unloaded" ? "waiting" : s.state, progress: s.progress });
+  }
+  onSwitched(to: StyleId, ms: number): void {
+    if (this.core?.styles.active === to && !this.away) this.show(to);
+    this.times.push({ to, ms });
+    if (this.times.length > 20) this.times.shift();
+  }
+
+  /** Prepare late character layers. Download other styles only when the player chooses one. */
+  prime(): void {
+    if (this.primed || !this.core) return;
+    this.primed = true;
+    void this.core.warmOthers(false);
+  }
+
+  /** What was asked for ahead of time already. */
+  private warmFor = "";
+  /** Asks for item pictures nobody looks at yet: what the player carries in every look, then all others in this one. Cheap to call often. */
+  warmIcons(carried: readonly string[]): void {
+    const now = `${this.now}/${[...new Set(carried)].sort().join()}`;
+    if (now === this.warmFor) return;
+    this.warmFor = now;
+    for (const id of [this.now, ...STYLES.filter((s) => s !== this.now)]) this.studio.warm(carried, id, ICON_RANK.soon);
+    this.studio.warm(ICON_KEYS, this.now);
+  }
+  dispose(): void { this.studio.dispose(); }
+}
+
+/** Puts item pictures into <img>s in the look `now` names. A picture that only had to come soon moves up once it is in view. */
+export const showing = (studio: IconStudio, now: () => StyleId): ShowIcon => (img, item, soon) => studio.show(img, item, now(), soon ? ICON_RANK.soon : ICON_RANK.seen);

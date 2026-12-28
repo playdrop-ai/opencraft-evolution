@@ -1,0 +1,14 @@
+{
+ "name": "sandstone",
+ "metres": 2.0,
+ "low": -0.028486588830128313,
+ "high": 0.01182125287596137,
+ "mean": [
+  0.4,
+  0.3,
+  0.188
+ ],
+ "rough": 0.862,
+ "note": "beds from the owner's picture of red rock, bleached; grain of sandstone_cracks",
+ "upright": true
+}

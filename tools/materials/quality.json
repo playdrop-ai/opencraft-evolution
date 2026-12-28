@@ -1,0 +1,106 @@
+{
+  "grass_top": [
+    80,
+    58
+  ],
+  "dirt": [
+    82,
+    58
+  ],
+  "coarse_dirt": [
+    82,
+    56
+  ],
+  "stone": [
+    84,
+    62
+  ],
+  "sand": [
+    84,
+    60
+  ],
+  "red_sand": [
+    82,
+    58
+  ],
+  "forest_floor": [
+    82,
+    58
+  ],
+  "oak_bark": [
+    80,
+    50
+  ],
+  "spruce_bark": [
+    80,
+    54
+  ],
+  "birch_bark": [
+    82,
+    58
+  ],
+  "snow": [
+    82,
+    64
+  ],
+  "andesite": [
+    80,
+    58
+  ],
+  "granite": [
+    80,
+    56
+  ],
+  "limestone": [
+    82,
+    58
+  ],
+  "cobblestone": [
+    80,
+    56
+  ],
+  "oak_leaves": [
+    84,
+    64
+  ],
+  "birch_leaves": [
+    84,
+    64
+  ],
+  "spruce_leaves": [
+    84,
+    60
+  ],
+  "oak_boughs": [
+    86,
+    66
+  ],
+  "birch_boughs": [
+    86,
+    66
+  ],
+  "spruce_boughs": [
+    84,
+    58
+  ],
+  "fern": [
+    84,
+    62
+  ],
+  "grass_blades": [
+    84,
+    62
+  ],
+  "wool": [
+    76,
+    44
+  ],
+  "thatch": [
+    76,
+    48
+  ],
+  "hay": [
+    76,
+    46
+  ]
+}

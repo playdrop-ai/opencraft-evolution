@@ -1,0 +1,75 @@
+/** People on the stage: a change of look never leaves anybody without a body, old bodies are let go, and the dead fall before they vanish. */
+import * as THREE from "three/webgpu";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ActorView, StyleId } from "../../src/contract";
+import { ActorLayer } from "../../src/actors/draw/layer";
+import { Forge } from "../../src/actors/mesh/forge";
+import { LEVEL } from "../../src/actors/people/cast";
+import { serve, someone } from "./people-kit";
+import { stage, view } from "./stage-kit";
+
+vi.setConfig({ testTimeout: 60_000 });
+let files = serve();
+beforeEach(() => {
+  files = serve();
+  vi.spyOn(Forge.prototype, "build").mockImplementation(() => new Promise(() => {}));
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const me = someone("idle", { id: 1 }), friend = someone("walk", { id: 2, z: -4, vz: 1.5, avatar: { body: "second" }, worn: ["iron_helmet", "iron_chestplate", null, "gold_boots"] } as Partial<ActorView>), zombie = someone("walk", { id: 7, kind: "zombie", z: -6, x: 1, vz: 1 });
+
+describe("people on the stage", () => {
+  it("shows one's own arms, a friend in armor and a zombie, in few draws, and asks only for the files of the look", async () => {
+    const s = stage(); s.add("pixel"); await s.layer.people.ready("pixel");
+    s.layer.update("pixel", view(1, [me, friend, zombie]));
+    expect(s.seen("pixel").map((m) => `${m.part}:${m.copies}`).sort()).toEqual(["player-arm:1", "second-mail:1", "second-near:1", "second-shade:1", "zombie-near:1", "zombie-shade:1"].sort());
+    expect(files.asked.filter((f) => f.endsWith(".glb")).sort()).toEqual(["player1.glb", "second1.glb", "skeleton1.glb", "zombie1.glb"]);
+  });
+  it("wears the body of the look before until its own has come, then takes its own", async () => {
+    const s = stage(); s.add("pixel"); await s.layer.people.ready("pixel"); s.layer.update("pixel", view(1, [me, friend]));
+    const classic = s.seen("pixel").find((m) => m.part === "second-near")!.corners;
+    files.late = [4]; s.add("toon"); s.layer.update("toon", view(1.02, [me, friend]));
+    expect(s.seen("toon").find((m) => m.part === "second-near")!.corners).toBe(classic);
+    // The classic look goes, and still nobody is naked: its bodies stay for as long as the new look needs them.
+    s.layer.detach("pixel"); s.layer.update("toon", view(1.04, [me, friend])); expect(s.seen("toon").find((m) => m.part === "second-near")!.corners).toBe(classic);
+  });
+  it("puts what somebody holds into the fist of the look on screen, not of one that stands ready beside it", async () => {
+    const s = stage(); for (const id of ["pixel", "voxel", "toon"] as const) { s.add(id); await s.layer.people.ready(id); }
+    const add = vi.spyOn(s.layer.people, "add"), level = () => add.mock.results.at(-1)!.value.mover.model.level;
+    s.layer.update("pixel", view(1, [me, friend])); expect(level()).toBe(LEVEL.pixel);
+    s.layer.update("toon", view(1.02, [me, friend])); expect(level()).toBe(LEVEL.toon);
+    s.layer.update("voxel", view(1.04, [me, friend])); expect(level()).toBe(LEVEL.voxel);
+  });
+  it("lets the bodies of an old look go once the new one is dressed", async () => {
+    const s = stage(true); s.add("voxel"); await s.layer.people.ready("voxel"); s.layer.update("voxel", view(1, [me, friend, zombie]));
+    const old = s.layer.people.wardrobe.best("second", LEVEL.voxel)!, gone = vi.spyOn(old, "dispose");
+    s.add("real"); expect(gone).not.toHaveBeenCalled(); await s.layer.people.ready("real"); s.layer.detach("voxel"); await Promise.resolve(); await new Promise((r) => setTimeout(r, 0));
+    s.layer.update("real", view(1.02, [me, friend, zombie]));
+    expect(gone).toHaveBeenCalled(); expect(s.layer.people.wardrobe.best("second", LEVEL.real)!.level).toBe(5); expect(files.asked).toContain("second5.phone.glb"); expect(files.asked).not.toContain("second5.glb");
+  });
+  it("has room for a crowd with every look at hand, and in a wipe shows the same people in both", async () => {
+    const s = stage(); for (const id of ["pixel", "voxel", "toon", "real"] as const) { s.add(id); await s.layer.people.ready(id); }
+    const many = (n: number) => Array.from({ length: n }, (_, i) => someone("walk", { id: 100 + i, kind: (["zombie", "skeleton", "maker"] as const)[i % 3], z: -3 - i, vz: 1 })), count = (id: StyleId, part: RegExp) => s.seen(id).filter((m) => part.test(m.part)).reduce((n, m) => n + m.copies, 0);
+    for (let k = 0; k < 3; k++) s.layer.update("real", view(1 + k / 60, [...many(24), me]));
+    // A wipe: the new look first, then the old one in the same frame, each with its own bodies and with one's own arm.
+    const frame = view(1.05, [...many(24), me]), take = vi.spyOn(s.layer.palette, "take"); s.layer.update("toon", frame); s.layer.update("real", frame);
+    for (const id of ["toon", "real"] as const) expect([id, count(id, /-arm$/), count(id, /-(near|far)$/)]).toEqual([id, 1, 24]);
+    const corners = (id: StyleId) => s.seen(id).find((m) => m.part === "zombie-near")!.corners; expect(corners("toon")).not.toBe(corners("real"));
+    s.layer.update("real", view(1.1, [...many(40), me])); expect([count("real", /-arm$/), count("real", /-(near|far)$/)]).toEqual([1, 40]);
+    expect(take.mock.results.filter((r) => r.value === -1)).toEqual([]);
+    // Too many even for one look: the farthest are missing, never oneself.
+    s.layer.update("real", view(1.2, [...many(90), me])); expect(count("real", /-arm$/)).toBe(1);
+  });
+  it("lets a beaten zombie fall and lie for a moment, and forgets it then", async () => {
+    const s = stage(); s.add("pixel"); await s.layer.people.ready("pixel"); const dead = () => s.seen("pixel").some((m) => m.part.startsWith("zombie"));
+    s.layer.update("pixel", view(1, [me, zombie])); expect(dead()).toBe(true);
+    for (const [t, there] of [[1.02, true], [1.5, true], [2.2, true], [2.8, false]] as const) { s.layer.update("pixel", view(t, [me])); expect(dead(), `at ${t}`).toBe(there); }
+  });
+  it("lights a fire on those who burn, at most twelve, and none on the others", async () => {
+    const s = stage(); s.add("voxel"); await s.layer.people.ready("voxel");
+    const fire = () => { let n = 0; const root = (s as unknown as { layer: ActorLayer }).layer; const m = (root as unknown as { blaze: { looks: Map<string, { mesh: THREE.Mesh }> } }).blaze.looks.get("voxel")!.mesh; if (m.visible) n = (m.geometry as THREE.InstancedBufferGeometry).instanceCount; return n; };
+    s.layer.update("voxel", view(1, [me, zombie])); expect(fire()).toBe(0);
+    s.layer.update("voxel", view(1.02, [me, { ...zombie, burning: true } as ActorView])); expect(fire()).toBe(1);
+    s.layer.update("voxel", view(1.04, [me, ...Array.from({ length: 15 }, (_, i) => ({ ...zombie, id: 20 + i, x: i - 7, burning: true }) as ActorView)])); expect(fire()).toBe(12);
+  });
+});

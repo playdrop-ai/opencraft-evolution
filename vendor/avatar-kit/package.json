@@ -1,0 +1,21 @@
+{
+  "name": "@playdrop/avatar-kit",
+  "version": "0.4.0",
+  "license": "MIT",
+  "private": true,
+  "description": "The animator, skeleton and motions of PlayDrop's avatar kit, without its bodies",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./motions.bin": "./motions.bin"
+  },
+  "peerDependencies": {
+    "three": "0.183.2"
+  }
+}

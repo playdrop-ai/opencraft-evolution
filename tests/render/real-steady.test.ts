@@ -1,0 +1,80 @@
+/** Real averages each picture with the one before. For that the two have to be two pictures, and lie on each other. */
+import { describe, expect, it } from "vitest";
+import * as THREE from "three/webgpu";
+import { uniform } from "three/tsl";
+import { beastNodes, CoatPictures } from "../../src/actors/beasts/nodes";
+import { dangerNodes } from "../../src/actors/dangers/nodes";
+import { toGeometry } from "../../src/actors/draw/crowd";
+import { actorMaterial } from "../../src/actors/draw/materials";
+import { actorNodes } from "../../src/actors/draw/nodes";
+import { PosePalette } from "../../src/actors/draw/palette";
+import { profileFor } from "../../src/render/core/quality";
+import { Air } from "../../src/render/styles/real/air";
+import { objectMaterial } from "../../src/render/styles/real/objects";
+import { Post } from "../../src/render/styles/real/post";
+import { View } from "../../src/render/styles/real/view";
+import { skyOn } from "./real-sky";
+import { shaderText } from "./shader-text";
+
+const nodes = new Proxy({} as Record<string, unknown>, { get: (all, k: string) => (all[k] ??= uniform(0)) });
+const sky = skyOn(new THREE.DataTexture(new Uint8Array(4), 1, 1)), view = new View();
+const make = (post: boolean, view: View) => {
+  const ctx = { quality: { ...profileFor("high", false), tier: "low", post }, caps: { backend: "webgpu", hdr: false }, nodes, renderer: { hasFeature: () => true } };
+  return new Post(ctx as never, view, sky, new Air(sky, nodes as never), {} as never, null) as unknown as { q: { still: THREE.QuadMesh; copy: THREE.QuadMesh }; main: THREE.RenderTarget; steady: boolean };
+};
+const post = make(true, view);
+
+describe("steadying", () => {
+  const still = shaderText(post.q.still.material as THREE.Material, false, false);
+  it("reads the picture before as well as the new one: three makes one input of two that begin with the same texture", () => {
+    // The new picture, the one before, the meter, and the way that bodies have gone.
+    expect(still.fragment.match(/: texture_2d<f32>/g)).toHaveLength(4);
+  });
+  it("looks for a still thing where it stood: the picture shows it moved by the shift, so the shift is taken off again", () => {
+    const shift = /\+ object\.(nodeUniform\d+) \) \* vec2<f32>\( 2\.0/.exec(still.fragment)?.[1];
+    expect(shift).toBeTruthy(); expect(still.fragment).toContain(`- object.${shift} `);
+  });
+  it("takes nothing from a place that lay behind the last camera: it would land in the picture upside down", () => {
+    expect(still.fragment).toMatch(/\.w > 0\.001/); expect(still.fragment).toContain("-9.0");
+  });
+  it("neither averages nor keeps a third picture where the tier has no steadying", () => {
+    const plain = make(false, new View());
+    expect(plain.steady).toBe(false); expect(plain.q.still).toBe(plain.q.copy); expect(plain.main.textures).toHaveLength(2);
+    expect(post.main.textures.map((t) => t.name)).toEqual(["output", "soft", "way"]);
+  });
+  it("shifts the picture only when asked, and forgets the last shift", () => {
+    const v = new View(), eye = new THREE.PerspectiveCamera(); eye.updateMatrixWorld();
+    v.update(eye, 100, 50, true); v.update(eye, 100, 50, true); expect(v.shift.value.length()).toBeGreaterThan(0);
+    v.update(eye, 100, 50, false); expect(v.shift.value.length()).toBe(0); expect(v.camera.projectionMatrix.elements).toEqual(eye.projectionMatrix.elements);
+  });
+});
+
+describe("a body on the move", () => {
+  const actor = toGeometry({
+    position: new Float32Array(9), normal: new Int16Array(12), bind: new Uint8Array(12),
+    paint: new Uint8Array(12), finish: new Uint8Array(12), index: new Uint32Array([0, 1, 2]),
+  }, new Float32Array(1));
+  const n = actorNodes("real", "solid", new PosePalette(), nodes as never);
+  it("tells where it was one frame ago, or it would be averaged with the ground behind it", () => {
+    expect(n.was).toBeTruthy();
+    const m = actorMaterial({ objectMaterial: (look) => objectMaterial(look, nodes as never) }, n) as THREE.MeshStandardNodeMaterial;
+    const outputs = (m.mrtNode as unknown as { outputNodes: Record<string, unknown> }).outputNodes; expect(Object.keys(outputs)).toEqual(["output", "soft", "way"]);
+    const probe = new THREE.MeshBasicNodeMaterial(); probe.positionNode = m.positionNode; probe.colorNode = outputs.way as never;
+    expect(shaderText(probe, false, actor).reads(view.before)).toBe(true);
+  }, 60000);
+  it("sends no more to a pixel than before: a graphics card takes sixteen values from a corner, and light and air need four", () => {
+    const m = actorMaterial({ objectMaterial: (look) => objectMaterial(look, nodes as never) }, n) as THREE.MeshStandardNodeMaterial; m.lights = false; m.mrtNode = null as never;
+    const all = shaderText(m, false, actor).vertex.split("struct VaryingsStruct")[1].split("}")[0].match(/@location/g)!;
+    expect(all.length).toBeLessThanOrEqual(12);
+  }, 60000);
+});
+
+describe("light through an ear", () => {
+  const tint = (n: ReturnType<typeof actorNodes>) => actorMaterial({ objectMaterial: (look) => objectMaterial(look, nodes as never) }, n).userData.through as readonly number[] | undefined;
+  it("comes out red, and through cloth as it is: with the green of a leaf a cow has yellow ears", () => {
+    const palette = new PosePalette(), coats = new CoatPictures();
+    for (const layer of ["body", "fur"] as const) { const [r, g, b] = tint(beastNodes(layer, palette, nodes as never, coats))!; expect(r, layer).toBeGreaterThan(2 * g); expect(g, layer).toBeGreaterThan(b); }
+    for (const layer of ["body", "air"] as const) { const all = tint(dangerNodes(layer, palette, nodes as never))!; expect(Math.min(...all), layer).toBeGreaterThan(0.8 * Math.max(...all)); }
+    expect(tint(actorNodes("real", "solid", palette, nodes as never))).toBeUndefined();
+  });
+});

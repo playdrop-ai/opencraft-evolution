@@ -1,0 +1,14 @@
+{
+ "name": "dark_stone",
+ "metres": 2.4,
+ "low": -0.01893926493357867,
+ "high": 0.021970536420121874,
+ "mean": [
+  0.066,
+  0.0655,
+  0.066
+ ],
+ "rough": 0.704,
+ "note": "rock_face_03, squeezed to slate",
+ "upright": true
+}

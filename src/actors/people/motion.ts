@@ -1,0 +1,134 @@
+/**
+ * How one person moves. The rules say where they are, how fast and what they do; the avatar kit turns that into a pose of 20 joints for
+ * the body of the look. Swimming, sleeping, riding and climbing are laid over it here, because the kit does not know them.
+ */
+import * as THREE from "three/webgpu";
+import type { ActorView } from "../../contract";
+import { itemDef } from "../../content/items";
+import { ACTS, LiveActs } from "./acts";
+import type { ActionDef, Animator, AnimInput, FK, Pose } from "./kit-types";
+import type { Moves } from "./kit";
+import type { PersonModel } from "./model";
+import { sunk } from "./skin";
+
+export type Hold = NonNullable<AnimInput["hold"]> | null;
+/** How a thing is carried: by its haft, as a bow or shield, hanging from its own handle, or lying on the palm. */
+export const handleOf = (key: string | null | undefined): "handle" | "bow" | "shield" | "hang" | "thing" | null => {
+  if (!key) return null;
+  const kind = itemDef(key)?.tool?.kind;
+  if (kind === "bow" || kind === "shield") return kind;
+  return kind && kind !== "flint_and_steel" ? "handle" : key.includes("torch") || key === "stick" || key === "bone" || key === "carrot" || key === "roast_carrot" || key.endsWith("arrow") ? "handle" : key.endsWith("bucket") || key === "lantern" ? "hang" : "thing";
+};
+
+const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), RAD = Math.PI / 180;
+/** From the middle of the hips to the ground for somebody on the chest: the classic heads are deep. */
+const FRONT: Readonly<Record<number, number>> = { 1: 0.25, 3: 0.21, 4: 0.18, 5: 0.16 };
+const damp = (now: number, to: number, rate: number, dt: number): number => to + (now - to) * Math.exp(-rate * dt);
+const smooth = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Fields of the kit's animator that it keeps for itself in its types. Our own deeds go in there; `play` only knows the kit's. */
+interface Inside { action: ActionDef | null; fading: ActionDef | null; actionTime: number }
+/** Legs that no walk gives: [thigh forward, thigh out, knee] in degrees. */
+type Legs = readonly [left: readonly [number, number, number], right: readonly [number, number, number]];
+
+export class Mover {
+  readonly animator: Animator;
+  readonly pose: Pose; readonly fk: FK;
+  /** The whole body leaning, lying or swimming: about the hips, before it is turned and placed. */
+  readonly tilt = new THREE.Quaternion();
+  /** How far the feet stand above the actor's place. */
+  lift = 0;
+  /** Radians the head is turned from straight ahead, to the left. Only riders need it: everybody else turns the whole body. */
+  aside = 0;
+  /** 0 an open hand, 1 a closed one. */
+  readonly grip = { L: 0.25, R: 0.25 };
+  private readonly live = new LiveActs();
+  private readonly look = new THREE.Vector3();
+  private legs = 0; private legsNow: Legs | null = null; private lean = 0; private lying = 0; private deed = ""; private fell = 0; private flying = false;
+  private readonly input: AnimInput;
+  constructor(readonly moves: Moves, readonly model: PersonModel, private readonly dead: "zombie" | "skeleton" | null, seed: number) {
+    const { module: kit, bank } = moves;
+    this.animator = new kit.Animator(bank, model.skeleton, model.sockets);
+    this.pose = this.animator.pose; this.fk = this.animator.fk;
+    this.animator.setIdleTime((seed * 1.37) % 9, (seed * 0.31) % 1);
+    this.input = { dt: 0, speed: 0, moveX: 0, moveZ: 1, grounded: true, landed: 0, crouch: false, aimPitch: 0, firstPerson: false, hold: null, support: null, shield: false, lookTarget: null, ground: null, feetIK: false, lookIK: true, handIK: false };
+  }
+  /** Goes on where another body of the same person was, so that a new look changes the clothes and not the step. */
+  follow(other: Mover): void { this.animator.setIdleTime((other.animator as unknown as { idleTime: number }).idleTime, other.animator.stridePhase); }
+
+  private act(name: string, def: ActionDef | null, time: number, kit?: string): void {
+    const a = this.animator, inside = a as unknown as Inside;
+    if (!def && !kit) { if (this.deed) { a.stop(); this.deed = ""; } return; }
+    if (this.deed !== name) { if (kit) a.play(kit); else a.play("swing"); this.deed = name; }
+    if (def) inside.action = def;
+    // The rules hold the clock, so that every friend sees the blow at the same moment. The kit adds its own step to it.
+    if (inside.action && def) inside.actionTime = Math.max(0, time - this.input.dt);
+  }
+
+  step(a: ActorView, dt: number): void {
+    const i = this.input, speed = Math.hypot(a.vx, a.vz), fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), act = a.action, t = a.actionTime;
+    const held = handleOf(a.held), swims = act === "swim", wet = swims ? smooth(0.4, 1.8, speed) : 0, rides = act === "ride", lies = act === "rest" || act === "die", climbs = act === "climb", hangs = act === "glide";
+    const air = act === "jump" || act === "fall";
+    i.dt = dt; i.landed = !air && this.flying ? this.fell : 0; this.flying = air; this.fell = air ? Math.max(0, -a.vy) : 0;
+    i.speed = swims || rides || lies || climbs || hangs || act === "sit" ? 0 : speed;
+    i.moveZ = speed > 0.05 ? (a.vx * fx + a.vz * fz) / speed : 1; i.moveX = speed > 0.05 ? (a.vx * fz - a.vz * fx) / speed : 0;
+    i.grounded = !air; i.crouch = act === "sneak"; i.aimPitch = a.pitch;
+    i.hold = held === "handle" && act !== "eat" && act !== "shoot" ? "one" : null; i.shield = handleOf(a.offhand) === "shield" && act !== "shoot"; i.handIK = i.shield;
+    // Heads follow the eyes: up and down here, left and right by the body.
+    i.lookTarget = lies ? null : this.look.set(Math.sin(this.aside) * Math.cos(a.pitch) * 4, this.model.skeleton.restPos[5].y + Math.sin(a.pitch) * 4, Math.cos(this.aside) * Math.cos(a.pitch) * 4);
+
+    const armed = i.hold === "one", bow = handleOf(a.held) === "bow";
+    if (act === "dig") this.act("dig", armed ? ACTS.mine : ACTS.knock, t);
+    else if (act === "strike") this.act(`strike`, armed ? ACTS.cut : this.dead === "zombie" ? ACTS.maul : ACTS.punch, Math.min(t, 0.419));
+    else if (act === "place" && t < ACTS.place.duration) this.act("place", ACTS.place, t);
+    else if (act === "eat") this.act("eat", ACTS.chew, t);
+    else if (act === "shoot" || (bow && (a.draw ?? 0) > 0)) this.act("shoot", this.live.draw(a.draw ?? Math.min(1, t / 0.9), a.pitch), 0);
+    else if (act === "block") this.act("block", null, t, "block");
+    else if (act === "hurt" && t < 0.6 && !this.dead) this.act("hurt", null, t, "hit");
+    else if (swims) this.act("swim", this.live.swim(t * (0.5 + 0.5 * wet), wet), 0);
+    else if (climbs) this.act("climb", this.live.climb(a.stride * 0.6 + a.y * 0.55), 0);
+    else if (hangs) this.act("glide", ACTS.glide, 0);
+    else if (rides) this.act("ride", armed ? ACTS.rein : ACTS.ride, 0);
+    else if (act === "rest") this.act("rest", ACTS.rest, 0);
+    else if (act === "die") this.act("die", ACTS.fallen, 0);
+    else if (this.dead === "zombie") this.act("grope", ACTS.grope, t % 2.6 + (a.id % 7) * 0.3);
+    else if (act === "special" && a.kind === "maker") this.act("wave", null, t, "wave");
+    else if (held === "handle" && a.held === "torch") this.act("light", ACTS.light, 0);
+    else if (held === "thing") this.act("carry", ACTS.carry, 0);
+    else if (bow) this.act("sling", ACTS.sling, 0);
+    else this.act("", null, 0);
+    this.animator.update(i);
+
+    // Legs of a rider, a sleeper, a climber, a swimmer.
+    const beat = Math.sin(t * (4 + 5 * wet)), way = Math.sin((a.stride * 0.6 + a.y * 0.55) * Math.PI * 2);
+    const legs: Legs | null = rides ? [[72, 34, 78], [72, 34, 78]] : act === "sit" ? [[84, 9, 80], [84, 9, 80]] : swims ? [[6 + 22 * beat * wet + 14 * (1 - wet), 5, 16 + 18 * (1 - wet)], [6 - 22 * beat * wet, 5, 16 + 30 * (1 - wet)]]
+      : climbs ? [[42 + 26 * way, 8, 62 + 30 * way], [42 - 26 * way, 8, 62 - 30 * way]] : hangs ? [[-14, 4, 26], [-6, 4, 14]] : lies ? [[2, 4, 3], [0, 4, 2]] : null;
+    if (legs) this.legsNow = legs;
+    this.legs = damp(this.legs, legs ? 1 : 0, 12, dt);
+    if (this.legs > 0.01 && this.legsNow) this.pull(this.legsNow, this.legs);
+
+    // A stagger, half to each side, for what is hurt and dead already.
+    const flinch = act === "hurt" && this.dead ? Math.sin(Math.min(1, t / 0.4) * Math.PI) * 14 : 0;
+    this.lean = damp(this.lean, swims ? 12 + 62 * wet : hangs ? 16 : 0, 7, dt);
+    this.lying = act === "die" ? smooth(0, 0.62, t) : damp(this.lying, act === "rest" ? 1 : 0, 9, dt);
+    if (act !== "die" && !lies && this.lying < 0.02) this.lying = 0;
+    const hip = this.model.skeleton.hipHeight, deg = this.lean - flinch - (act === "die" ? -88 : 90) * this.lying;
+    this.tilt.setFromAxisAngle(X, deg * RAD);
+    this.fk.compute(this.model.skeleton, this.pose);
+    // Whoever lies has the back on the bed, whoever falls the chest and face on the ground.
+    this.lift = (-hip + (act === "die" ? FRONT[this.model.level] ?? 0.17 : 0.17)) * this.lying + (swims ? 0.1 * wet : 0);
+    if (this.model.level === 1 && !legs && !air) this.lift += sunk(this) * (1 - this.lying);
+    const closed = (side: "L" | "R", v: number): void => { this.grip[side] = damp(this.grip[side], v, 16, dt); };
+    closed("R", held === "handle" || held === "hang" ? 1 : held || act === "eat" ? 0.5 : act === "strike" || act === "dig" ? 1 : rides || climbs || hangs ? 0.9 : this.dead ? 0.42 : 0.3);
+    closed("L", a.offhand || act === "shoot" || rides || climbs || hangs ? 0.95 : this.dead ? 0.42 : 0.3);
+  }
+
+  private pull(legs: Legs, weight: number): void {
+    const { J } = this.moves.module, rot = this.pose.rot;
+    legs.forEach(([up, out, knee], n) => {
+      const s = n === 0 ? 1 : -1, [thigh, shin, foot] = n === 0 ? [J.upLegL, J.legL, J.footL] : [J.upLegR, J.legR, J.footR];
+      rot[thigh]!.slerp(q.setFromEuler(e.set(-up * RAD, 0, s * out * RAD, "ZXY")), weight);
+      rot[shin]!.slerp(q.setFromAxisAngle(X, knee * RAD), weight);
+      rot[foot]!.slerp(q.identity(), weight);
+    });
+  }
+}

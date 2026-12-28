@@ -1,0 +1,13 @@
+{
+ "name": "diorite",
+ "metres": 1.8,
+ "low": -0.010498816263861954,
+ "high": 0.011871123034507044,
+ "mean": [
+  0.235,
+  0.23,
+  0.22
+ ],
+ "rough": 0.704,
+ "note": "own crystals over rock_face_03"
+}

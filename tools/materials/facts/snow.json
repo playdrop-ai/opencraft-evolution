@@ -1,0 +1,13 @@
+{
+ "name": "snow",
+ "metres": 2.0,
+ "low": -0.038940004026517275,
+ "high": 0.042418100871145725,
+ "mean": [
+  0.6,
+  0.626,
+  0.672
+ ],
+ "rough": 0.858,
+ "note": "grain of snow_02, drifts of our own"
+}

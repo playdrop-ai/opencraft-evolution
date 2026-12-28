@@ -1,0 +1,16 @@
+{
+ "name": "mossy_stone_bricks",
+ "metres": 2.0,
+ "low": -0.01229861588217318,
+ "high": 0.013473094371147519,
+ "mean": [
+  0.1433,
+  0.1447,
+  0.1263
+ ],
+ "rough": 0.838,
+ "note": "stones cut from rock_boulder_dry and rock_face_03, the owner's scan of moss",
+ "rows": 1,
+ "bond": 1,
+ "upright": true
+}

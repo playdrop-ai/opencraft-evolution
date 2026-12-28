@@ -1,0 +1,38 @@
+/** The bar shown before the atlas loads and the in-world Pixel sprites share
+ * the same silhouettes. A roast has a short stem and two dark grill marks. */
+export const CARROT = [
+  ".........ll..ll.",
+  "........LlL.llL.",
+  "........LlLlLL..",
+  ".........LlLl.ll",
+  ".........kLllLlL",
+  ".......kkbckLLL.",
+  "......kcbbbak...",
+  ".....kccabbak...",
+  ".....kbbbcak....",
+  "....kccbaak.....",
+  "....kbbbak......",
+  "...kcbak........",
+  "...kbak.........",
+  "..kbak..........",
+  ".kak............",
+  ".kk.............",
+] as const;
+export const ROAST_CARROT = [
+  "................",
+  "................",
+  "............hh..",
+  ".........kkkhh..",
+  "........kccbak..",
+  ".......kccbbak..",
+  "......kaabbbak..",
+  "......kbaaaak...",
+  ".....kccbbak....",
+  "....kaabbbk.....",
+  "....kbaabk......",
+  "...kcbbak.......",
+  "...kbaak........",
+  "..kbbk..........",
+  "..kak...........",
+  ".kk.............",
+] as const;

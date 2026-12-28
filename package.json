@@ -1,0 +1,43 @@
+{
+  "name": "opencraft-evolution",
+  "version": "2.1.0",
+  "description": "An open source voxel sandbox with four graphics styles you can switch while you play, alone or with friends.",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/playdrop-ai/opencraft-evolution.git"
+  },
+  "homepage": "https://github.com/playdrop-ai/opencraft-evolution#readme",
+  "bugs": "https://github.com/playdrop-ai/opencraft-evolution/issues",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5199 --strictPort",
+    "build": "vite build",
+    "server": "node server/build.mjs",
+    "package": "npm run build && npm run server && node tools/package.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@playdrop/avatar-kit": "file:vendor/avatar-kit",
+    "three": "0.183.2"
+  },
+  "devDependencies": {
+    "@colyseus/core": "0.17.50",
+    "@colyseus/schema": "4.0.30",
+    "@colyseus/sdk": "0.17.43",
+    "@colyseus/ws-transport": "0.17.13",
+    "@types/three": "0.183.1",
+    "esbuild": "0.28.2",
+    "express": "5.3.0",
+    "mongodb": "7.10.1",
+    "playwright-core": "^1.56.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0",
+    "vitest": "4.1.12"
+  }
+}

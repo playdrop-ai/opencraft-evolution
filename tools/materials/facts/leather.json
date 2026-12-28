@@ -1,0 +1,13 @@
+{
+ "name": "leather",
+ "metres": 0.8,
+ "low": -0.0036030662595294416,
+ "high": 0.003553862436092482,
+ "mean": [
+  0.15,
+  0.08,
+  0.044
+ ],
+ "rough": 0.582,
+ "note": "own grain and creases, stains of the owner's scan 15"
+}

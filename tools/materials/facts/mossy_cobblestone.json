@@ -1,0 +1,13 @@
+{
+ "name": "mossy_cobblestone",
+ "metres": 1.5,
+ "low": -0.017106890166178345,
+ "high": 0.017374546732753703,
+ "mean": [
+  0.1201,
+  0.1222,
+  0.0913
+ ],
+ "rough": 0.833,
+ "note": "cobblestone_floor_04 under the owner's scan of moss"
+}

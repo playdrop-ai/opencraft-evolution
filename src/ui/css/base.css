@@ -1,0 +1,72 @@
+.oc-ui {
+  /* The host's reserved corners arrive as --pd-*; zero when there is no host. Combined by maximum, never added. */
+  --in-t: max(12px, env(safe-area-inset-top, 0px)); --in-r: max(12px, env(safe-area-inset-right, 0px));
+  --in-b: max(12px, env(safe-area-inset-bottom, 0px)); --in-l: max(12px, env(safe-area-inset-left, 0px));
+  --tl-w: var(--pd-tl-w, 0px); --tl-h: var(--pd-tl-h, 0px); --tr-w: var(--pd-tr-w, 0px); --tr-h: var(--pd-tr-h, 0px);
+  /* One dot of the Pixel look. ui.ts sets it and the sizes of the squares, in whole dots of the screen: see sizes.ts. */
+  --k: var(--hud-scale, 1); --px: 2px;
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none;
+  color: var(--text); font-family: var(--font); font-size: 15px; font-weight: var(--body-weight); line-height: 1.35;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.oc-ui *, .oc-ui *::before, .oc-ui *::after { box-sizing: border-box; }
+.oc-ui [hidden] { display: none !important; }
+/* The browser's own selection is a blue made for white paper. */
+.oc-ui ::selection { background: var(--accent); color: var(--on-accent); text-shadow: none; }
+.oc-ui :is(input, textarea) { caret-color: var(--accent); }
+:where(.oc-ui) :where(h1, h2, h3, p) { margin: 0; }
+:where(.oc-ui) :where(h1, h2, h3) { font-family: var(--display); font-weight: var(--display-weight); letter-spacing: var(--display-spacing); line-height: 1.1; text-wrap: balance; }
+:where(.oc-ui) :where(h2) { font-size: 24px; } :where(.oc-ui) :where(h3) { font-size: 16px; }
+:where(.oc-ui) :where(button, input, select) { font: inherit; color: inherit; margin: 0; }
+:where(.oc-ui) :where(button) { background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+:where(.oc-ui) :where(button:disabled) { cursor: default; }
+:where(.oc-ui) :where(canvas, img) { display: block; }
+.oc-icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--icon-w); stroke-linecap: var(--icon-cap); stroke-linejoin: var(--icon-join); }
+.oc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Two rings, dark and light, so focus shows over any world and any skin. */
+.oc-ui :focus { outline: none; }
+.oc-ui:where(:not([data-device="touch"])) :focus-visible, .oc-ui .is-focus { outline: 3px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 2px #0b161e, 0 0 0 6.5px rgba(8, 18, 26, .55); }
+/* Screens focus something on opening for keys and controllers. A thumb needs no ring; any key press brings it back. */
+.oc-ui[data-style="pixel"]:not([data-device="touch"]) :focus-visible { outline: var(--px) solid #fff; outline-offset: 0; box-shadow: 0 0 0 calc(2 * var(--px)) #17151b; }
+/* Here the box around them carries the ring. Stronger than the rings of every look, or a second one would lie inside the first. */
+.oc-ui[data-style][data-style] :is(.oc-searchbox .oc-search, .oc-world > .face, .oc-almanac):focus-visible { outline: none; box-shadow: none; }
+
+.oc-btn {
+  min-height: 46px; padding: 9px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  background: var(--panel-2); color: var(--text); border-radius: var(--radius-s);
+  border: var(--edge-w) solid var(--edge); box-shadow: var(--lift-s); clip-path: var(--clip-s);
+  font-family: var(--display); font-weight: var(--display-weight); transition: transform .12s, filter .12s;
+}
+.oc-btn:hover { filter: brightness(1.08); }
+.oc-btn:active { transform: translateY(2px); }
+.oc-btn.is-main { background: var(--accent); color: var(--on-accent); }
+.oc-btn.is-quiet { background: transparent; box-shadow: none; border-color: transparent; color: var(--muted); }
+.oc-btn:disabled { opacity: .5; }
+.oc-round { width: 46px; height: 46px; display: grid; place-items: center; flex: none; border-radius: var(--radius-s); }
+
+.oc-cap {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 7px; white-space: nowrap;
+  background: var(--bone); color: var(--ink); font: 700 12px/1 var(--font); box-shadow: inset 0 -2px 0 rgba(34, 27, 51, .28);
+}
+.oc-ui[data-style="pixel"] .oc-cap { border-radius: 0; background: #f6f3ea; color: #2b2830; box-shadow: inset 0 calc(-1 * var(--px)) 0 #a9a499; font-weight: 400; }
+.oc-ui[data-style="pixel"] .oc-btn { color: #fff; background: #77726a; border: 0; box-shadow: 0 0 0 var(--px) #17151b, inset var(--px) var(--px) 0 #a8a297, inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #4e4a44; margin: var(--px); }
+.oc-ui[data-style="pixel"] .oc-btn.is-main { color: #fff; background: #4c8a3f; box-shadow: 0 0 0 var(--px) #17151b, inset var(--px) var(--px) 0 #86bf72, inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #2f5c27; }
+.oc-ui[data-style="pixel"] .oc-btn.is-quiet { color: var(--muted); background: none; box-shadow: none; text-shadow: none; }
+.oc-ui[data-style="pixel"] .oc-btn:hover:not(:disabled) { filter: brightness(1.12); }
+
+.oc-chip { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 14px; border-radius: 22px; background: var(--panel-3); color: var(--text); font-size: 14px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.oc-chip[aria-pressed="true"], .oc-chip[aria-checked="true"], .oc-chip[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.oc-ui[data-style="pixel"] .oc-chip, .oc-ui[data-style="real"] .oc-chip { border-radius: var(--radius-s); }
+
+.oc-scroll { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--thread) transparent; -webkit-overflow-scrolling: touch; }
+
+.oc-ui[data-motion="less"] *, .oc-ui[data-motion="less"] *::before, .oc-ui[data-motion="less"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+
+/* Right-to-left menus follow the reader. Coordinates and inventory grids stay physical. */
+.oc-stage[dir="rtl"] .oc-back { scale: -1 1; }
+.oc-stage[dir="rtl"] :where(button, h1, h2, h3, label, p, li, span) { letter-spacing: normal; }
+.oc-stage[dir="rtl"] :where(input, .oc-setbody pre, .oc-bigcode, .oc-cap, .oc-slot, .oc-nine, .oc-grid, .oc-craft, .oc-smelt) { direction: ltr; }
+.oc-stage[dir="rtl"] :where(input[type="text"], input[type="search"]) { unicode-bidi: plaintext; }
+.oc-ui:lang(ar) :where(.oc-line, .oc-said, .oc-held, .oc-notes, .oc-goal, .oc-call, .oc-sleep, .oc-banner, .oc-handtag, .oc-tagged) { direction: rtl; }
+.oc-ui:lang(ar) .oc-handtag .cross { direction: ltr; }

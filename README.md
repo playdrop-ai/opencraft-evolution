@@ -1,0 +1,247 @@
+# OpenCraft Evolution
+
+[![OpenCraft Evolution cover showing two builders and a wolf running past a cabin in the mountains](listing/social-landscape.jpg)](https://www.playdrop.ai/@mnouz/opencraft-evolution)
+
+**[Play free in a browser](https://www.playdrop.ai/@mnouz/opencraft-evolution)** · [Run locally](#run-it-on-your-computer) · [Host a world](#play-with-friends) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+
+OpenCraft Evolution is an open source block sandbox. Build a cabin before night falls, dig down to a river of lava or fly
+over a town your friends built. Press **F1–F4** or tap the brush to see the same world in Pixel, Voxel, Toon and Real.
+Your friends can each choose a different look. Start in first person and press **N** or use **Looks** to see your PlayDrop avatar.
+
+The game runs on desktop and mobile. You can play solo without signing in. There are no ads or purchases.
+
+It is inspired by the genre that Minecraft made popular. OpenCraft Evolution is not affiliated with or endorsed by Mojang or Microsoft.
+
+## The game
+
+You start with empty hands in a world grown from a seed. Chop a tree, build a crafting table, then mine stone, coal, iron, gold
+and diamonds. After sunset, zombies, skeletons and spiders roam the land. Four walls, a few torches and a bed get you to the morning.
+
+- **Survival** has an optional story. Four great lamps have gone out, and storms guard them.
+- **Creative** gives you every block, lets you fly and has no danger at night.
+- Crafting is a grid of two by two in your pack and three by three on a crafting table. The recipe book lays things out for you.
+- Eleven kinds of land, from birch woods to red canyons, with caves, ores and lava below.
+- Cows, pigs, sheep and chickens to raise, wolves to tame, horses to ride, wheat and carrots to grow.
+  Break a fern with a hoe for a carrot. Plant it in tilled ground beside water, feed it to a pig, or roast it in a furnace.
+  Use a ripe crop to harvest and replant in one step. Break it to clear the field and keep every seed.
+- A day lasts 20 minutes. If you faint, your things stay where you fell for half an hour.
+- You can keep eight playable worlds of your own. Old worlds that can no longer open stay in the save
+  and use cloud storage without taking a slot. Up to eight people can build in a shared world.
+- Give bones to a wolf to tame it. While it follows you, throw a single stick or pickaxe with **Q** to play fetch.
+  Tell the wolf to sit when you want it to stay put.
+- Craft a rod from three sticks and two pieces of string. Cast into open water and reel in when the float dips.
+  Fish bite sooner near a school. Cook the trout in a furnace.
+- Choose one of [20 languages](src/ui/text/languages.ts) in Settings or follow PlayDrop’s language automatically.
+
+## Play with friends
+
+On [PlayDrop](https://www.playdrop.ai/@mnouz/opencraft-evolution), sign in and open **Friends**. Start a Party with up to
+three friends, or host a shared world and pass around its link or code. A world fits eight players, including the host.
+You can bring a copy of a solo build and keep the original private. Friends can return while you’re away.
+Keep the room code with the players you want to join.
+
+For two players on one machine, see [local multiplayer](#local-multiplayer).
+
+## Four looks, one world
+
+These two moments come from the [in-game camera](tools/listing/screens.mjs). Each row uses the same seed, camera and action.
+Open a picture to see the crops, torch, ore and tools up close.
+
+| Pixel | Voxel | Toon | Real |
+| --- | --- | --- | --- |
+| [![Harvesting carrots next to the red barn in pixel](docs/looks/farm-pixel.jpg)](docs/looks/farm-pixel.jpg) | [![Harvesting carrots next to the red barn in voxel](docs/looks/farm-voxel.jpg)](docs/looks/farm-voxel.jpg) | [![Harvesting carrots next to the red barn in toon](docs/looks/farm-toon.jpg)](docs/looks/farm-toon.jpg) | [![Harvesting carrots next to the red barn in real](docs/looks/farm-real.jpg)](docs/looks/farm-real.jpg) |
+| [![A diamond vein beside a lava fall in pixel](docs/looks/mine-pixel.jpg)](docs/looks/mine-pixel.jpg) | [![A diamond vein beside a lava fall in voxel](docs/looks/mine-voxel.jpg)](docs/looks/mine-voxel.jpg) | [![A diamond vein beside a lava fall in toon](docs/looks/mine-toon.jpg)](docs/looks/mine-toon.jpg) | [![A diamond vein beside a lava fall in real](docs/looks/mine-real.jpg)](docs/looks/mine-real.jpg) |
+
+| Look | What you see | How it is made | Code |
+| --- | --- | --- | --- |
+| **Pixel** | Angular characters, crisp blocks and warm torchlight | Original 16 × 16 textures and soft corner shadows | [pixel](src/render/styles/pixel) |
+| **Voxel** | Bark, soil, wheat and tools built from tiny cubes | The shader steps through a 16 × 16 grid to cut relief into block faces. Nearby plants and animals use smaller cubes of their own. | [voxel](src/render/styles/voxel) |
+| **Toon** | Painted surfaces, rounded foliage and bands of shadow | The renderer generates surface patterns from shapes and uses a limited palette for light and shade. | [toon](src/render/styles/toon) |
+| **Real** | Worn stone edges, moving flames and rippling water | Material-specific cuts stay inside each block. Desktop WebGPU can trace indirect light through the grid. Phones, WebGL 2 and the low detail setting use a simpler lighting model. | [real](src/render/styles/real) |
+
+Switch looks while holding a pickaxe or standing next to a tame wolf. The tool, animal and collar all change with the scenery.
+The blocks you can stand on, break and place stay exactly where they were.
+
+In a world, open **Looks → Postcard**. Pick up to four looks, then save the picture in a standalone browser or
+open the share sheet. The link starts a fresh copy of the same terrain in solo play. In a party, the game
+keeps running between shots and the link opens OpenCraft without a room code or seed. Chat, player labels and
+controls stay out of the picture. Closing the postcard restores your original look.
+
+HDR output is experimental on compatible WebGPU displays. It is disabled on macOS Safari.
+
+## How to play
+
+The keys are positions on the keyboard, so on AZERTY and QWERTZ your fingers stay in the same place. You can change them in
+the settings. This list comes from [bindings.ts](src/input/bindings.ts) and [gamepad.ts](src/input/gamepad.ts).
+
+| | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Walk | W A S D | Left stick |
+| Look | Mouse, or the arrow keys | Right stick |
+| Dig, strike | Left button, or Enter | Right trigger |
+| Place, use, ride. Hold it to lay a row | Right button, or the right Shift | Left trigger |
+| Jump. With a glider in your pack, hold it while you fall | Space | A |
+| Run | R, or W twice | Press the left stick |
+| Sneak | Left Shift, or C | B |
+| Fly, in Creative | U, or Space twice | A twice |
+| Choose on the bar | 1 to 9, or the wheel | LB and RB |
+| Take the block in front in hand | Z, or press the wheel | D-pad left |
+| Pack | E | X |
+| Recipe book | B | In the pack |
+| Swap with the off hand | F | Y |
+| Throw | Q | Hold Y |
+| Eat | G | Hold X |
+| Rest | T | Hold the right stick |
+| Map | M | View |
+| What to do next | O | D-pad right |
+| Change the view | N | Press the right stick |
+| Show the controls | H | Hold View |
+| Pause | P | Menu |
+| **Switch the look** | **F1 Pixel, F2 Voxel, F3 Toon, F4 Real**, or V for all of them | **D-pad up or down** opens the page of looks |
+
+In a shared world, press **J** to send a short phrase or place a marker for your friends.
+
+On PlayDrop, Escape and the Menu button belong to PlayDrop.
+
+**On a phone or tablet**, drag your left thumb to walk and push further to run. Slide on the other side to look
+around. Tap to place or use something. Hold a finger still on a block nearby to dig it. The large button jumps. Hold it to
+glide. There is a setting for left-handed players.
+
+## Run it on your computer
+
+You need [Node](https://nodejs.org) 22.12 or newer, npm, Git and a browser with WebGPU or WebGL 2.
+Use Pixel on older devices. Real can take a few seconds to prepare on first use.
+
+```sh
+git clone https://github.com/playdrop-ai/opencraft-evolution.git
+cd opencraft-evolution
+npm ci
+npm run dev
+```
+
+Then open http://127.0.0.1:5199/. No PlayDrop account is needed. Your worlds are kept in this browser.
+
+The lockfile pins the browser, room server and test dependencies. Run `npm audit` to check them.
+The hosted room uses PlayDrop’s copy of Colyseus and the MongoDB driver. The local server uses the versions in this repository.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the game with live reload |
+| `npm test` | Runs the simulation, rendering and multiplayer suites. Browser tests use Google Chrome. Live database tests require an isolated MongoDB instance. |
+| `npm run typecheck` | Checks the types |
+| `npm run build` | Builds the game into `dist` |
+| `npm run server` | Builds the server for shared worlds into `server/dist` |
+| `npm run package` | Does both builds, checks the limits of PlayDrop and packs everything for it. It uploads nothing |
+
+The package includes the [store art](tools/listing/art.md), screenshots, translations, server and library notices.
+The checked-in catalogue defaults to private. To prepare a public copy after building, run
+`node tools/package.mjs --public`. To include an external movie, add `--trailer /path/to/opencraft.mp4`.
+The [film rig](tools/film/README.md) records the game. Rendered video stays outside Git.
+
+### Local multiplayer
+
+In a second terminal, start the temporary room server from the project folder while `npm run dev` is running.
+
+```sh
+node server/dev.mjs
+```
+
+Open these two addresses in separate browser profiles. Create a shared world in one and enter its code in the other.
+
+```text
+http://127.0.0.1:5199/?room=ws://127.0.0.1:2577&as=Ann@1
+http://127.0.0.1:5199/?room=ws://127.0.0.1:2577&as=Bob@2
+```
+
+This server keeps shared worlds in memory. They are gone when it stops.
+
+To test sign-in, cloud saves and Party joins locally, open the
+[mock host](http://127.0.0.1:5199/tools/mock-host.html?rooms=ws://127.0.0.1:2577&party=on) with both servers running.
+
+More tools, for pictures, sound, measurements and the trailer, are explained in [tools/README.md](tools/README.md).
+
+## How it is built
+
+The browser client uses TypeScript, [three.js](https://threejs.org) and a [subset of PlayDrop’s Avatar Kit](vendor/README.md).
+On PlayDrop it also loads the [platform SDK](src/platform/loader.ts).
+
+1. **World data.** Each 32 × 32 region has a shared mesh format, `RegionMesh` in [src/contract.ts](src/contract.ts).
+2. **Background work.** A [worker](src/world/world.worker.ts) generates terrain, computes lighting and
+   [builds the meshes](src/world/mesher.ts).
+3. **Rendering.** Each [style](src/render/styles) interprets the same blocks with its own surface detail, lighting and effects.
+   Collision, targeting and edits use the same grid across all four styles.
+4. **Switching.** The [style manager](src/render/core/style-manager.ts) builds the look you start with and prepares the
+   others on demand. Once the new look is ready, the wipe takes about a quarter of a second.
+5. **Fair in every look.** How far you can see at night is [one rule](src/render/core/hush.ts) for all four, so that no look
+   hides a danger that another one shows.
+6. **The same result everywhere.** The land uses [integer hashing](src/world/hash.ts). Chance in the simulation comes from
+   [a generator with a seed](src/sim/num.ts), so it repeats. Sine and cosine are our own too, because browsers may round
+   theirs differently.
+7. **Fixed steps.** Players move at 60 steps a second. Creatures, liquids and plants run at 20. Drawing is separate.
+8. **Consistency.** The [parity test](tests/parity.test.ts) replays the same inputs with each look and during transitions.
+   It checks that the simulation ends in the same state every time.
+9. **Sound.** The game [synthesizes the soundtrack and effects](src/audio/synth.ts) in the browser.
+
+Read [Architecture](docs/ARCHITECTURE.md) for implementation details and [Design](docs/DESIGN.md) for game rules and story spoilers.
+
+## Shared worlds and saves
+
+- **One set of rules.** The server runs [the same simulation](server/shared-sim.ts) as the browser. No rule is written twice.
+- **You send what your hands do.** The browser sends [presses and turns](src/net/inputs.ts), never a position or a block. The
+  [room](server/room.ts) plays them and answers. Your own moves [show at once](src/net/guest-sim.ts) and are corrected if the
+  room disagrees.
+- **Small saves.** A world is its seed plus [your changes](src/world/edits.ts), never whole chunks of land. All your own worlds
+  share [one document](src/platform/cloud/doc.ts) of less than a megabyte.
+- **Two devices.** If you played on both, their changes are [merged](src/platform/cloud/merge.ts) region by region.
+
+## What PlayDrop does for this game
+
+[PlayDrop](https://www.playdrop.ai) hosts web games, gives each one a page, and runs them on its website and in its apps for iOS,
+Android, Windows and macOS. If you make games, this is what this project did not have to build itself.
+
+| PlayDrop gives | How this game uses it | Where in the code | Guide |
+| --- | --- | --- | --- |
+| **Hosting** | One package with the built game, the server and the listing | [package.mjs](tools/package.mjs) | [Packaging](https://www.playdrop.ai/create/learn/packaging) |
+| **A frame around the game** | Pause and resume, sound permission, language, room for PlayDrop's own buttons | [host.ts](src/platform/host.ts) | [Lifecycle](https://www.playdrop.ai/create/learn/lifecycle) |
+| **Cloud saves** | Your worlds follow you to another device | [src/platform/cloud](src/platform/cloud) | [Cloud saves](https://www.playdrop.ai/create/learn/cloud-saves) |
+| **A realtime game server** | Shared worlds run in Colyseus rooms and are stored in the game's own MongoDB database. PlayDrop checks who each player is | [server](server/index.ts), [connect.ts](src/net/connect.ts) | [Game servers](https://www.playdrop.ai/create/learn/game-servers) |
+| **A social network** | You can invite a friend with a link, or arrive together as a party of up to four. The catalogue asks for room voice, which PlayDrop runs where it is available | [share.ts](src/platform/share.ts), [course.ts](src/app/course.ts) | [Friends](https://www.playdrop.ai/create/learn/social), [Parties](https://www.playdrop.ai/create/learn/online-party) |
+| **Achievements** | 14 goals with icons | [goals.ts](src/platform/goals.ts) | [Achievements](https://www.playdrop.ai/create/learn/achievements) |
+| **Listing, search and distribution** | One file holds the title, copy in twenty languages, tags and links to the pictures. PlayDrop lists public games, and their pages are open to search engines | [catalogue.json](catalogue.json) | [Reach](https://www.playdrop.ai/create/learn/distribution) |
+| **Ways to earn** | See below | [review.ts](src/platform/review.ts) | [Monetization](https://www.playdrop.ai/create/learn/monetization) |
+
+On PlayDrop, sign in to play with friends. Solo play works as a guest. Voice availability depends on the host app.
+The game can ask for a review after a player restores a Waylamp. PlayDrop controls whether to show the prompt.
+
+## Testing and credits
+
+The browser checks use Google Chrome, including simulated touch and gamepad input. Actual phones, controllers, browsers
+and graphics drivers can behave differently. If you encounter a problem, include your device, browser, graphics style
+and steps to reproduce it when you [open an issue](https://github.com/playdrop-ai/opencraft-evolution/issues).
+Please keep account information and world invite codes out of reports.
+
+PlayDrop started OpenCraft Evolution in December 2026. Claude Code and Codex helped write the simulation, art tools,
+translations, tests and release scripts. The game draws its own world in the browser.
+
+## Contribute
+
+Bug reports, ideas and changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how. For a security problem please read
+[SECURITY.md](SECURITY.md) first.
+
+## License and origin
+
+OpenCraft's code is available under the [MIT license](LICENSE). Keep the license and copyright notice with copies.
+See [Credits](docs/CREDITS.md) for third-party materials, licensing and acknowledgements.
+
+- We created the [covers and icon](tools/listing/art.md) with AI image generation. All eight screenshots show the running game.
+- The project generates the blocks, recipes, item icons, Pixel lettering, sounds, music and most surface patterns in code.
+  Real also uses processed CC0 photographs.
+- The animal models come from the project's sculpting scripts. The cow, horse and wolf use PlayDrop's wildlife pack.
+- The [bundled Avatar Kit subset](vendor/README.md) is MIT licensed. That grant covers only the included skeleton, animator,
+  motions and their support files. The Voxel, Toon and Real character models began in PlayDrop's Character Studio.
+
+The game contains [three.js](https://github.com/mrdoob/three.js) (MIT). Every build carries the license of each library in it in
+`third-party-notices.txt`. The server uses [Colyseus](https://github.com/colyseus/colyseus) (MIT) and the
+[MongoDB driver](https://github.com/mongodb/node-mongodb-native) (Apache 2.0), which its host provides.
+[docs/CREDITS.md](docs/CREDITS.md) names everything that comes from others, with its license, and the published formulas we used. The
+build puts that whole list into `third-party-notices.txt` too, and the game shows it under Settings, Credits.

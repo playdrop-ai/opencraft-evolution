@@ -1,0 +1,13 @@
+{
+ "name": "sand",
+ "metres": 1.8,
+ "low": -0.00865626239683479,
+ "high": 0.009065172006376113,
+ "mean": [
+  0.3899,
+  0.3179,
+  0.218
+ ],
+ "rough": 0.919,
+ "note": "the grain of red_sand in the colour of quartz sand, ripples and grit of our own"
+}

@@ -1,0 +1,13 @@
+{
+ "name": "clay",
+ "metres": 1.6,
+ "low": -0.03618786209262907,
+ "high": 0.02603606574703011,
+ "mean": [
+  0.168,
+  0.166,
+  0.157
+ ],
+ "rough": 0.675,
+ "note": "sand_01, coloured as river clay"
+}

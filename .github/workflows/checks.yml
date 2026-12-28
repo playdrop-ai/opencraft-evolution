@@ -1,0 +1,96 @@
+# Type check, tests and both builds. It publishes nothing and needs no secrets.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run server
+      # The second experiment uses the same libraries. Its world cannot be built here, its code can be checked.
+      # One test asks the Python tool that places things in Blender, which counts with numpy.
+      - if: hashFiles('boathouse/package.json') != ''
+        run: python3 -m pip install --quiet --break-system-packages numpy
+      - if: hashFiles('boathouse/package.json') != ''
+        run: npm run check && npm test
+        working-directory: boathouse
+
+  # The tests play whole evenings and shared worlds, so they run in six parts side by side.
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run server
+      - run: npx vitest run --shard=${{ matrix.part }}/6
+
+  # Shared worlds in a real MongoDB, by itself and as a replica set of one. Everywhere else a stand-in takes its place. PlayDrop does not
+  # say which version it runs: 9.0 is the newest its driver knows, and 8.0 the one before. A push tries one of the four, a pull request all.
+  database:
+    name: database (${{ matrix.mongo }}${{ matrix.set && ', replica set' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mongo: ${{ fromJSON(github.event_name == 'push' && '["8.0"]' || '["8.0", "9.0"]') }}
+        set: ${{ fromJSON(github.event_name == 'push' && '["--replSet=rs0 --keyFile=/tmp/key"]' || '["", "--replSet=rs0 --keyFile=/tmp/key"]') }}
+    services:
+      mongo:
+        image: mongo:${{ matrix.mongo }}
+        ports: ["127.0.0.1:27017:27017"]
+        # Made up for a database that is gone when this job ends.
+        env:
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: ${{ github.run_id }}
+        command: bash -c "echo opencraft > /tmp/key; chmod 400 /tmp/key; chown mongodb /tmp/key; exec docker-entrypoint.sh mongod ${{ matrix.set }}"
+        options: --health-cmd "mongosh --quiet --eval 'db.hello()'" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: matrix.set
+        run: docker exec ${{ job.services.mongo.id }} mongosh --quiet -u root -p ${{ github.run_id }} --eval 'rs.initiate({ _id:"rs0", members:[{ _id:0, host:"127.0.0.1:27017" }] })'
+      # Tells which server is tested: the package holds one with the same sum.
+      - run: npm run server && sha256sum server/dist/index.mjs
+      - run: npx vitest run tests/net-mongo.test.ts --reporter=verbose
+        env:
+          OC_MONGO: mongodb://root:${{ github.run_id }}@127.0.0.1:27017

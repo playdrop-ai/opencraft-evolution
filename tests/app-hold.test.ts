@@ -1,0 +1,184 @@
+/** Who holds the game, and whether the hands reach the world. The app's own rules, run on a stand-in for the page. */
+import { doc, StandIn, win } from "./stand-in-page";
+import { describe, expect, it, vi } from "vitest";
+import { App } from "../src/app/app";
+import { CameraRig, drowned } from "../src/app/camera";
+import { handsFree, marksOf } from "../src/app/hold";
+import { LaySwitch } from "../src/app/lay";
+import { familyAt } from "../src/app/land";
+import { Session } from "../src/app/session";
+import { ALMANAC_TEXT, GOAL_TEXT, NOTICE_TEXT } from "../src/content/story";
+import type { FrameView } from "../src/contract";
+import { InputHub } from "../src/input";
+import type { Preview } from "../src/sim";
+import { GameUI, setLanguage, type HudState } from "../src/ui";
+import { Questions } from "../src/ui/questions";
+import { LoadingPage } from "../src/ui/screens/full";
+import { tMaybe } from "../src/ui/text";
+import { en } from "../src/ui/text/en";
+import { fr } from "../src/ui/text/fr";
+import { FAR, FLOOR, FakeWorld } from "./sim-fake-world";
+
+/** The app without its start: only what decides about the hands, with the real hub and the real questions of the interface. */
+function app(o: { shared?: boolean } = {}) {
+  const surface = new StandIn(); (surface as { ownerDocument?: unknown }).ownerDocument = doc;
+  const hub = new InputHub({ surface, win, pads: () => null } as never), ui = Object.create(GameUI.prototype);
+  Object.assign(ui, { hub, screen: "", asking: null, before: null, ctx: { cue() {} }, el: new StandIn(), stage: { dir: "ltr" }, inWorld: true, host: {} });
+  ui.questions = new Questions((q) => ui.showQuestion(q));
+  const host = { paused: false, who: { skin: null } }, seen: string[] = [], a = Object.create(App.prototype);
+  Object.assign(a, { hub, ui, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host }, session: { shared: !!o.shared }, looks: { now: "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
+  ui.host = a.host();                                     // the real answers of the app to the interface
+  return { a, hub, ui, host, seen, frame: () => a.setHands(), pause: (on: boolean) => { host.paused = on; a.setHands(); } };
+}
+
+describe("the hands", () => {
+  it("are free in a world and nowhere else, and each thing alone holds them", () => {
+    const free = { playing: true, covered: false, page: false, dark: false }; expect(handsFree(free)).toBe(true);
+    for (const change of [{ playing: false }, { covered: true }, { page: true }, { dark: true }]) expect(handsFree({ ...free, ...change })).toBe(false);
+  });
+  it("come back after a question that came while the host had the game paused, answered or taken away", () => {
+    for (const end of ["answered", "taken away", "answered under the cover"] as const) {
+      const k = app(); k.frame(); expect(k.hub.getMode()).toBe("play");
+      k.pause(true); expect(k.hub.getMode()).toBe("menu");
+      void k.ui.ask({ title: "The gate stays shut", text: "", yes: "OK", no: null }); k.frame();
+      if (end === "answered under the cover") { k.ui.questions.answer(true); expect(k.hub.getMode(), "not even until the next frame").toBe("menu"); k.frame(); expect(k.hub.getMode(), "still covered").toBe("menu"); k.pause(false); }
+      else { k.pause(false); expect(k.hub.getMode(), "the question is still there").toBe("menu"); if (end === "answered") k.ui.questions.answer(true); else k.ui.withdraw(); }
+      k.frame(); expect([end, k.ui.blocking, k.hub.getMode()]).toEqual([end, false, "play"]);
+    }
+  });
+});
+
+describe("a cover over the game", () => {
+  it("lets the maker of a shared world let go of everything and then be away, so the room looks after them", () => {
+    for (const shared of [true, false]) {
+      const k = app({ shared }), runs: number[] = []; Object.assign(k.a, { covered: 0, run: (_: unknown, dt: number) => runs.push(dt) });
+      for (let i = 0; i < 60 * 60; i++) k.a.underCover(1 / 60);
+      // Every button comes up within a few ticks. A room calls somebody away who has been silent for two seconds (tests/net-absent.test.ts).
+      if (shared) { expect(runs.length).toBeGreaterThan(10); expect(runs.length).toBeLessThan(60); } else expect(runs).toEqual([]);
+    }
+  });
+});
+
+describe("graphics that go away", () => {
+  /** What the app hands to the renderer when it opens it. */
+  async function opened(o: { shared?: boolean } = {}) {
+    const k = app(o), core = await import("../src/render/core"); let given: Parameters<typeof core.RenderCore.open>[0] | null = null;
+    const open = vi.spyOn(core.RenderCore, "open").mockImplementation(async (x) => { given = x; throw new Error("enough"); });
+    Object.assign(k.a, { opening: {}, settings: { quality: "auto" }, canvas: null }); k.ui.loading = () => undefined;
+    await k.a.openCore().catch(() => undefined); open.mockRestore(); return { ...k, given: given! };
+  }
+  it("hold the hands until a picture is there again, and the look that stands in is shown without being chosen", async () => {
+    const k = await opened(); k.frame(); expect(k.hub.getMode()).toBe("play");
+    k.given.onLost!(); expect([k.a.dark, k.hub.getMode()]).toEqual([true, "menu"]);
+    k.frame(); expect(k.hub.getMode()).toBe("menu");
+    k.given.onShow!("pixel"); expect([k.a.dark, k.hub.getMode(), k.seen]).toEqual([false, "play", ["pixel"]]);
+  });
+  it("keep the hands also when a question is answered meanwhile", async () => {
+    const k = await opened(); k.frame(); k.given.onLost!(); void k.ui.ask({ title: "A friend is here", text: "", yes: "OK", no: null }); k.ui.questions.answer(true); expect(k.hub.getMode()).toBe("menu");
+    k.given.onShow!("voxel"); expect(k.hub.getMode()).toBe("play");
+  });
+  it("end the painting of small pictures when nothing brings them back", () => {
+    const k = app(), dispose = vi.fn(), quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    Object.assign(k.a, { dead: false, core: { running: true }, looks: { dispose }, course: { failed() {} } }); k.ui.loading = () => undefined;
+    k.a.failed(new Error("gone")); k.a.failed(new Error("again")); quiet.mockRestore(); expect(dispose).toHaveBeenCalledTimes(1);
+  });
+  it("end on a page that says the picture was lost, and not that the device cannot play", async () => {
+    const k = await opened(), shown: unknown[] = [], quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    Object.assign(k.a, { dead: false, core: { running: true }, looks: { dispose() {} }, course: { failed() {} } }); k.ui.loading = (_: number, stage: string, press: unknown) => shown.push([stage, typeof press]);
+    const memory = new Map<string, string>(); vi.stubGlobal("sessionStorage", { getItem: (n: string) => memory.get(n) ?? null, setItem: (n: string, v: string) => memory.set(n, v), removeItem: (n: string) => memory.delete(n) });
+    k.given.onFatal!("gone"); expect(shown).toEqual([["lost", "function"]]);
+    // A browser that refuses graphics for a while does so after the reload as well, and that is still no fault of the device.
+    for (const [before, says] of [["lost", "lost"], ["nothing", "failed"]]) {
+      if (before === "nothing") memory.clear();
+      const next = await opened(); Object.assign(next.a, { dead: false, core: null, platform: { fail() {} }, looks: { dispose() {} }, course: { failed() {} }, openCore: async () => { throw new Error("refused"); }, bootFailed() {} }); shown.length = 0;
+      next.ui.loading = k.ui.loading; await next.a.boot(); expect(shown).toEqual([[says, "function"]]);
+    }
+    quiet.mockRestore(); vi.unstubAllGlobals();
+    Object.assign(StandIn.prototype, { getTotalLength: () => 1, getPointAtLength: () => ({ x: 0, y: 0 }) });
+    const page = new LoadingPage(); page.stage = "lost"; page.press = () => undefined; page.render();
+    expect((page as unknown as { words: HTMLElement }).words.textContent).toBe(en["look.lost"]);
+  });
+  it("leave an open page open when they come back", async () => {
+    const k = await opened(); k.ui.screen = "bag"; k.given.onLost!(); k.given.onShow!("voxel"); k.frame(); expect(k.hub.getMode()).toBe("menu");
+  });
+});
+
+describe("the picture", () => {
+  it("has the water's veil from the first moment on in which the eye is under, and not above the surface", () => {
+    const w = new FakeWorld(); w.put(0, FLOOR + 1, 0, "water"); w.put(0, FLOOR + 2, 0, "water");
+    const at = (y: number) => drowned({ x: 0.5, y, z: 0.5 }, w);
+    expect([at(FLOOR + 1.5), at(FLOOR + 2.5), at(FLOOR + 2.95), at(FLOOR + 3.5)]).toEqual([true, true, false, false]); expect(drowned({ x: 5.5, y: FLOOR + 1.5, z: 0.5 }, w), "air is not water").toBe(false);
+  });
+  it("promises no block where none goes down: under a page, and in a shared world that is full", () => {
+    const at = { x: 1 } as Preview, sim = { preview: vi.fn(() => at) };
+    expect(marksOf(sim, { hidden: false, full: false })).toBe(at); expect(marksOf(sim, { hidden: true, full: false })).toBeNull(); expect(marksOf(sim, { hidden: false, full: true })).toBeNull(); expect(sim.preview).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("one frame of the app", () => {
+  const land = (w = new FakeWorld()) => Object.assign(w, { spawn: { x: 0.5, y: FLOOR + 1, z: 0.5 }, waylamps: FAR, hash: () => "" });
+  /** A world that runs under the real frame, with nobody behind the sound and the pages. */
+  function running(o: { shared?: boolean; world?: FakeWorld } = {}) {
+    const k = app(o), world = land(o.world), session = new Session({ world, mode: "journey" }), huds: HudState[] = [], plans: unknown[] = [];
+    if (o.shared) Object.defineProperty(session, "shared", { value: true });
+    const nothing = () => undefined, core = { sign: nothing, handle: nothing, plan: (at: unknown) => { plans.push(at); } };
+    Object.assign(k.a, { land: { world }, session, rig: new CameraRig(), settings: { fov: 70 }, opening: { fov: null, still: false, clean: false }, canvas: { clientWidth: 844, clientHeight: 390, getBoundingClientRect: () => ({ left: 0, top: 0, width: 844, height: 390 }) }, clock: 0, quiet: 0, helper: null, stations: new Set(["hands"]), core, audio: { sign: nothing, event: nothing }, friends: { play: null, worldFull: false, tags: () => [], marks: () => [], way: () => null }, lay: { update: nothing } });
+    k.ui.update = (h: HudState) => { huds.push(h); }; k.ui.event = nothing;
+    k.a.help(session, "all");
+    const frame = (dt = 1 / 60) => { k.a.setHands(); return k.a.playFrame(session, dt) as FrameView; };
+    return { ...k, world, session, huds, plans, run: frame, frames: (n: number) => { for (let i = 0; i < n; i++) frame(); } };
+  }
+  it("lets a solo world stand still while there is no picture, says so in both languages, and goes on by itself", () => {
+    const k = running(); k.frames(10); const { sim } = k.session, at = sim.tick; expect(at).toBeGreaterThan(5); expect(k.huds.at(-1)!.said).toBeNull();
+    k.a.dark = true; k.frames(60); expect(sim.tick).toBe(at); expect(k.huds.at(-1)!.said!.text).toBe(en["looks.lost"]);
+    setLanguage("fr"); k.run(); expect(k.huds.at(-1)!.said!.text).toBe(fr["looks.lost"]); setLanguage("en");
+    k.a.dark = false; k.frames(10); expect(sim.tick).toBeGreaterThan(at); expect(k.huds.at(-1)!.said).toBeNull();
+  });
+  it("does not stop a shared world for it: its maker only stands still", () => {
+    const k = running({ shared: true }); k.frames(5); k.hub.setMode("play"); k.a.dark = true; const { sim } = k.session, at = sim.tick, { x, z } = sim.player;
+    k.run(); (k.hub as unknown as { held: Set<string> }).held.add("forward"); k.frames(60);
+    expect(sim.tick).toBeGreaterThan(at + 50); expect([sim.player.x, sim.player.z]).toEqual([x, z]); expect(k.huds.at(-1)!.said!.text).toBe(en["looks.lost.shared"]);
+  });
+  it("never draws the eye under water without the water, on the way in and on the way out", () => {
+    const world = new FakeWorld(); for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) for (let y = -6; y <= 0; y++) world.put(x, FLOOR + y, z, "water");
+    const k = running({ world }), p = k.session.sim.player; let under = 0, over = 0; p.y = p.py = FLOOR + 4;
+    for (let i = 0; i < 400; i++) {
+      if (i >= 200 && i < 240) p.vy = 8;
+      const f = k.run(1 / 97), wet = drowned(f.camera, world); expect(f.underwater, `frame ${i}`).toBe(wet); if (wet) under++; else over++;
+    }
+    expect(under).toBeGreaterThan(20); expect(over).toBeGreaterThan(60);
+  });
+  it("shows the renderer where the next block would stand, but not in a world that is full", () => {
+    const k = running({ shared: true }); k.session.sim.player.slots[0] = { item: "dirt", count: 3 }; k.hub.pitch = -0.8; k.frames(5);
+    expect(k.plans.at(-1)).toMatchObject({ why: null }); k.a.friends.worldFull = true; k.run(); expect(k.plans.at(-1)).toBeNull();
+  });
+  it("shows every line the almanac and the guide have, in the language of the player, without a list of its own", () => {
+    const k = running(), host = k.a.host(), lines = host.almanac()!; expect(lines.map((l: { id: string }) => l.id).sort()).toEqual(Object.keys(ALMANAC_TEXT).sort());
+    const plain = (text: string) => text.replace(/\u00a0/g, " "), said = (key: string) => plain(tMaybe(key, "?"));
+    for (const lang of ["en", "fr"] as const) {
+      setLanguage(lang);
+      for (const { id } of lines) expect([said(`almanac.${id}`), said(`almanac.${id}.hint`)]).toEqual([plain(ALMANAC_TEXT[id as keyof typeof ALMANAC_TEXT].title[lang]), plain(ALMANAC_TEXT[id as keyof typeof ALMANAC_TEXT].hint[lang])]);
+      for (const [id, text] of Object.entries(GOAL_TEXT)) expect(said(`goal.${id}`), id).toBe(plain(text.title[lang]));
+      for (const [id, text] of Object.entries(NOTICE_TEXT)) expect(said(`goal.say.${id}`), id).toBe(plain(text[lang]));
+    }
+    setLanguage("en"); Object.assign(k.a, { session: new Session({ world: land(), mode: "workshop" }) }); expect(host.almanac(), "a Workshop has no list").toBeNull();
+  });
+  it("asks for the steps of friends when it enters a shared world, and tells the sound that air is nothing", async () => {
+    const k = app(), world = land(), { sim } = new Session({ world, mode: "journey" }), play = { sim: Object.assign(sim, { friendSteps: false, ledger: { onRefused: null } }), info: { mode: "journey" }, code: "ABCDEFGH" }, enter = vi.fn(async () => play);
+    Object.assign(k.a, { booted: Promise.resolve(), sew() {}, friends: { enter, play }, course: { way: (gate: object) => ({ ...gate, anew: false }) }, land: { world }, platform: { saves: { pref: () => undefined } }, arrive: async () => false });
+    await k.a.openGate({ code: "ABCDEFGH" }, () => true); expect(play.sim.friendSteps).toBe(true); expect(enter, "the course says how").toHaveBeenCalledWith({ code: "ABCDEFGH", anew: false, create: undefined, bring: undefined });
+    world.put(0, FLOOR + 1, 0, "water"); expect([familyAt(world, 0, FLOOR + 1, 0), familyAt(world, 0, FLOOR + 5, 0), familyAt(undefined, 0, 0, 0), familyAt(world, 0, FLOOR, 0)]).toEqual(["liquid", "", "", "earth"]);
+  });
+});
+
+describe("the row switch", () => {
+  it("counts only while a block for rows is in hand, says once what it does, and starts dark in every world", () => {
+    const hub = { laying: false }, told = vi.fn(), s = new LaySwitch(hub, told), el = s.el as unknown as StandIn, press = () => el.fire("pointerdown", { preventDefault() {}, stopPropagation() {} });
+    s.update("dirt"); expect([el.hidden, hub.laying]).toEqual([false, false]);
+    press(); expect([hub.laying, told.mock.calls.length]).toEqual([true, 1]);
+    s.update("wood_pickaxe"); expect([el.hidden, hub.laying], "a pick always digs").toEqual([true, false]);
+    s.update("stone_bricks"); expect(hub.laying).toBe(true);
+    press(); expect([hub.laying, told.mock.calls.length]).toEqual([false, 1]);
+    press(); s.reset(); s.update("dirt"); expect(hub.laying).toBe(false);
+  });
+});

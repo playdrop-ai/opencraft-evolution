@@ -1,0 +1,14 @@
+{
+ "name": "oak_planks",
+ "metres": 1.8571428571428572,
+ "low": -0.0060186035931110386,
+ "high": 0.0020492851792369053,
+ "mean": [
+  0.235,
+  0.155,
+  0.088
+ ],
+ "rough": 0.777,
+ "note": "weathered_brown_planks, cut into pieces",
+ "rows": 7
+}

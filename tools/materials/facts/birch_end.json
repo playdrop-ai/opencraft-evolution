@@ -1,0 +1,13 @@
+{
+ "name": "birch_end",
+ "metres": 1.0,
+ "low": -0.011747762805316597,
+ "high": 0.001577836535579997,
+ "mean": [
+  0.4381,
+  0.3348,
+  0.2419
+ ],
+ "rough": 0.834,
+ "note": "own rings, stains from rock_boulder_dry, rim from birch_bark"
+}

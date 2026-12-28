@@ -1,0 +1,212 @@
+{
+ "seed": 7,
+ "views": [
+  {
+   "name": "plains",
+   "region": "plains",
+   "pos": [
+    336.5,
+    52.62,
+    96.5
+   ],
+   "look": [
+    160,
+    -5
+   ],
+   "score": 7.17
+  },
+  {
+   "name": "forest",
+   "region": "forest",
+   "pos": [
+    96.5,
+    51.62,
+    -95.5
+   ],
+   "look": [
+    40,
+    -5
+   ],
+   "score": 5.99
+  },
+  {
+   "name": "birch_forest",
+   "region": "birch_forest",
+   "pos": [
+    -95.5,
+    50.62,
+    -47.5
+   ],
+   "look": [
+    80,
+    -5
+   ],
+   "score": 6.23
+  },
+  {
+   "name": "taiga",
+   "region": "taiga",
+   "pos": [
+    -47.5,
+    54.62,
+    360.5
+   ],
+   "look": [
+    160,
+    -5
+   ],
+   "score": 6.31
+  },
+  {
+   "name": "snowy_peaks",
+   "region": "snowy_peaks",
+   "pos": [
+    -143.5,
+    87.62,
+    -143.5
+   ],
+   "look": [
+    20,
+    -5
+   ],
+   "score": 4.73
+  },
+  {
+   "name": "desert",
+   "region": "desert",
+   "pos": [
+    144.5,
+    55.62,
+    -167.5
+   ],
+   "look": [
+    140,
+    -5
+   ],
+   "score": 7.8
+  },
+  {
+   "name": "red_canyon",
+   "region": "red_canyon",
+   "pos": [
+    264.5,
+    72.62,
+    -215.5
+   ],
+   "look": [
+    40,
+    -5
+   ],
+   "score": 5.72
+  },
+  {
+   "name": "swamp",
+   "region": "swamp",
+   "pos": [
+    96.5,
+    42.62,
+    240.5
+   ],
+   "look": [
+    140,
+    -5
+   ],
+   "score": 8.83
+  },
+  {
+   "name": "caves",
+   "region": "caves",
+   "pos": [
+    96.5,
+    25.62,
+    -95.5
+   ],
+   "look": [
+    -120,
+    -2
+   ],
+   "score": 7.6
+  },
+  {
+   "name": "water",
+   "region": "snowy_peaks",
+   "pos": [
+    64.5,
+    43.62,
+    16.5
+   ],
+   "look": [
+    20,
+    -5
+   ],
+   "score": 20.67
+  },
+  {
+   "name": "waylamp",
+   "region": "taiga",
+   "pos": [
+    0.5,
+    49.62,
+    166.5
+   ],
+   "look": [
+    -160,
+    -5
+   ],
+   "score": 24.21
+  },
+  {
+   "name": "waylamp_lit",
+   "region": "taiga",
+   "pos": [
+    -12.5,
+    49.62,
+    169.5
+   ],
+   "look": [
+    -106,
+    -1
+   ],
+   "score": 11.43,
+   "time": 0.75,
+   "put": [
+    "waylamp_lit@0,50,176"
+   ]
+  },
+  {
+   "name": "camp_lit",
+   "region": "snowy_peaks",
+   "pos": [
+    64.5,
+    43.62,
+    16.5
+   ],
+   "look": [
+    44,
+    -1
+   ],
+   "score": 32.86,
+   "time": 0.75,
+   "hush": true,
+   "put": [
+    "lantern@35,42,-15",
+    "lantern@31,42,-15",
+    "lantern@32,42,-18",
+    "lantern@36,42,-19",
+    "crafting_table@33,42,-16",
+    "furnace:32@34,42,-16",
+    "chest@31,42,-17",
+    "red_wool@33,42,-15",
+    "oak_log@35,42,-18",
+    "oak_planks@34,42,-19",
+    "oak_planks@33,42,-19",
+    "oak_log@35,43,-18",
+    "oak_planks@34,43,-19",
+    "oak_planks@33,43,-19",
+    "oak_log@35,44,-18",
+    "oak_planks@34,44,-19",
+    "oak_planks@33,44,-19"
+   ]
+  }
+ ]
+}

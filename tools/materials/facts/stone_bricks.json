@@ -1,0 +1,16 @@
+{
+ "name": "stone_bricks",
+ "metres": 2.0,
+ "low": -0.011393237102311105,
+ "high": 0.01162811645772308,
+ "mean": [
+  0.19,
+  0.185,
+  0.175
+ ],
+ "rough": 0.822,
+ "note": "stones cut from rock_boulder_dry and rock_face_03",
+ "rows": 1,
+ "bond": 1,
+ "upright": true
+}

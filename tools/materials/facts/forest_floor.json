@@ -1,0 +1,13 @@
+{
+ "name": "forest_floor",
+ "metres": 1.6,
+ "low": -0.021706935251131654,
+ "high": 0.01924356259405613,
+ "mean": [
+  0.088,
+  0.058,
+  0.034
+ ],
+ "rough": 0.815,
+ "note": "leaves of LeafSet014, 016, 024 and 030, withered, on forest_ground_04; own needles and twigs"
+}

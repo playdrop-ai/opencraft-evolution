@@ -1,0 +1,14 @@
+node_modules
+dist/
+target/
+captures/
+shots/
+*.log
+.DS_Store
+.env*
+listing/videos/
+.vite-ground
+.serve.pid
+*.pyc
+__pycache__/
+tools/materials/work/
