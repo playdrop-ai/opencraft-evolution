@@ -191,7 +191,13 @@ class ToonStyle implements StyleRenderer {
     }
   }
 
-  sleep(): void { this.light.sleep(); }
+  sleep(): void {
+    this.light.sleep();
+  }
+  trim(): void {
+    // Both arrays are painted once in RAM. Dispose only the GPU copies between visits.
+    for (const t of [this.paint.marks, this.paint.pictures]) { t.dispose(); t.needsUpdate = true; }
+  }
   objectMaterial(look: ObjectLook): THREE.Material { return this.objects.material(look); }
   blockPaint(at: BlockPlace): BlockPaint { return carriedPaint(this.kit, at); }
   /**

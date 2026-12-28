@@ -23,7 +23,12 @@ ONLY="entrance|split" node tools/film/selfcheck.mjs           # only the checks 
 
 It needs what the project has (three, vite, playwright-core, esbuild), an installed Chrome, and `ffmpeg` 4.4 or newer.
 
-## The 30-second store film
+## The launch films
+
+YouTube, TikTok and both slots of the PlayDrop listing have cuts of their own: `launch`, `launch-tall`, `store-wide` and `store-tall`.
+[LAUNCH.md](LAUNCH.md) says what to record, what to look at and how to end them. They borrow takes from the film below, so record that one first.
+
+## The 30-second film
 
 With the workspace and command above, these steps make the English launch cut. Allow at least 20 GiB of free space
 outside the checkout. The last group shot runs three clients. Tavi's camera records all four looks of that one moment.
@@ -42,12 +47,12 @@ It renders new cameras at 1080 × 1920 and shows the four views of the party in 
 Both `cut` commands verify the encoded frame sizes, frame count, timing, audio sync, loudness
 and fast start. Check both store cuts in a player. The on-screen words use the selected film
 language. The listing translates each cut's title and description in all supported languages.
-After building the client and server, include either or both cuts.
+After building the client and server, include either or both store cuts.
 
 ```sh
 node tools/package.mjs --public \
-  --trailer "$OC_FILM_DIR/evolution/evolution-en-store.mp4" \
-  --trailer-portrait "$OC_FILM_DIR/evolution-tall/evolution-tall-en-store.mp4"
+  --trailer "$OC_FILM_DIR/store-wide/store-wide-none-store.mp4" \
+  --trailer-portrait "$OC_FILM_DIR/store-tall/store-tall-none-store.mp4"
 ```
 
 Keep the store cuts and the larger masters outside Git. The game runs without any film files.
@@ -426,7 +431,8 @@ for the sound) and `take.json`. Fifteen seconds in four styles with depth are ab
 
 ## Store film and earlier drafts
 
-The listing uses [`films/evolution.mjs`](films/evolution.mjs), the [30-second store film](#the-30-second-store-film) above.
+The listing uses [`films/store-wide.mjs`](films/store-wide.mjs) and [`films/store-tall.mjs`](films/store-tall.mjs), see [LAUNCH.md](LAUNCH.md).
+[`films/evolution.mjs`](films/evolution.mjs), the [30-second film](#the-30-second-film) above, and its tall version came before them and lend them takes.
 
 `films/trailer.mjs` (35 seconds, 1920x1080), `films/teaser-wide.mjs` (20 seconds, 1920x1080) and `films/teaser-tall.mjs` (12 seconds, 1080x1920) are cut from
 the scenes in `films/scenes.mjs`. They are made with one command, `film final trailer teaser-wide teaser-tall`. A shot is changed in `scenes.mjs`; the tall teaser

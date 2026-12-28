@@ -75,6 +75,11 @@ export class Looks {
     return true;
   }
 
+  /** A fresh renderer gets a fresh set of styles, even ones the previous device rejected. */
+  resetStatus(): void {
+    this.asked = null;
+    for (const id of STYLES) this.onStatus({ id, state: "unloaded", progress: 0 });
+  }
   onStatus(s: StyleStatus): void {
     if (s.state === "failed" && s.id === this.asked) this.asked = null;
     this.ui?.setLookStatus(s.id, { state: s.state === "unloaded" ? "waiting" : s.state, progress: s.progress });

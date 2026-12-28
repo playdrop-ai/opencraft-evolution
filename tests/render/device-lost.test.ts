@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three/webgpu";
 import type { FrameView, StyleId } from "../../src/contract";
 import type { DeviceOptions } from "../../src/render/core/device";
-import type { StyleLoader } from "../../src/render/types";
+import { GraphicsLostError, type StyleLoader } from "../../src/render/types";
 
 const card = vi.hoisted(() => ({ open: null as unknown as (o: unknown) => Promise<unknown> }));
 vi.mock("../../src/render/core/device", () => ({ openDevice: (o: unknown) => card.open(o) }));
@@ -37,7 +37,7 @@ function setup(backend: "webgpu" | "webgl2" = "webgpu") {
     render: () => { state.drawn.push(id); }, objectMaterial: () => new THREE.MeshBasicNodeMaterial(),
   }) as never;
   const canvas = { clientWidth: 320, clientHeight: 180, width: 0, height: 0, getContext: () => ({ isContextLost: () => gl.lost }) } as unknown as HTMLCanvasElement;
-  const open = (style: StyleId = "voxel") => RenderCore.open({ canvas, style, loaders: { pixel: loader("pixel"), voxel: loader("voxel"), toon: loader("toon") }, onLost: () => said.push("lost"), onShow: (id) => said.push(id), onFatal: () => said.push("fatal") });
+  const open = (style: StyleId = "voxel", conservativeStart = false) => RenderCore.open({ canvas, style, conservativeStart, loaders: { pixel: loader("pixel"), voxel: loader("voxel"), toon: loader("toon") }, onLost: () => said.push("lost"), onShow: (id) => said.push(id), onFatal: () => said.push("fatal") });
   const start = async (style?: StyleId) => { state.stuck = 0; const wait = open(style); await vi.advanceTimersByTimeAsync(1000); return wait; };
   return { opened, said, gl, state, open, start, lose: (n = opened.length - 1) => { opened[n].onLost?.("test"); } };
 }
@@ -76,6 +76,14 @@ describe("a lost graphics device", () => {
     lose(1);                                               // an old device has nothing more to say
     await seconds(1);
     expect(opened.length).toBe(3);
+  });
+
+  it("lets the app try a fresh canvas immediately on a loss during the initial compile", async () => {
+    const { opened, said, state, open, lose } = setup();
+    state.stuck = 1;
+    const failed = expect(open("voxel", true)).rejects.toBeInstanceOf(GraphicsLostError);
+    await seconds(0.1); lose(); await seconds(0.1); await failed;
+    expect([opened.length, said, opened[0].disposed]).toEqual([1, [], [false]]);
   });
 
   it("starts over when the very first device is lost before anything was on screen", async () => {
@@ -157,10 +165,11 @@ describe("the first start", () => {
     expect([said, core.styles.active, core.running]).toEqual([["pixel"], "pixel", true]);
   });
   it("fails when no style can be built", async () => {
-    const { state, open } = setup();
+    const { state, open, opened } = setup();
     for (const id of ["pixel", "voxel", "toon"] as const) state.broken.add(id);
     const failed = vi.fn(); void open().catch(failed);
     await seconds(1);
     expect(failed).toHaveBeenCalledOnce();
+    expect(opened[0].disposed).toEqual([false]);
   });
 });

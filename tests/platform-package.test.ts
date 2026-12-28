@@ -175,7 +175,11 @@ describe("the packager", () => {
     const app = JSON.parse(r.files[0].bytes.toString()).apps[0];
     for (const { listing } of [app, ...Object.values(app.listingLocalizations)] as any[]) {
       const [wide] = listing.videosLandscape, [tall] = listing.videosPortrait;
-      expect(tall).toEqual({ ...wide, path: "listing/videos/opencraft-portrait.mp4" });
+      expect(tall.path).toBe("listing/videos/opencraft-portrait.mp4");
+      expect(tall.title).not.toEqual(wide.title);
+      expect(tall.title).not.toMatch(/30|٣٠/);
+      expect(tall.alt).not.toEqual(wide.alt);
+      expect(tall.alt.length).toBeGreaterThan(20);
       expect(r.files.find((f) => f.path === wide.path)?.bytes).toEqual(MP4);
       expect(r.files.find((f) => f.path === tall.path)?.bytes).toEqual(upright);
     }

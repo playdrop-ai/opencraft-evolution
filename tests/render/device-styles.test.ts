@@ -89,7 +89,10 @@ describe("a style that warms behind another one", () => {
     manager.request("toon");
     expect(manager.pending).toBe("toon");
     manager.request("pixel");
+    await settle(10);
+    expect(manager.warming).toBe(true);
     done(); await settle();
+    expect(manager.warming).toBe(false);
     expect(manager.pending).toBeNull();
     expect(manager.active).toBe("pixel");
     expect(manager.status("toon").state).toBe("ready");

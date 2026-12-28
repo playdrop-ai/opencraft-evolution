@@ -7,7 +7,7 @@ import type { SimCue } from "../../sim/cues";
 import type { Preview } from "../../sim/hands";
 import type { FrameView, RegionMesh, SimEvent, StyleId, Tier, WorldView } from "../../contract";
 import { blockDef } from "../../content/blocks";
-import type { QualityProfile, RenderCaps, RenderContext, SceneLayer, StyleLoader, StyleStatus } from "../types";
+import { GraphicsLostError, type QualityProfile, type RenderCaps, type RenderContext, type SceneLayer, type StyleLoader, type StyleStatus } from "../types";
 import type { CaptureStats } from "./capture";
 import { Compositor } from "./compositor";
 import { openDevice, type Device } from "./device";
@@ -38,6 +38,8 @@ export interface RenderCoreOptions {
   /** Leave it out to start from the device and step down when even the lowest resolution is too slow. */
   tier?: Tier;
   forceWebGL?: boolean;
+  /** Try the requested style and Pixel only at first boot. The app can retry on a fresh WebGL surface. */
+  conservativeStart?: boolean;
   hdr?: boolean;
   loaders?: Partial<Record<StyleId, StyleLoader>>;
   onStatus?: (status: StyleStatus) => void;
@@ -69,6 +71,7 @@ const LOSSES_CALM = 3, LOSSES_END = 6;
 
 export class RenderCore {
   readonly terrain = new TerrainStore();
+  private realSince = 0;
   readonly particles = new Particles();
   readonly drops = new Drops();
   /** Everything that answers what happens in the world. */
@@ -140,7 +143,11 @@ export class RenderCore {
   /** Opens the device and builds the first style. After this resolves, `render` draws real frames. */
   static async open(options: RenderCoreOptions): Promise<RenderCore> {
     const core = new RenderCore(options);
-    await core.bringUp();
+    try { await core.bringUp(); } catch (error) {
+      // No caller gets this core to dispose if the device opened but preparation failed.
+      core.dispose();
+      throw error;
+    }
     core.observer = new ResizeObserver(() => { core.resized = true; });
     core.observer.observe(options.canvas);
     // Some web views come back from the background with a stale size; measure again.
@@ -172,8 +179,10 @@ export class RenderCore {
     const present = this.compositor.warmObject();
     await compileObjects(this.device.renderer, [present.object], null, present.camera, null, () => Promise.resolve(), 1);
     if (stale()) return;
-    // A style that cannot be built must not take the game with it: the cheapest one comes next, then any other.
-    const others = [...new Set<StyleId>([style, "pixel", ...styles.available()])].filter((id) => styles.available().includes(id));
+    // Don't download the expensive styles while the app is trying to recover its first canvas.
+    const available = styles.available(), more = this.options.conservativeStart && !before ? [] : available;
+    const others = [...new Set<StyleId>([style, "pixel", ...more])].filter((id) => available.includes(id));
+    if (!others.length) throw new Error("No startup style available");
     for (const id of others) try { await styles.start(id); break; } catch (error) { if (stale() || id === others[others.length - 1]) throw error; }
     if (!stale()) this.running = true;
   }
@@ -304,6 +313,10 @@ export class RenderCore {
     this.uniforms.update(frame, this.around.reach); skyRule.update(frame);
     renderer.info.reset();
     this.styles.render(this.held?.clock !== undefined ? { ...frame, dt: input.dt } : frame);
+    // A quick tour through the looks should not re-upload the world. Give it two seconds to settle.
+    if (this.styles.active !== "real" || this.styles.switching || this.styles.pending || this.styles.waiting || this.styles.warming) this.realSince = 0;
+    else if (!this.realSince) this.realSince = start;
+    else if (start - this.realSince >= 2000) { this.terrain.restNaturalSolids(); this.realSince = Infinity; }
     this.counts = [this.counts[1], { draws: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles }];
 
     const end = performance.now(), gap = this.lastPresent ? start - this.lastPresent : 0;
@@ -498,6 +511,7 @@ export class RenderCore {
         if (this.wanted !== active && this.recent < LOSSES_CALM && this.styles.status(this.wanted).state === "unloaded") this.styles.request(this.wanted);
         return;
       }
+      if (this.lost !== null && this.options.conservativeStart && !this.recovering) throw new GraphicsLostError(this.lost);
       if (this.lost !== null) patient = true;
       if (!patient) throw why;                                   // the first device of all: nothing was lost, there is none
     }

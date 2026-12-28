@@ -108,7 +108,18 @@ export async function openDevice(options: DeviceOptions): Promise<Device> {
   const markDead = renderer.onDeviceLost.bind(renderer);
   renderer.onDeviceLost = (info) => { markDead(info); if (!closed) options.onLost?.(`${info.api}: ${info.message}`); };
 
-  try { await renderer.init(); } catch (error) { closed = true; device?.destroy(); throw error; }
+  // The WebGPU backend acquires the canvas lazily. Do that inside the startup error boundary,
+  // before a world or input is committed to this renderer, rather than on its first visible frame.
+  let initialized = false;
+  try {
+    await renderer.init();
+    initialized = true;
+    if (!renderer.getContext()) throw new DOMException("Missing graphics context", "NotSupportedError");
+  } catch (error) {
+    closed = true;
+    try { if (initialized) renderer.dispose(); } finally { device?.destroy(); }
+    throw error;
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const backend = renderer.backend as any;
   const webgpu = backend.isWebGPUBackend === true;

@@ -110,9 +110,6 @@ export class SunShadows {
   /** Frames since the near map was last drawn, and how many bodies wait: thirty pictures a second look alive. */
   private age = 1e9; private readonly every: number;
   private stamp = 0;
-  private readonly known = new WeakMap<THREE.Object3D, number>();
-  /** Told about every square of ground whose mesh is new. */
-  rebuilt: ((x: number, z: number, size: number) => void) | null = null;
   private readonly level = new THREE.Vector3();
   private farDue = 0;
   /** The map of the land on show and the one that is being drawn. */
@@ -125,7 +122,7 @@ export class SunShadows {
   still = false;
   private asleep = false;
 
-  constructor(private readonly ctx: RenderContext, surface: { coverage(): N }, private readonly soft: boolean, private readonly place: { solid(v: TerrainVertex): N; cut(v: TerrainVertex): N; /** Leaves holes in what stands in for leaves. */ torn?(coverage: N): N } = { solid: (v) => v.position, cut: (v) => v.position }) {
+  constructor(private readonly ctx: RenderContext, surface: { coverage(): N }, private readonly soft: boolean, private readonly place: { naturalSolids?: boolean; solid(v: TerrainVertex): N; cut(v: TerrainVertex): N; /** Leaves holes in what stands in for leaves. */ torn?(coverage: N): N } = { solid: (v) => v.position, cut: (v) => v.position }) {
     const q = ctx.quality, { near, far, use } = mapsOf(q);
     this.enabled = use; this.use.value = use ? 1 : 0; this.every = q.fpsCap > 30 ? 2 : 1;
     const cs = ctx.renderer.coordinateSystem, compares = ctx.renderer.hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE);
@@ -142,7 +139,8 @@ export class SunShadows {
     const solid = make("real-shadow-solid"); solid.positionNode = this.place.solid(v);
     const cut = make("real-shadow-cut"); cut.positionNode = this.place.cut(v); cut.maskNode = this.place.torn?.(surface.coverage()) ?? surface.coverage(); cut.side = THREE.DoubleSide;
     const movers = this.movers = make("real-shadow-movers"); movers.positionNode = null; (movers as unknown as { isShadowPassMaterial: boolean }).isShadowPassMaterial = true;
-    this.view = ctx.terrain.createView({ scene: this.scene, materials: { opaque: solid, cutout: cut }, castShadow: { opaque: true, cutout: true } });
+    // The far sun map still needs cutout leaf cubes in otherwise natural regions.
+    this.view = ctx.terrain.createView({ scene: this.scene, materials: { opaque: solid, cutout: cut }, castShadow: { opaque: true, cutout: true }, madeOnly: this.place.naturalSolids && "opaque" });
   }
 
   /** Ground that is drawn as sheets: it brings its own shapes for the maps and says which of them fall into one. */
@@ -166,19 +164,10 @@ export class SunShadows {
   /** Something solid changed. */
   invalidate(): void { for (const c of this.cascades) c.dirty = true; }
 
-  /**
-   * Nothing tells a style that a region arrived or a block was dug, but core then swaps the region's geometry. A sum over
-   * the ids notices that. The near map follows at once; the far one waits a few frames, so streaming stays cheap.
-   * Call it once a frame, before the light that bounces and before the maps.
-   */
+  /** The near map follows edits at once. The far map waits a few frames, so streaming stays cheap.
+   * Read the world stamp directly. The sun view has no ordinary mesh for a region of bare stone. */
   watchTerrain(): void {
-    let stamp = 0;
-    this.scene.traverse((o) => {
-      const g = (o as THREE.Mesh).geometry;
-      if (!g || o.userData.sheet) return;
-      stamp = (stamp * 31 + g.id) | 0;
-      if (this.known.get(o) !== g.id) { this.known.set(o, g.id); this.rebuilt?.(o.position.x, o.position.z, REGION_SIZE); }
-    });
+    const stamp = this.ctx.terrain.stamp;
     if (stamp !== this.stamp || this.sheets?.changed) { this.stamp = stamp; if (this.sheets) this.sheets.changed = false; this.cascades[0].dirty = true; this.landStale++; this.farDue = Math.max(this.farDue, 1); }
     if (this.farDue > 0 && ++this.farDue > 6) { this.farDue = 0; if (this.cascades[1]) this.cascades[1].dirty = true; }
   }

@@ -4,7 +4,7 @@
  *
  * Nets come in four finenesses. Close to the eye a list of the sides in view is made on the main thread (nets of 8 and 4
  * cells a side). Everything farther is drawn from buffers that hold a whole region and are written once, when it arrives
- * or changes (nets of 2 and 1). A net slides its rows onto those of the next coarser one before it hands over, by the
+ * or changes, with buried sides added on approach (nets of 2 and 1). A net slides its rows onto those of the next coarser one before it hands over, by the
  * distance of each point alone, so nothing jumps and nets of different fineness meet without a gap.
  */
 import * as THREE from "three/webgpu";
@@ -72,8 +72,11 @@ class Sides {
   private c!: THREE.InstancedBufferAttribute;
 
   constructor(private readonly patches: Map<Fineness, THREE.BufferGeometry>, use: readonly Fineness[], cast: readonly Fineness[], room: number) {
+    // Each slot retires independently. Disposing one geometry in three also retires all its attributes.
+    const local = new Map<Fineness, THREE.BufferGeometry>();
     for (const [list, into] of [[use, this.nets], [cast, this.casts]] as const) for (const k of list) {
-      const g = new THREE.InstancedBufferGeometry(), p = patches.get(k)!;
+      const g = new THREE.InstancedBufferGeometry(), p = local.get(k) ?? patches.get(k)!.clone();
+      local.set(k, p);
       for (const name of ["position", "even", "slide"]) g.setAttribute(name, p.getAttribute(name)); g.setIndex(p.getIndex()); g.instanceCount = 0; into.set(k, g);
     }
     this.grow(room);
@@ -82,9 +85,25 @@ class Sides {
     this.room = room; this.a = new THREE.InstancedBufferAttribute(new Uint32Array(room * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Uint32Array(room * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Uint32Array(room * 4), 4);
     for (const g of [...this.nets.values(), ...this.casts.values()]) { g.setAttribute("skinA", this.a); g.setAttribute("skinB", this.b); g.setAttribute("skinC", this.c); }
   }
+  /** Reuse the typed arrays. Reusing disposed geometry loses its next cleanup handler in three r183. */
+  rest(): void {
+    this.dispose();
+    for (const list of [this.nets, this.casts]) for (const [k, old] of list) {
+      const fresh = new THREE.InstancedBufferGeometry();
+      for (const [name, attr] of Object.entries(old.attributes)) fresh.setAttribute(name, attr);
+      fresh.setIndex(old.index);
+      fresh.instanceCount = old.instanceCount;
+      list.set(k, fresh);
+    }
+  }
+
   /** Copies `count` records from a list of twelve words each. */
-  write(list: Uint32Array, count: number): void {
-    if (count > this.room) this.grow(Math.ceil(count * 1.25) + 64);
+  write(list: Uint32Array, count: number, recycle = false): void {
+    if (count > this.room || (recycle && this.room > 2048 && count * 1.5 < this.room)) {
+      // Detach the old attributes while the renderer can still find them, including on recycled slots.
+      this.rest();
+      this.grow(Math.ceil(count * (this.count && count < this.room * 1.25 ? 1.2 : 1.03)) + 32);
+    }
     [this.a, this.b, this.c].forEach((p, k) => { const to = p.array as Uint32Array; for (let i = 0, o = k * 4, q = 0; i < count; i++, o += GROUND_WORDS, q += 4) { to[q] = list[o]; to[q + 1] = list[o + 1]; to[q + 2] = list[o + 2]; to[q + 3] = list[o + 3]; } });
     for (const p of [this.a, this.b, this.c]) { p.clearUpdateRanges(); p.addUpdateRange(0, Math.max(4, count * 4)); p.needsUpdate = true; }
     this.count = count;
@@ -107,7 +126,7 @@ export interface SheetPixel {
 
 export interface GroundUniforms { form: N; eye: N; near: N; middle: N; slideFine: N; slideNear: N; slideMid: N; lumps: N; /** Half a pixel, in metres at one metre from the eye. */ pixel: N }
 
-interface Slot { sides: Sides; open: number; mesh: THREE.Mesh; shadow: THREE.Mesh | null; region: LandRegion; version: number; box: THREE.Box3; deep: THREE.Box3 }
+interface Slot { sides: Sides; open: number; mesh: THREE.Mesh; shadow: THREE.Mesh | null; region: LandRegion; dirty: boolean; gap: number; lastUse: number; box: THREE.Box3; deep: THREE.Box3 }
 const planes = new THREE.Frustum(), clip = new THREE.Matrix4(), box = new THREE.Box3();
 
 /** Beyond this, buried sides (cave walls) are left out while the camera is outside. */
@@ -133,6 +152,8 @@ export class GroundSheets {
   private readonly patches = new Map(([8, 4, 2, 1] as const).map((k) => [k, patch(k)]));
   private readonly slots = new Map<string, Slot>();
   private readonly spare: Slot[] = [];
+  private readonly pending: Slot[] = [];
+  private frame = 0;
   private readonly lists: { fine: Sides; coarse: Sides; meshes: THREE.Mesh[]; words: Uint32Array[]; counts: number[] };
   private readonly origin = new THREE.Vector3();
   private readonly last = { x: 1e9, y: 0, z: 0, yaw: 0, pitch: 0, stamp: -1 };
@@ -140,6 +161,8 @@ export class GroundSheets {
   private stamp = -1;
   /** Any region changed since this was read last: shadows ask. */
   changed = true;
+  /** Report changes even for rock and soil that have no construction mesh in the shadow scene. */
+  rebuilt?: (x: number, z: number, size: number) => void;
 
   constructor(private readonly terrain: TerrainSource, q: QualityProfile, private readonly material: { near: THREE.Material; far: THREE.Material }, nodes: GroundUniforms, private readonly shadowMaterial: THREE.Material | null) {
     this.reach = reachOf(q); this.nodes = nodes; this.group.name = "ground"; this.group.matrixAutoUpdate = this.shadows.matrixAutoUpdate = false;
@@ -160,7 +183,7 @@ export class GroundSheets {
     const sides = new Sides(this.patches, [2, 1], this.shadowMaterial ? [4, 2, 1] : [], 1024), mesh = new THREE.Mesh(sides.nets.get(2)!, this.material.far), shadow = this.shadowMaterial ? new THREE.Mesh(sides.casts.get(4)!, this.shadowMaterial) : null;
     for (const m of [mesh, shadow]) if (m) { m.name = "ground-region"; m.userData.sheet = true; m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.visible = false; m.renderOrder = -2; }
     this.group.add(mesh); if (shadow) { shadow.layers.set(SHADOW_LAYER); this.shadows.add(shadow); }
-    return { sides, open: 0, mesh, shadow, region: null as unknown as LandRegion, version: -1, box: new THREE.Box3(), deep: new THREE.Box3() };
+    return { sides, open: 0, mesh, shadow, region: null as unknown as LandRegion, dirty: true, gap: 0, lastUse: 0, box: new THREE.Box3(), deep: new THREE.Box3() };
   }
 
   /** Takes over regions that came, changed or went. */
@@ -173,14 +196,25 @@ export class GroundSheets {
       here.add(r.key); let s = this.slots.get(r.key);
       if (s && s.region.skin === r.skin) continue;
       if (!s) { s = this.spare.pop() ?? this.slot(); this.slots.set(r.key, s); }
-      s.region = r; s.version = r.version; s.open = r.skin.open;
-      s.sides.write(r.skin.ground, r.skin.ground.length / GROUND_WORDS);
+      this.rebuilt?.(r.x, r.z, SIZE);
+      s.region = r; s.dirty = true; s.open = r.skin.open;
       let lo = 255, hi = 0; for (let i = 0; i < r.skin.open * GROUND_WORDS; i += GROUND_WORDS) { const y = (r.skin.ground[i] >>> 10) & 255; if (y < lo) lo = y; if (y > hi) hi = y; }
       let dl = lo, dh = hi; for (let i = r.skin.open * GROUND_WORDS; i < r.skin.ground.length; i += GROUND_WORDS) { const y = (r.skin.ground[i] >>> 10) & 255; if (y < dl) dl = y; if (y > dh) dh = y; }
       s.box.min.set(r.x - WHOLE, lo - WHOLE, r.z - WHOLE); s.box.max.set(r.x + SIZE + WHOLE, hi + 1 + WHOLE, r.z + SIZE + WHOLE); s.deep.copy(s.box); s.deep.min.y = dl - WHOLE; s.deep.max.y = dh + 1 + WHOLE;
       for (const m of [s.mesh, s.shadow]) if (m) { m.position.set(r.x, 0, r.z); m.updateMatrix(); m.matrixWorld.copy(m.matrix); }
     }
     for (const [key, s] of this.slots) if (!here.has(key)) { this.slots.delete(key); s.mesh.visible = false; if (s.shadow) s.shadow.visible = false; s.region = null as unknown as LandRegion; this.spare.push(s); }
+  }
+
+  /** The sky-facing prefix is enough for distant regions. The camera and the sun share an expanded region. */
+  private upload(s: Slot, whole: boolean): void {
+    if (whole) s.lastUse = this.frame;
+    const words = s.region.skin!.ground, count = whole ? words.length / GROUND_WORDS : s.open;
+    if (!s.dirty && count <= s.sides.count) return;
+    // A shadow can need a cave before the eye does. Preserve the main draw's net and count if the buffer grows.
+    const k = s.mesh.geometry === s.sides.nets.get(2) ? 2 : 1;
+    s.sides.write(words, count, s.dirty); s.dirty = false;
+    s.mesh.geometry = s.sides.nets.get(k)!;
   }
 
   /** Call once a frame before the shadow maps. */
@@ -194,13 +228,34 @@ export class GroundSheets {
       l.yaw = c.yaw; l.pitch = c.pitch; this.listNear(camera);
     }
     planes.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
-    const at = camera.position, mid = this.reach.mid, end = viewDistance - 4, deep = inside ? end * 0.8 : Math.min(DEEP, end * 0.45);
+    const at = camera.position, end = viewDistance - 4, near = Math.min(DEEP, end * 0.45), deep = inside ? end * 0.8 : near;
+    this.frame++; this.pending.length = 0;
+    let freed = false;
     for (const s of this.slots.values()) {
-      const r = s.region, dx = Math.max(r.x - at.x, 0, at.x - r.x - SIZE), dz = Math.max(r.z - at.z, 0, at.z - r.z - SIZE), gap = Math.hypot(dx, dz), whole = gap < deep, count = whole ? s.sides.count : s.open;
-      s.mesh.visible = count > 0 && gap < end && planes.intersectsBox(whole ? s.deep : s.box);
-      if (!s.mesh.visible) continue;
-      const net = s.sides.nets.get(gap < mid ? 2 : 1)!; net.instanceCount = count; s.mesh.geometry = net;
+      const r = s.region, dx = Math.max(r.x - at.x, 0, at.x - r.x - SIZE), dz = Math.max(r.z - at.z, 0, at.z - r.z - SIZE);
+      const gap = s.gap = Math.hypot(dx, dz), whole = gap < deep, visible = gap < end && planes.intersectsBox(whole ? s.deep : s.box);
+      // A cave entrance can double the reach in one frame. Upload nearby walls immediately and
+      // expand the visible, distant regions nearest first. Their daylight faces remain visible meanwhile.
+      const later = whole && gap >= near && (s.dirty || s.sides.count * GROUND_WORDS < r.skin!.ground.length);
+      if (later && visible) this.pending.push(s);
+      if (!freed && gap > deep + 10 && this.frame - s.lastUse > 120 && s.sides.count > s.open + 1024) {
+        s.dirty = true; freed = true;
+      }
+      this.upload(s, whole && !later);
+      this.show(s, visible, whole && !later);
     }
+    this.pending.sort((a, b) => a.gap - b.gap);
+    for (let i = 0; i < Math.min(2, this.pending.length); i++) {
+      const s = this.pending[i]; this.upload(s, true); this.show(s, true, true);
+    }
+  }
+
+  private show(s: Slot, visible: boolean, whole: boolean): void {
+    const count = whole ? s.sides.count : s.open;
+    s.mesh.visible = visible && count > 0;
+    if (!s.mesh.visible) return;
+    const net = s.sides.nets.get(s.gap < this.reach.mid ? 2 : 1)!;
+    net.instanceCount = count; s.mesh.geometry = net;
   }
 
   /** Lists the sides close by that can be seen. */
@@ -226,7 +281,7 @@ export class GroundSheets {
         to[at] = ((w & 0x7fffff) | tag) >>> 0; for (let k = 1; k < GROUND_WORDS; k++) to[at + k] = words[i + k];
       }
     }
-    [L.fine, L.coarse].forEach((b, i) => { b.write(L.words[i], counts[i]); b.nets.get(i ? 4 : 8)!.instanceCount = counts[i]; L.meshes[i].visible = counts[i] > 0; L.meshes[i].position.set(ox, 0, oz); L.meshes[i].updateMatrix(); L.meshes[i].updateMatrixWorld(true); });
+    [L.fine, L.coarse].forEach((b, i) => { b.write(L.words[i], counts[i]); const net = b.nets.get(i ? 4 : 8)!; net.instanceCount = counts[i]; L.meshes[i].geometry = net; L.meshes[i].visible = counts[i] > 0; L.meshes[i].position.set(ox, 0, oz); L.meshes[i].updateMatrix(); L.meshes[i].updateMatrixWorld(true); });
     this.origin.set(ox, 0, oz);
   }
 
@@ -239,7 +294,9 @@ export class GroundSheets {
       let on = s.open > 0 && Math.abs(light.x * cx + light.z * cz) - (Math.abs(light.x) * ex + Math.abs(light.z) * ez) <= (radius + 40) * flat;
       for (const a of [right, up]) if (Math.abs(a.x * cx + a.y * cy + a.z * cz) - (Math.abs(a.x) * ex + Math.abs(a.y) * ey + Math.abs(a.z) * ez) > radius) on = false;
       s.shadow.visible = on; if (!on) continue;
-      const close = Math.hypot(Math.max(b.min.x - center.x, 0, center.x - b.max.x), Math.max(b.min.z - center.z, 0, center.z - b.max.z)) < 14, net = s.sides.casts.get(coarse ? 1 : close ? 4 : 2)!;
+      const close = Math.hypot(Math.max(b.min.x - center.x, 0, center.x - b.max.x), Math.max(b.min.z - center.z, 0, center.z - b.max.z)) < 14;
+      if (close) this.upload(s, true);
+      const net = s.sides.casts.get(coarse ? 1 : close ? 4 : 2)!;
       net.instanceCount = close ? s.sides.count : s.open; s.shadow.geometry = net; n++;
     }
     return n;
@@ -253,7 +310,19 @@ export class GroundSheets {
   /** For compiling before the first region: one mesh of every material. */
   warmObjects(): THREE.Mesh[] { return [this.lists.meshes[0], (this.spare[0] ?? [...this.slots.values()][0]).mesh]; }
   warmShadow(): THREE.Mesh[] { const s = this.spare[0] ?? [...this.slots.values()][0]; return s.shadow ? [s.shadow] : []; }
-  dispose(): void { for (const s of [...this.slots.values(), ...this.spare]) s.sides.dispose(); this.lists.fine.dispose(); this.lists.coarse.dispose(); for (const p of this.patches.values()) p.dispose(); this.group.removeFromParent(); this.shadows.removeFromParent(); }
+  /** Release the GPU buffers together. The CPU copies and meshes can be used again on the first frame back. */
+  sleep(): void {
+    for (const s of [...this.slots.values(), ...this.spare]) s.sides.rest();
+    const { fine, coarse, meshes } = this.lists;
+    fine.rest(); coarse.rest();
+    meshes[0].geometry = fine.nets.get(8)!; meshes[1].geometry = coarse.nets.get(4)!;
+  }
+  dispose(): void {
+    for (const s of [...this.slots.values(), ...this.spare]) s.sides.dispose();
+    this.lists.fine.dispose(); this.lists.coarse.dispose();
+    for (const p of this.patches.values()) p.dispose();
+    this.group.removeFromParent(); this.shadows.removeFromParent();
+  }
 }
 
 export const groundUniforms = (): GroundUniforms => ({ form: uniform(1), eye: uniform(new THREE.Vector3()), near: uniform(900), middle: uniform(new THREE.Vector3(0, -9999, 0)), pixel: uniform(0.00065), slideFine: uniform(new THREE.Vector2(6, 9)), slideNear: uniform(new THREE.Vector2(16, 27)), slideMid: uniform(new THREE.Vector2(50, 69)), lumps: uniform(new THREE.Vector2(9, 22)) });

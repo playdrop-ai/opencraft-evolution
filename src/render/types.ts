@@ -80,6 +80,9 @@ export interface FrameNodes {
  */
 export const SHADOW_LAYER = 1;
 
+/** Loss while preparing the first surface can be retried on another backend. */
+export class GraphicsLostError extends Error {}
+
 /** One geometry bucket of the shared region mesh. */
 export type BucketName = "opaque" | "cutout" | "glass" | "liquid";
 
@@ -91,7 +94,7 @@ export interface TerrainViewOptions {
   castShadow?: Partial<Record<BucketName, boolean>>;
   receiveShadow?: boolean;
   /** Leave out regions in which a bucket holds nothing but natural ground, leaves and plants: the look draws those itself. */
-  madeOnly?: boolean;
+  madeOnly?: boolean | "opaque";
   /** Draw order for translucent buckets. Default glass 2, liquid 1, others 0. */
   renderOrder?: Partial<Record<BucketName, number>>;
 }
@@ -303,6 +306,8 @@ export interface StyleRenderer {
 
   /** Another style is on screen: free what resize(1, 1) does not cover, such as shadow maps. render() brings it back. */
   sleep?(): void;
+  /** Rested long enough for a rapid style switch to be unlikely. Release expensive, reusable uploads. */
+  trim?(): void;
 
   /** Extra numbers for the capture report. */
   stats?(): Record<string, number | string>;

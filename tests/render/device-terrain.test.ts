@@ -31,14 +31,14 @@ const quadsOf = (data: Words, index: Words, count: number): string[] => {
 };
 
 /** Draws a store near and far, and compares both with the mesh that a region was given last. */
-function stage() {
-  const store = new TerrainStore(), scene = new THREE.Scene(), card = new Card();
-  const view = store.createView({ scene, materials: { opaque: material, cutout: material, glass: material, liquid: material } });
-  const drawn = (name: string, far: boolean): string[] => {
+function stage(store = new TerrainStore(), madeOnly?: boolean | "opaque") {
+  const scene = new THREE.Scene(), card = new Card();
+  const view = store.createView({ scene, madeOnly, castShadow: { opaque: true, cutout: true }, materials: { opaque: material, cutout: material, glass: material, liquid: material } });
+  const drawn = (name: string, far: boolean, shadow = false): string[] => {
     const eye = new THREE.PerspectiveCamera(170, 1, 0.05, 400);
     // From above: right over the region, or so far away that only the first part of the index counts.
     eye.position.set(16, far ? 60 : 200, far ? 32 + 120 : 16); eye.lookAt(16, 40, 16); eye.updateMatrixWorld(); eye.updateProjectionMatrix();
-    view.cull(eye);
+    view.cull(eye, shadow ? { center: { x: 16, y: 40, z: 16 }, direction: { x: 0, y: 1, z: 0 }, radius: 96, castersOnly: true } : null);
     const mesh = scene.children[0].children.find((o) => o.visible && o.name === `terrain-${name}`) as THREE.Mesh | undefined;
     if (!mesh) return [];
     const g = mesh.geometry;
@@ -59,6 +59,36 @@ describe("a region that is edited", () => {
     });
     return { data, index, quads: sorted.length, ...(name === "opaque" ? { surfaceIndex: sorted.filter((n) => !buried(n)).length * 6 } : {}) };
   };
+  it("draws sparse construction in Real with the original diagonals, keeping leaf shadows and other looks intact", () => {
+    const all = stage(), real = stage(all.store, true), sun = stage(all.store, "opaque");
+    const surface = new Uint32Array(), leaves = bucket([2], "cutout");
+    const put = (b: MeshBucket, i: number, id: number) => {
+      for (let v = i * 16 + 1; v < i * 16 + 16; v += 4) b.data[v] = (b.data[v] & ~1023) | id;
+    };
+    put(leaves, 0, BLOCK.oak_leaves);
+    for (const version of [1, 2, 3, 4]) {
+      const beds = bucket([1, 2, 3, 4, 5, 6, 7, 8, 9], "opaque");
+      const built = version === 1 || version === 4 ? [] : [version - 2, 7];
+      for (const i of built) put(beds, i, BLOCK.oak_planks);
+      all.store.setRegion({ rx: 0, rz: 0, version, minY: 0, maxY: 64, opaque: copyOf(beds), cutout: copyOf(leaves),
+        glass: empty(), liquid: empty(), skin: { ground: surface, open: 0, leaves: surface, plants: surface, built: built.length, cut: 0 } });
+      for (let cycle = 0; cycle < 2; cycle++) {
+        all.store.restNaturalSolids();
+        for (const far of [false, true]) {
+          const count = far ? beds.surfaceIndex! : beds.index.length;
+          const expected = built.filter((i) => i * 6 < count).flatMap((i) => quadsOf(beds.data, beds.index.subarray(i * 6, i * 6 + 6), 6)).sort();
+          expect(real.drawn("opaque", far)).toEqual(expected);
+          if (far) expect(sun.drawn("opaque", far, true)).toEqual(expected);
+          expect(all.drawn("opaque", far)).toEqual(quadsOf(beds.data, beds.index, count));
+        }
+        expect(real.drawn("cutout", false)).toEqual([]);
+        expect(sun.drawn("cutout", false, true)).toEqual(quadsOf(leaves.data, leaves.index, 6));
+        expect(all.drawn("cutout", false)).toHaveLength(1);
+      }
+    }
+    all.store.dispose();
+  });
+
   it("shows the rebuilt mesh after every one of many edits, near and far", () => {
     let seed = 5; const random = (n: number): number => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >>> 8) % n; };
     const { store, card, drawn } = stage(); let next = 900, list = Array.from({ length: 700 }, (_, i) => i + 1);

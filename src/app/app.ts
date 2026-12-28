@@ -4,6 +4,7 @@
  */
 import { DAY_TICKS, MOST, type FrameView, type SimEvent, type StyleId } from "../contract";
 import type { ActorLayer, Mirror, RenderCore } from "./graphics";
+import { GraphicsLostError } from "../render/types";
 import { AudioDirector } from "../audio";
 import { InputHub, haptics, loadKeyLayout, surroundings, type Glass } from "../input";
 import { soloBytes, type NewWorld, type PingKind } from "../net";
@@ -57,6 +58,19 @@ const kept = overReload(KEPT);
 const gone = overReload("oc-lost");
 
 class GraphicsDownloadError extends Error {}
+class GraphicsInitError extends Error {}
+
+/** Only fixed PlayDrop categories may leave the game. Keep driver errors in the local console. */
+function failureCode(error: unknown): string {
+  if (error instanceof GraphicsDownloadError) return "game_asset_download_failed";
+  const renderer = error instanceof GraphicsInitError, cause = renderer ? error.cause : error;
+  if (cause instanceof GraphicsLostError) return "game_render_failed: device_lost";
+  const reason = cause instanceof TypeError ? "type_error" : cause instanceof RangeError ? "range_error"
+    : cause instanceof DOMException && cause.name === "NotSupportedError" ? "not_supported"
+    : cause instanceof DOMException && cause.name === "OperationError" ? "operation_error"
+    : cause instanceof DOMException && cause.name === "InvalidStateError" ? "invalid_state" : "other";
+  return `game_boot_failed: ${renderer ? "renderer_init" : "bootstrap"}:${reason}`;
+}
 /** Retry a failed module fetch once without reloading the page or losing the player's first press. */
 async function loadGraphics() {
   const load = () => import("./graphics");
@@ -125,7 +139,7 @@ export class App {
   private pose = ""; private stirredAt = 0;
   private readonly parties = new PartyWatch((p) => this.onParty(p));
 
-  constructor(private readonly canvas: HTMLCanvasElement, root: HTMLElement, readonly platform: Platform) {
+  constructor(private canvas: HTMLCanvasElement, root: HTMLElement, readonly platform: Platform) {
     const { host } = platform;
     this.booted = new Promise((done, failed) => { this.bootDone = done; this.bootFailed = failed; });
     this.booted.catch(() => undefined);
@@ -236,15 +250,30 @@ export class App {
     if (this.dead) throw new Error("Opening cancelled");
     this.terrain = prepareWorldWorker();
     const { quality } = this.settings, tier = this.opening.tier ?? (quality === "auto" ? undefined : quality);
-    const core = await RenderCore.open({
-      canvas: this.canvas, style: this.looks.initialStyle(), tier, forceWebGL: this.opening.backend === "webgl",
+    const first = this.looks.initialStyle(), gl = this.opening.backend === "webgl";
+    const open = (forceWebGL: boolean, style: StyleId) => RenderCore.open({
+      canvas: this.canvas, style, tier, forceWebGL, conservativeStart: true,
       onStatus: (s) => { if (s.state === "ready") this.mark(s.id); this.looks.onStatus(s); this.lookDone = s.progress; this.sew(); },
       onSwitched: (id, ms) => this.looks.onSwitched(id, ms),
-      onFatal: (message) => this.failed(new Error(message), "lost"),
+      onFatal: (message) => this.failed(new GraphicsLostError(message), "lost"),
       onLost: () => { this.dark = true; this.mirror?.renew(); this.looks.lost(); this.setHands(); },
       // Another look may stand in when the player's own does not start. That is not their choice, so it is not kept as one.
       onShow: (id) => { this.dark = false; this.setHands(); this.looks.shown(id); },
     });
+    let core: RenderCore;
+    try { core = await open(gl, first); } catch (error) {
+      if (this.dead || gl) throw new GraphicsInitError("Graphics startup failed", { cause: error });
+      // A WebGPU adapter can answer and still fail when the page creates the context or compiles the first scene.
+      // Start Pixel once on a fresh WebGL 2 surface. The world, first click and saved style stay with the same app.
+      console.warn("Retrying graphics on WebGL 2", error);
+      const next = this.canvas.cloneNode(false) as HTMLCanvasElement;
+      this.hub.mouse.replaceSurface(next);
+      this.canvas.replaceWith(next);
+      this.canvas = next;
+      this.looks.resetStatus();
+      this.lookDone = 0;
+      try { core = await open(true, "pixel"); } catch (cause) { throw new GraphicsInitError("Graphics retry failed", { cause }); }
+    }
     if (this.dead) { core.dispose(); throw new Error("Opening cancelled"); }
     gone.write(null);
     if (!this.opening.tier && quality !== this.settings.quality) core.setTier(this.settings.quality);
@@ -307,7 +336,7 @@ export class App {
     this.dead = true; this.parties.clear(); this.terrain?.dispose();
     if (how === "lost") gone.write("yes");
     this.looks.dispose();                              // nobody looks at pictures any more
-    if (!this.core?.running) this.platform.fail(how === "download" ? "graphics_download_failed" : "no_3d");
+    if (!this.core?.running) this.platform.fail(failureCode(error));
     this.course.failed();
     this.ui.loading(1, how, this.reload);
   }

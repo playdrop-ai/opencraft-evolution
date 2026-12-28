@@ -46,7 +46,7 @@ async function flawOf(root, entry) {
   const kit = join(root, "vendor/avatar-kit/index.mjs"), alias = existsSync(kit) ? { "@playdrop/avatar-kit": kit } : {};
   const mute = { name: "mute", setup: (b) => { if (entry !== `${SOUND}/index.ts`) b.onLoad({ filter: /src\/audio\/index\.ts$/ }, async () => ({ contents: await readFile(silent, "utf8"), loader: "js" })); } };
   try {
-    await build({ absWorkingDir: root, entryPoints: [entry], bundle: true, write: false, format: "esm", splitting: true, outdir: "x", logLevel: "silent", nodePaths: [join(REPO, "node_modules")], external: ["*.woff2", "*?url", "*?raw"], alias, plugins: [mute] });
+    await build({ absWorkingDir: root, entryPoints: [entry], bundle: true, write: false, format: "esm", splitting: true, outdir: "x", logLevel: "silent", nodePaths: [join(REPO, "node_modules")], external: ["*.woff2", "*?url", "*?inline", "*?raw"], alias, plugins: [mute] });
     return null;
   } catch (error) { return (error.errors ?? []).slice(0, 3).map((e) => `${e.location?.file ?? ""}: ${e.text}`).join("\n") || error.message; }
 }

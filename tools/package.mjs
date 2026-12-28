@@ -324,9 +324,10 @@ function clearable(out, names, homes) {
   return foreign ? no(`"${foreign}" in it was not made by this tool`) : { made: mark.made };
 }
 
-/** Both edits show the same actions and share one set of translated captions. */
+/** Each cut has its own action, running time and translated description. */
 function includeTrailers(app, errors, wide, tall) {
   const captions = JSON.parse(readFileSync(new URL("./listing/trailer.json", import.meta.url), "utf8"));
+  const short = JSON.parse(readFileSync(new URL("./listing/trailer-portrait.json", import.meta.url), "utf8"));
   const source = app.sourceLocale ?? "en";
   const path = captions[source]?.path;
   if (!safePath(path) || !/^listing\/videos\/[\w-]+\.mp4$/.test(path)) {
@@ -341,7 +342,11 @@ function includeTrailers(app, errors, wide, tall) {
       continue;
     }
     if (wide) info.listing.videosLandscape = [record];
-    if (tall) info.listing.videosPortrait = [{ ...record, path: portrait }];
+    if (tall) {
+      const { title, alt } = short[lang] ?? {};
+      if (!title?.trim() || !alt?.trim()) errors.push(`portrait trailer: missing listing for ${lang}`);
+      else info.listing.videosPortrait = [{ path: portrait, title, alt }];
+    }
   }
   return [[path, wide], [portrait, tall]].filter(([, file]) => file);
 }

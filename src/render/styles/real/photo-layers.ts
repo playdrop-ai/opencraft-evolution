@@ -52,6 +52,10 @@ export class PhotoLayers {
   readonly cardColour: THREE.CompressedArrayTexture;
   readonly cardSurface: THREE.CompressedArrayTexture;
 
+  // High desktop maps alone occupy 157 MiB. Keep only the already compressed levels from 512 down
+  // (39 MiB in RAM) for a complete first frame back, even when the network drops while playing.
+  private readonly small = new Map<string, Pick<LayerData, "colour" | "surface">>();
+  private dormant = false;
   private readonly arrived = new Set<string>();
   private readonly failed = new Set<string>();
   private readonly from: string;
@@ -61,7 +65,7 @@ export class PhotoLayers {
   private readonly cancelled = new AbortController();
   private loading: Promise<string[]> | null = null;
 
-  constructor(private readonly renderer: THREE.WebGPURenderer, options: StuffOptions, private readonly ready?: (layer: number) => void) {
+  constructor(private readonly renderer: THREE.WebGPURenderer, private readonly options: StuffOptions, private readonly ready?: (layer: number) => void) {
     this.blocks = options.blocks ?? readable(renderer);
     const plan = texturePlan(options.size ?? (isMobile() ? 512 : 1024), this.blocks);
     this.size = plan.size; this.sourceSize = plan.file;
@@ -80,7 +84,7 @@ export class PhotoLayers {
   }
 
   has(name: TileName | CardName): boolean { return this.arrived.has(name); }
-  get bytes(): number { return weigh(this.size, this.blocks) * 2 * (TILE_NAMES.length + CARD_NAMES.length); }
+  get bytes(): number { return this.dormant ? 0 : weigh(this.size, this.blocks) * 2 * (TILE_NAMES.length + CARD_NAMES.length); }
 
   /** Resolves as soon as the named layers are there: true, or false if one of them cannot come. */
   async when(...names: (TileName | CardName)[]): Promise<boolean> {
@@ -104,9 +108,8 @@ export class PhotoLayers {
           const data = await ask({ id, colour: `${this.from}${name}.c.webp`, surface: `${this.from}${name}.s.webp`, size: this.sourceSize, card, blocks: this.blocks });
           await breath();
           if (this.closed) return;
-          const layer = card ? CARDS[name as CardName].layer : TILES[name as TileName].layer;
-          this.put(card ? this.cardColour : this.colour, layer, data.colour);
-          this.put(card ? this.cardSurface : this.surface, layer, data.surface);
+          const layer = this.writeLayer(name, data);
+          if (this.size === 1024) this.small.set(name, { colour: data.colour.slice(1), surface: data.surface.slice(1) });
           this.ready?.(card ? TILE_NAMES.length + layer : layer);
           this.arrived.add(name);
         } catch (error) {
@@ -144,6 +147,30 @@ export class PhotoLayers {
     });
   }
 
+  private writeLayer(name: string, data: Pick<LayerData, "colour" | "surface">): number {
+    const card = name in CARDS, layer = card ? CARDS[name as CardName].layer : TILES[name as TileName].layer;
+    this.put(card ? this.cardColour : this.colour, layer, data.colour);
+    this.put(card ? this.cardSurface : this.surface, layer, data.surface);
+    return layer;
+  }
+
+  /** Build a smaller set without allocating any textures on the device. Called only after loading finishes. */
+  standby(): PhotoLayers | null {
+    if (this.dormant || this.closed || !this.small.size || this.small.size !== this.arrived.size) return null;
+    const next = new PhotoLayers(this.renderer, { ...this.options, size: 512, blocks: this.blocks });
+    for (const [name, data] of this.small) { next.small.set(name, data); next.arrived.add(name); }
+    for (const name of this.failed) next.failed.add(name);
+    next.loading = Promise.resolve([...next.failed]);
+    next.dormant = true;
+    return next;
+  }
+  wake(): void {
+    if (!this.dormant) return;
+    for (const t of [this.colour, this.surface, this.cardColour, this.cardSurface]) this.renderer.initTexture(t);
+    for (const [name, data] of this.small) this.writeLayer(name, data);
+    this.dormant = false;
+  }
+
   /** Writes all sizes of one layer. */
   private put(map: THREE.CompressedArrayTexture, layer: number, levels: Uint8Array<ArrayBuffer>[]): void {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -171,7 +198,7 @@ export class PhotoLayers {
   dispose(): void {
     this.closed = true; this.cancelled.abort(); this.rest();
     for (const tells of this.waiting.values()) for (const tell of tells) tell(false);
-    this.waiting.clear();
+    this.waiting.clear(); this.small.clear();
     for (const t of [this.colour, this.surface, this.cardColour, this.cardSurface]) t.dispose();
   }
 }

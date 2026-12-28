@@ -84,13 +84,29 @@ are mouths of caves). The coarse land of `core/far-tile.ts` stands on it. `node 
 | GPU memory | under 300 MB, Real up to 320 MB | under 300 MB, aim for 160 |
 | Page memory | under 1 GB | under 1 GB for 15 minutes with sound |
 
-Before `ready()` only the chosen style is built. The others warm up during play, and a style button shows progress until
-its style is ready. The desktop switch wipes between two live styles; phones wipe over a frozen frame.
-`node tools/memory.mjs` measures what lies on the card with each look on screen. It belongs to the checks before a release.
-On 26 December, with all four warm: at 1280x720 Pixel 259 MB, Voxel 267, Toon 287, Real 338; at 1920x1080 Pixel 300, Voxel 293, Toon 328,
-Real 385 at nine tenths of the size. So Real is over its budget in both sizes and Toon in the larger one. `real-detail`, `real-relief` and `real-bounce` are 80 MB of
-every one of these numbers: they stay on the card while another look is on screen.
-For that quarter of a second a desktop holds the full-screen textures of both styles, up to 407 MB between Real and Toon at 1280x720 and some 510 MB at 1920x1080.
+The menu can be ready while graphics are still loading. The first style is prepared alongside the player's saves.
+A failed WebGPU startup gets one fresh WebGL 2 canvas with Pixel. The original choice stays in the save.
+Other styles load on demand. A desktop wipes between two live styles. Phones keep a frozen frame for the outgoing style.
+
+Use `node tools/memory.mjs` to check estimated device allocations in Chrome. Add `--webgl` for WebGL 2 or `--tour`
+to walk and switch a second time. Values below are in MiB for seed 7 with all four styles loaded on High.
+They exclude the browser and driver. Measurements on other devices will vary.
+
+| Resolution and backend | Pixel | Voxel | Toon | Real |
+| --- | ---: | ---: | ---: | ---: |
+| 1280×720 WebGPU | 222 | 230 | 268 | 310 |
+| 1280×720 WebGL 2 | 207 | 212 | 253 | 259 |
+| 1920×1080 WebGPU | 227 | 220 | 274 | 507 |
+
+At 1080p Real still exceeds the target. The full 1024-pixel photo layers alone take about 157 MiB.
+The high and half-size sets briefly overlap during a change. A switch can peak near 650 MiB at 1080p or
+430 MiB at 720p. Medium uses the smaller photographs even at 1080p.
+
+After two seconds off screen, Real releases the large texture arrays, two spare cloud maps and the GPU buffers for
+the terrain sheets. On large desktops the 512-pixel mip levels stay compressed in RAM so a return trip works offline.
+In view, the land uses separate geometry for sparse construction. Distant regions keep only the daylight faces until
+the eye or a shadow needs cave walls. The light tracer follows region changes even for an edit made by another player.
+
 A phone sees 64 blocks (medium) or 65 (high): Real in the spruce woods of Highcold, creatures included, needs all 350k
 triangles for that. A style that warms behind another one works at an eighth of its size, shadow maps included.
 The phone's sun map covers 24 m, in Real 14 m (`src/render/styles/real/shadows.ts`), because the near land is drawn once more for it.

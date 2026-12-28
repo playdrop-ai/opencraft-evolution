@@ -24,6 +24,19 @@ function rig(options: { standalone?: boolean; keyboard?: object } = {}) {
 }
 const buttons = (...down: number[]) => Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 }));
 
+describe("a replacement graphics surface", () => {
+  it("moves pointer handling to the fresh canvas exactly once and releases both when closed", () => {
+    const r = rig(), next = r.node();
+    r.hub.setMode("play");
+    r.hub.mouse.replaceSurface(next);
+    expect(r.send(r.surface, "contextmenu", {}).defaultPrevented).toBe(false);
+    expect(r.send(next, "contextmenu", {}).defaultPrevented).toBe(true);
+    r.key("KeyW"); expect(r.hub.sample(0).moveZ).toBe(1);
+    r.hub.destroy();
+    expect(r.send(next, "contextmenu", {}).defaultPrevented).toBe(false);
+  });
+});
+
 describe("keyboard", () => {
   it("walks, evens out diagonals and releases", () => {
     const r = rig(); r.hub.setMode("play");

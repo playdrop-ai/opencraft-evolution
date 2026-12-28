@@ -82,10 +82,10 @@ class RealStyle implements StyleRenderer {
     this.looks = buildLooks(); tintCrystals(this.looks);
     if (ctx.live) await ctx.breathe();
     this.ground = new Ground(ctx, this.scene, this.noise, this.sky, this.looks, mapsOf(q).use || !q.mobile, q.post ? this.view.frame : null);
-    this.shadows = new SunShadows(ctx, this.ground.made, webgpu && !q.mobile, { solid: withoutNatural, cut: leavesByNeed, torn: this.ground.torn });
+    this.shadows = new SunShadows(ctx, this.ground.made, webgpu && !q.mobile, { solid: withoutNatural, cut: leavesByNeed, torn: this.ground.torn, naturalSolids: true });
     this.air = new Air(this.sky, ctx.nodes);
     if (ctx.caps.compute && !q.mobile && q.tier !== "low") this.bounce = new BounceVolume(ctx, this.sky, this.looks.mean, this.air.openness, q.tier === "high");
-    if (this.bounce) this.shadows.rebuilt = (x, z, size) => this.bounce!.rebuilt(x, z, size);
+    if (this.bounce) this.ground.sheets.rebuilt = (x, z, size) => this.bounce!.rebuilt(x, z, size);
     this.post = new Post(ctx, this.view, this.sky, this.air, this.shadows, this.bounce);
     const deps = { sky: this.sky, shadows: this.shadows, bounce: this.bounce, frame: this.view.frame, pulse: ctx.nodes.pulse, hush: ctx.nodes.hush, time: ctx.nodes.time };
     this.scene.add(new RealLight(deps));
@@ -99,7 +99,7 @@ class RealStyle implements StyleRenderer {
     const opaque = this.ground.terrain("opaque"), cutout = this.ground.terrain("cutout");
     this.materials.push(opaque, cutout, this.fluids.water, this.fluids.glass);
     if (ctx.live) await ctx.breathe();
-    this.terrain = ctx.terrain.createView({ scene: this.scene, materials: { opaque, cutout } });
+    this.terrain = ctx.terrain.createView({ scene: this.scene, materials: { opaque, cutout }, madeOnly: true });
     this.fluidTerrain = ctx.terrain.createView({ scene: this.fluidScene, materials: { liquid: this.fluids.water, glass: this.fluids.glass } });
   }
 
@@ -225,6 +225,7 @@ class RealStyle implements StyleRenderer {
   }
 
   sleep(): void { this.asleep = true; this.post.resize(1, 1); this.shadows.sleep(); }
+  trim(): void { this.ground.sheets.sleep(); this.ground.stuff.trim(); this.sky.maps.trim(); }
 
   stats(): Record<string, number | string> {
     return { materials: this.materials.length, targetsMB: Math.round(this.post.bytes / 1048576), shadowMB: Math.round(this.shadows.bytes / 1048576), cloudMB: Math.round(this.sky.maps.bytes / 1048576), bounceMB: Math.round((this.bounce?.bytes ?? 0) / 104857.6) / 10, shadowDraws: this.shadows.draws, shadowTris: this.shadows.triangles, ...this.ground.stats() };

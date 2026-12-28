@@ -4,7 +4,7 @@
  * installed Chrome, with tools/mock-host.html in the place of PlayDrop. Nothing leaves this machine.
  *
  *   npm run package                                   makes dist/package first
- *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, phone, conflict, recovery, slow. Default: all
+ *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, phone, conflict, recovery, adapter, slow. Default: all
  *
  *   guest     no host at all, nobody signed in: play, dig, load the page again, go on
  *   account   a guest signs in, the world joins the account and stands on a second device
@@ -13,6 +13,7 @@
  *   phone     390 x 844 and 844 x 390, with both upper corners covered by the host
  *   conflict  another device saves first
  *   recovery  a dropped renderer download, then two failures with a stalled cloud save
+ *   adapter   an unusable first canvas and recovery on a fresh WebGL 2 canvas
  *   slow      a net of 1.6 Mbit/s with 150 ms delay, from an empty cache to play
  *
  *   --package dir  default dist/package     --port n  default 5341     --room n  default 2597     --out dir  default captures/rehearse
@@ -135,6 +136,19 @@ class Player {
   }
   sound() { return this.ask(() => window.__game.audio.context?.state === "running"); }
 }
+// Simulate a browser that claims the first canvas but cannot create a context on it.
+function failFirstSurface() {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+    if (this.id === "game" && (kind === "webgpu" || kind === "webgl2")) {
+      window.firstSurface ??= this;
+      window.firstKind ??= kind;
+      if (this === window.firstSurface) throw new DOMException("Simulated first surface failure", "NotSupportedError");
+    }
+    return get.call(this, kind, ...rest);
+  };
+}
+
 const desk = (o = {}) => browser.newContext({ viewport: { width: 1580, height: 760 }, ...o });
 const cloudHas = (p, who) => p.page.evaluate((o) => Object.keys(window.mockCloud.peek(o)?.worlds ?? {}).length, who);
 async function newRoom(p) { await p.press(WAY.friends); await p.press(".oc-door.is-open > .oc-btn"); await p.press(".oc-kind.is-workshop"); await p.press(".oc-newworld > .oc-btn"); await p.playing(); return p.ask(() => window.__game.friends.play.code); }
@@ -194,7 +208,9 @@ const parts = {
     const context = await desk(), a = await Player.open(context, "leader", { player: 1, rooms, party: "on" }); await a.title();
     await a.host("#p-open"); await a.host("#p-invite"); await a.host("#p-accept"); await a.host("#p-start"); await a.playing({ direct: true });
     check("the leader of a party lands in a shared world", await a.ask(() => window.__game.session.shared));
+    await context.addInitScript(failFirstSurface);
     const b = await Player.open(context, "follower", { player: 2, rooms, party: "on" }); await b.playing({ direct: true });
+    check("a friend can still join after the first graphics context fails", await b.ask(() => window.firstSurface && !window.firstSurface.isConnected && window.__oce.stats().backend === "webgl2"));
     const [x, y] = await Promise.all([a, b].map((p) => p.ask(() => window.__game.friends.play.code))); check("the friend who follows lands in the same one", x === y && await sameLand(a, b), `${x}, ${y}`); await b.shot("party-1-follower");
     await context.close();
   },
@@ -220,6 +236,36 @@ const parts = {
     const refused = await p.page.waitForFunction(() => window.mockCloud.writes.some((w) => !w.ok) && window.mockCloud.writes.at(-1).ok, null, { timeout: 60_000 }).then(() => true, () => false);
     const both = await p.page.evaluate(() => { const d = window.mockCloud.peek("user1"); return !!d.prefs?.otherDevice && Object.keys(d.worlds).length === 1; });
     check("a save that came second is refused once, joined with the other device's, and written", refused && both); await context.close();
+  },
+  async adapter() {
+    const context = await desk();
+    let release;
+    const held = new Promise((done) => { release = done; });
+    try {
+      await context.route("**/assets/graphics-*.js", async (route) => { await held; await route.continue(); });
+      await context.addInitScript(failFirstSurface);
+      const p = await Player.open(context, "adapter");
+      await p.title();
+      await p.ask(() => {
+        const app = window.__game;
+        app.platform.saves.setPref("settings", { ...app.settings, look: "toon" });
+        app.adoptSettings();
+      });
+      check("a saved style arrives before graphics", await p.ask(() => window.__game.looks.now === "toon"));
+      await p.press(WAY.first);
+      await p.until(() => window.__game?.stage === "loading");
+      release();
+      await p.playing({ direct: true });
+      check("the first context sought was WebGPU", await p.ask(() => window.firstKind === "webgpu"));
+      check("a temporary fallback preserves the saved style", await p.ask(() => window.__game.platform.saves.pref("settings").look === "toon"));
+      const recovered = await p.ask(() => {
+        const game = document.querySelector("#game"), old = window.firstSurface;
+        const menu = (el) => el.dispatchEvent(new MouseEvent("contextmenu", { cancelable: true }));
+        return old && !old.isConnected && game !== old && menu(old) && !menu(game)
+          && window.__oce.stats().backend === "webgl2" && window.__oce.stats().style === "pixel";
+      });
+      check("the fallback keeps the first click, with mouse handling on the new WebGL 2 surface", recovered);
+    } finally { release(); await context.close(); }
   },
   async recovery() {
     for (const failures of [1, 2]) {

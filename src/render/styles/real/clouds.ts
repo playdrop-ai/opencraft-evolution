@@ -221,6 +221,7 @@ export class CloudMaps {
 
   private paint(map: number, from: number, count: number): void {
     const r = this.ctx.renderer, t = this.maps[map], side = Math.ceil(this.size / TILES), before = { target: r.getRenderTarget(), auto: r.autoClear };
+    if (t.width !== this.size) t.setSize(this.size, this.size);
     r.autoClear = false;
     // A viewport, not a scissor: three asks only the canvas whether it is to cut.
     if (count >= TILES * TILES) { t.viewport.set(0, 0, this.size, this.size); r.setRenderTarget(t); this.quad.render(r); }
@@ -260,6 +261,14 @@ export class CloudMaps {
       this.puffs.needsUpdate = true;
     }
   }
-  get bytes(): number { return this.size * this.size * 12 + BILL_BYTES; }
+  /** Keep one complete sky. The two scratch maps are tiled in again as the clouds drift. */
+  trim(): void {
+    if (!this.ready) return;
+    this.before = this.shown; this.melt.value = 1; this.tile = 0;
+    this.painting = (this.shown + 1) % this.maps.length;
+    this.begin(this.painting);
+    for (let i = 0; i < this.maps.length; i++) if (i !== this.shown) this.maps[i].setSize(1, 1);
+  }
+  get bytes(): number { return this.maps.reduce((n, t) => n + t.width * t.height * 4, BILL_BYTES); }
   dispose(): void { for (const t of this.maps) t.dispose(); this.puffs.dispose(); this.material.dispose(); }
 }

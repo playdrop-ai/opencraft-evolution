@@ -36,6 +36,7 @@ export class Stuff {
   private wanted: number;
   private since = 0;
   private loaded = false;
+  private resting = false;
   private closed = false;
   /** For each tile (1 / metres, depth, zero, there), then (mean colour, roughness); the cards follow with (cover, 0, 0, there) and the same. */
   private readonly numbers: THREE.Vector4[] = [];
@@ -54,6 +55,7 @@ export class Stuff {
   async load(options: LoadOptions = {}): Promise<string[]> {
     const missing = await this.layers.load(options);
     this.loaded = true;
+    if (this.resting && !this.closed) this.trim();
     return missing;
   }
   get size(): number { return this.layers.size; }
@@ -64,7 +66,9 @@ export class Stuff {
 
   /** Wait for the window to settle. Keep drawing from the old maps until every replacement layer is ready. */
   fit(large: boolean, now: number): void {
+    this.resting = false;
     if (this.closed || !this.loaded || this.blocks === "none") return;
+    this.layers.wake();
     const size = large ? 1024 : 512;
     if (size !== this.wanted) {
       this.cancel();
@@ -72,6 +76,7 @@ export class Stuff {
       this.since = now;
     }
     if (size === this.size || now - this.since < 1800) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     this.since = Infinity; // One attempt per change, including on a failed download.
     void this.replace(size);
   }
@@ -82,18 +87,32 @@ export class Stuff {
       next = this.replacement = new PhotoLayers(this.renderer, { ...this.options, blocks: this.blocks, size });
       const missing = await next.load();
       if (missing.length || this.replacement !== next) return;
-      const old = this.layers;
-      this.layers = next;
       this.replacement = null;
-      for (const map of MAPS) this[map].value = next[map];
-      this.texels.value = size * size;
+      this.use(next);
       for (let i = 0; i < this.numbers.length; i += 2) this.numbers[i].w = 1;
-      old.dispose();
     } catch (error) {
       if (!this.closed) console.warn("Keeping the current photo detail", error);
     } finally {
       if (this.replacement === next) this.cancel();
     }
+  }
+
+  private use(next: PhotoLayers): void {
+    const old = this.layers;
+    this.layers = next;
+    for (const map of MAPS) this[map].value = next[map];
+    this.texels.value = next.size * next.size;
+    old.dispose();
+  }
+
+  /** A returning player gets the complete smaller set immediately. Full size follows after the window settles. */
+  trim(): void {
+    this.resting = true;
+    this.cancel();
+    if (!this.loaded || this.closed) return;
+    const next = this.layers.standby();
+    if (next) this.use(next);
+    this.wanted = this.size;
   }
 
   private cancel(): void { this.replacement?.dispose(); this.replacement = null; }

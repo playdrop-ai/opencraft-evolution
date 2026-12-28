@@ -45,7 +45,19 @@ export class KeyboardMouse {
   set controlRuns(on: boolean) { if (on !== this.runs) { this.release(); this.runs = on; } }
   private off: (() => void)[] = [];
 
-  constructor(private readonly surface: HTMLElement, private readonly win: Window, private readonly keys: Bindings, private readonly sink: PointerSink) {
+  constructor(private surface: HTMLElement, private readonly win: Window, private readonly keys: Bindings, private readonly sink: PointerSink) {
+    this.listen();
+  }
+
+  /** A canvas that has acquired a WebGPU context cannot host the WebGL retry. */
+  replaceSurface(surface: HTMLElement): void {
+    this.destroy();
+    this.surface = surface;
+    this.listen();
+  }
+
+  private listen(): void {
+    const { surface, win } = this;
     const doc = surface.ownerDocument ?? win.document;
     const on = (target: EventTarget, type: string, fn: (e: any) => void, opts?: AddEventListenerOptions) => {
       target.addEventListener(type, fn, opts);

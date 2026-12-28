@@ -24,6 +24,7 @@ interface Slot extends StyleStatus {
   style?: StyleRenderer; target?: THREE.RenderTarget; work?: Promise<void>; layers: Map<SceneLayer, THREE.Group>; error?: string;
   /** Off screen, with its large textures given back. */
   resting?: boolean;
+  trimAt?: number;
   /** Warming behind the style on screen. */
   small?: boolean;
 }
@@ -69,6 +70,7 @@ export class StyleManager {
   get switching(): boolean { return this.wipe !== null; }
   /** Bodies wait, unseen, for what they are drawn with. */
   get waiting(): boolean { return this.hidden > 0; }
+  get warming(): boolean { return STYLES.some((id) => this.slots[id].state === "warming"); }
 
   addLayer(layer: SceneLayer): void {
     if (this.closed) return;
@@ -150,7 +152,7 @@ export class StyleManager {
     quietly(() => style?.dispose());
     for (const view of views) view.dispose();
     slot.target?.dispose();
-    slot.style = slot.target = slot.work = undefined; slot.resting = slot.small = false;
+    slot.style = slot.target = slot.work = undefined; slot.resting = slot.small = false; slot.trimAt = undefined;
   }
 
   /**
@@ -172,12 +174,13 @@ export class StyleManager {
     const small = slot.small;
     slot.resting = true; slot.small = false;
     slot.style!.sleep?.();
+    if (slot.style!.trim) slot.trimAt = performance.now() + 2000;
     if (small) slot.style!.setQuality?.(this.ctx.quality);
     slot.style!.resize(1, 1); slot.target!.setSize(1, 1);
   }
   private wake(slot: Slot): void {
     if (!slot.resting) return;
-    slot.resting = false;
+    slot.resting = false; slot.trimAt = undefined;
     this.sizeSlot(slot);
   }
 
@@ -289,6 +292,14 @@ export class StyleManager {
   render(frame: FrameView): void {
     this.lastFrame = frame;
     if (!this.active) return;
+    const now = performance.now();
+    for (const id of STYLES) {
+      const slot = this.slots[id];
+      if (slot.trimAt !== undefined && slot.resting && now >= slot.trimAt) {
+        slot.trimAt = undefined;
+        slot.style?.trim?.();
+      }
+    }
     let progress = 1;
     if (this.wipe) {
       // At least one new picture must be on screen before the edge moves, or the first step is lost to a hitch.

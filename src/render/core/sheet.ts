@@ -90,6 +90,15 @@ export class Sheet {
     return this;
   }
 
+  /** Three r183 removes the dispose listener but keeps an initialized geometry in its cache.
+   * Give the next draw a fresh shell so the next disposal can free the buffers again. */
+  rest(): void {
+    const sphere = this.shell.boundingSphere!;
+    this.dispose();
+    this.shells.length = 0;
+    this.shell = this.wrap(sphere);
+  }
+
   dispose(): void { for (const g of this.shells) g.dispose(); }
 
   private wrap(sphere: THREE.Sphere): THREE.BufferGeometry {

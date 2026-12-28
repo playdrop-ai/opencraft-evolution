@@ -64,9 +64,28 @@ describe("graphics that go away", () => {
   async function opened(o: { shared?: boolean } = {}) {
     const k = app(o), core = await import("../src/render/core"); let given: Parameters<typeof core.RenderCore.open>[0] | null = null;
     const open = vi.spyOn(core.RenderCore, "open").mockImplementation(async (x) => { given = x; throw new Error("enough"); });
-    Object.assign(k.a, { opening: {}, settings: { quality: "auto" }, canvas: null }); k.ui.loading = () => undefined;
-    await k.a.openCore().catch(() => undefined); open.mockRestore(); return { ...k, given: given! };
+    Object.assign(k.a, { opening: { backend: "webgl" }, settings: { quality: "auto" }, canvas: new StandIn() }); k.ui.loading = () => undefined;
+    try { await expect(k.a.openCore()).rejects.toThrow("Graphics startup failed"); } finally { open.mockRestore(); }
+    return { ...k, given: given! };
   }
+  it("tries a fresh surface once and reports only the reason category when both fail", async () => {
+    const k = app(), core = await import("../src/render/core"), fail = vi.fn(), reset = vi.fn();
+    const next = Object.assign(new StandIn(), { ownerDocument: doc });
+    const canvas = Object.assign(new StandIn(), { cloneNode: () => next, replaceWith: vi.fn() });
+    Object.assign(k.a, { opening: {}, settings: { quality: "auto", look: "voxel" }, canvas, course: { failed() {} }, bootFailed() {} });
+    Object.assign(k.a.looks, { resetStatus: reset, dispose() {} }); k.a.platform.fail = fail; k.ui.loading = () => undefined;
+    const open = vi.spyOn(core.RenderCore, "open").mockRejectedValue(new DOMException("Sensitive driver text", "NotSupportedError"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined), log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      await k.a.boot();
+      expect(open.mock.calls.map(([o]) => [o.style, o.forceWebGL, o.conservativeStart])).toEqual([["voxel", false, true], ["pixel", true, true]]);
+      expect(canvas.replaceWith.mock.calls[0]?.[0] === next).toBe(true);
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(k.a.settings.look).toBe("voxel");
+      expect(fail.mock.calls).toEqual([["game_boot_failed: renderer_init:not_supported"]]);
+    } finally { open.mockRestore(); warn.mockRestore(); log.mockRestore(); }
+  });
+
   it("hold the hands until a picture is there again, and the look that stands in is shown without being chosen", async () => {
     const k = await opened(); k.frame(); expect(k.hub.getMode()).toBe("play");
     k.given.onLost!(); expect([k.a.dark, k.hub.getMode()]).toEqual([true, "menu"]);

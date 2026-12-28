@@ -8,6 +8,7 @@
 import * as THREE from "three/webgpu";
 import { REGION, CHUNK, type RegionMesh, type Vec3 } from "../../contract";
 import { BLOCKS } from "../../content/blocks";
+import { MATTER } from "../../world/matter";
 import { SHADOW_LAYER, type BucketName, type TerrainSource, type TerrainVertex, type TerrainView, type TerrainViewOptions, type LandRegion } from "../types";
 import { decodeTerrain } from "./decode";
 import { Sheet } from "./sheet";
@@ -64,6 +65,30 @@ interface Region {
   sheets: Partial<Record<BucketName, Sheet>>;
   whole: Partial<Record<BucketName, Extent>>;
   far: Partial<Record<BucketName, Extent>>;
+  built?: Built | null;
+}
+
+/** The Real surface pass and sun maps draw natural ground separately. A handful of props should not
+ * keep the entire solid mesh on the card. Extract the visible quads once per edit, only for those views.
+ * Dense builds use the original mesh. Both retain the original corners, diagonals and drawing order. */
+interface Built { sheet: Sheet; far: Extent; whole: Extent }
+function madeGeometry(r: Region): Built | null {
+  const count = r.skin?.built, solid = r.sheets.opaque;
+  if (!count || !solid || count * 12 >= r.whole.opaque!.count) return null;
+  const data = new Uint32Array(count * 16), index = new Uint32Array(count * 6);
+  let written = 0, far = 0;
+  for (let i = 0; i < r.whole.opaque!.count; i += 6) {
+    const v = (solid.indices[i] & ~3) * 4;
+    if (MATTER[solid.data[v + 1] & 1023]) continue;
+    if (written >= count) return null;
+    data.set(solid.data.subarray(v, v + 16), written * 16);
+    for (let j = 0; j < 6; j++) index[written * 6 + j] = written * 4 + (solid.indices[i + j] & 3);
+    written++;
+    if (i < r.far.opaque!.count) far += 6;
+  }
+  if (written !== count) return null;
+  const whole = extent(data, index, index.length);
+  return { sheet: Sheet.of(data, index, far, solid.shell.boundingSphere!), whole, far: far === index.length ? whole : extent(data, index, far) };
 }
 
 /** A one-quad mesh in the packed format, so pipelines can be compiled before the first region arrives. */
@@ -121,6 +146,7 @@ export class TerrainStore implements TerrainSource {
     }
     this.regions.set(key, region); this.stamp++;
     for (const view of this.views) view.place(region);
+    old?.built?.sheet.dispose();
     if (old) for (const name of BUCKETS) if (old.sheets[name] !== region.sheets[name]) old.sheets[name]?.dispose();
     this.measure();
   }
@@ -146,10 +172,24 @@ export class TerrainStore implements TerrainSource {
     return view;
   }
 
+  /** Real draws natural solids with its own surfaces, even in shadow maps.
+   * Keep the packed words for a return to the other looks. Three uploads them on the next draw. */
+  restNaturalSolids(): void {
+    for (const r of this.regions.values()) {
+      const solid = r.sheets.opaque;
+      if (!solid || (!r.built && r.skin?.built !== 0)) continue;
+      solid.rest();
+      for (const view of this.views) view.refreshSolid(r);
+    }
+  }
+
   /** Bytes held by region buffers, for the capture report. */
   bytes(): number {
     let n = 0;
-    for (const r of this.regions.values()) for (const sheet of Object.values(r.sheets)) n += sheet.bytes;
+    for (const r of this.regions.values()) {
+      for (const sheet of Object.values(r.sheets)) n += sheet.bytes;
+      n += r.built?.sheet.bytes ?? 0;
+    }
     return n;
   }
 
@@ -159,7 +199,7 @@ export class TerrainStore implements TerrainSource {
     this.placeholder.dispose();
   }
 
-  private free(region: Region): void { for (const sheet of Object.values(region.sheets)) sheet.dispose(); }
+  private free(region: Region): void { region.built?.sheet.dispose(); for (const sheet of Object.values(region.sheets)) sheet.dispose(); }
 
   private measure(): void {
     let lo = Infinity, hi = -Infinity;
@@ -171,7 +211,7 @@ export class TerrainStore implements TerrainSource {
 const planes = new THREE.Frustum(), clip = new THREE.Matrix4(), box = new THREE.Box3();
 const corner = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3();
 
-interface Placed { region: Region; meshes: { mesh: THREE.Mesh; bucket: BucketName }[] }
+interface Placed { region: Region; meshes: { mesh: THREE.Mesh; bucket: BucketName; built?: Built | null }[] }
 
 class View implements TerrainView {
   counts: CullCounts = { regions: 0, draws: 0, triangles: 0 };
@@ -191,15 +231,24 @@ class View implements TerrainView {
     for (const bucket of BUCKETS) {
       const geometry = region.sheets[bucket]?.shell, material = this.options.materials[bucket];
       if (!geometry || !material) continue;
+      const made = this.options.madeOnly;
+      if (made && region.skin && ((bucket === "opaque" && region.skin.built === 0) || (made === true && bucket === "cutout" && region.skin.cut === 0))) continue;
+      if (made && bucket === "opaque" && region.built === undefined) region.built = madeGeometry(region);
+      const built = made && bucket === "opaque" ? region.built : null;
       const mesh = this.spare[bucket].pop() ?? this.make(bucket, material);
-      mesh.geometry = geometry;
+      mesh.geometry = built?.sheet.shell ?? geometry;
       mesh.position.set(region.x, 0, region.z);
       mesh.updateMatrix();
       mesh.matrixWorld.copy(mesh.matrix);
       mesh.visible = false;               // cull() decides, so a new region cannot flash for one frame
-      meshes.push({ mesh, bucket });
+      meshes.push({ mesh, bucket, built });
     }
     this.placed.set(region.key, { region, meshes });
+  }
+
+  refreshSolid(region: Region): void {
+    const solid = this.placed.get(region.key)?.meshes.find(({ bucket }) => bucket === "opaque");
+    if (solid && !solid.built) solid.mesh.geometry = region.sheets.opaque!.shell;
   }
 
   drop(key: string): void {
@@ -228,12 +277,12 @@ class View implements TerrainView {
       const lit = shadow ? this.touchesShadow(shadow.center, shadow.radius) : false;
       if (seen) counts.regions++;
       corner.set(region.x, 0, region.z);
-      for (const { mesh, bucket } of meshes) {
+      for (const { mesh, bucket, built } of meshes) {
         const reachOfAll = bucket === "cutout" ? plants : shadow?.castersOnly ? 0 : detail;
-        const part = (gap < reachOfAll * reachOfAll ? region.whole : region.far)[bucket]!;
+        const near = gap < reachOfAll * reachOfAll;
+        const part = built ? (near ? built.whole : built.far) : (near ? region.whole : region.far)[bucket]!;
         mesh.visible = false;
         if (!part.count || !(seen || lit)) continue;
-        if (this.options.madeOnly && region.skin && ((bucket === "opaque" && !region.skin.built) || (bucket === "cutout" && !region.skin.cut))) continue;
         box.copy(part.box).translate(corner);
         const shown = seen && planes.intersectsBox(box);
         const casts = lit && this.options.castShadow?.[bucket] === true && this.touchesShadow(shadow!.center, shadow!.radius);
