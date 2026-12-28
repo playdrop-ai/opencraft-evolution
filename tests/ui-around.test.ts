@@ -126,6 +126,25 @@ describe.skipIf(!there)("around the game", () => {
     await page.close();
   });
 
+  it("uses touch duration even when the main thread handles a tap late", async () => {
+    const page = await open("screen=title", { look: "pixel", w: 375, h: 812, device: "touch" });
+    const client = await page.context().newCDPSession(page);
+    try {
+      await settled(page);
+      const b = (await page.locator(".oc-minilooks button").nth(1).boundingBox())!;
+      const touchPoints = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
+      const timestamp = Date.now() / 1000;
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints, timestamp });
+      // The finger was down for 70 ms. The frame presenting the preview took longer than a hold.
+      await page.waitForTimeout(390);
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: timestamp + 0.07 });
+      await expect.poll(() => page.evaluate(() => (window as any).sheet.log.filter((s: string) => s.startsWith("look ")))).toEqual(["look voxel"]);
+    } finally {
+      await client.detach();
+      await page.close();
+    }
+  });
+
   it("compares title previews by touch without picking a look until a tap", async () => {
     const page = await open("screen=title", { look: "pixel", w: 375, h: 812, device: "touch" });
     await page.waitForTimeout(540);

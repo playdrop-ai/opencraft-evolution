@@ -35,7 +35,8 @@ export function titleLooks(current: StyleId, pick: (id: StyleId) => void): HTMLE
       if (!e.isPrimary) return;
       skipTap = false;
       if (e.pointerType === "mouse") return;
-      touch = { pointer: e.pointerId, began: performance.now(), moved: false };
+      // Preview rendering can delay delivery. Measure the gesture at the input device.
+      touch = { pointer: e.pointerId, began: e.timeStamp, moved: false };
       button.setPointerCapture(e.pointerId);
       show(button);
     };
@@ -47,7 +48,7 @@ export function titleLooks(current: StyleId, pick: (id: StyleId) => void): HTMLE
     };
     button.onpointerup = button.onpointercancel = button.onlostpointercapture = (e) => {
       if (!touch || e.pointerId !== touch.pointer) return;
-      skipTap = touch.moved || performance.now() - touch.began >= 300;
+      skipTap = e.type !== "pointerup" || touch.moved || e.timeStamp - touch.began >= 300;
       touch = undefined;
       show();
     };
