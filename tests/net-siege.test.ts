@@ -169,17 +169,29 @@ describe("a changed client", () => {
   it("cannot make everybody listen to a door that is locked and unlocked without end, nor save each time", async () => {
     const code = Bot.code(), db = new FakeDatabase(), store = new MongoStore(db), told: string[] = [];
     await start(store, { hurryMs: 400 });
-    const ann = await join("Ann", code, make()), bo = await join("Bo", code), save = vi.spyOn(store, "save"), room = here(code), from = room["steps"], began = performance.now();
+    const ann = await join("Ann", code, make());
+    // The 25 raw lock messages a second must test the door's own allowance. Sending movement as well
+    // would take the bot over the room's 30 messages a second and exercise the separate flood cutoff.
+    ann.sim.frozen = true;
+    const bo = await join("Bo", code), save = vi.spyOn(store, "save"), room = here(code), from = room["steps"], began = performance.now();
     bo.play.on("notice", (n) => told.push(n.kind));
     for (let i = 0; i < 50; i++) { ann.link!.send("door", { lock: i % 2 === 0 }); await sleep(40); }
     // Six at once and one a second of the room after that, over two seconds and a bit, or longer on a crowded machine.
     expect(told.length).toBeGreaterThanOrEqual(6); expect(told.length).toBeLessThanOrEqual(6 + Math.ceil((room["steps"] - from) / 20));
     expect(save.mock.calls.length).toBeLessThanOrEqual((performance.now() - began) / 400 + 2);
     expect([ann, bo].every((b) => b.play.status === "playing")).toBe(true);
-    // The last word still counts, and is stored within a moment.
-    await sleep(1200);
-    ann.link!.send("door", { lock: true });
-    await until("the lock to be stored", () => /"shut":"\d+"/.test(String(db.table("worlds").get(code)?.state)), 3000);
+    expect(ann.busiest).toBeLessThanOrEqual(room.maxMessagesPerSecond);
+    expect(ann.statuses).toEqual([]);
+    expect(bo.statuses).toEqual([]);
+    // Start with a confirmed open door. The burst above may already have left it locked.
+    const stored = () => String(db.table("worlds").get(code)?.state);
+    for (const lock of [false, true]) {
+      const at = room["steps"], before = told.length;
+      await until("one more door change", () => room["steps"] >= at + 21);
+      ann.link!.send("door", { lock });
+      await until("the change to reach the other maker", () => told.length > before && told.at(-1) === (lock ? "locked" : "unlocked"));
+      await until("the change to be stored", () => (lock ? /"shut":"\d+"/ : /"shut":""/).test(stored()));
+    }
   }, 300_000);
 });
 
