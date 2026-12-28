@@ -23,6 +23,24 @@ ONLY="entrance|split" node tools/film/selfcheck.mjs           # only the checks 
 
 It needs what the project has (three, vite, playwright-core, esbuild), an installed Chrome, and `ffmpeg` 4.4 or newer.
 
+## The 30-second store film
+
+With the workspace and command above, these steps make the English launch cut. Allow at least 20 GiB of free space
+outside the checkout. The last group shot runs three clients. Tavi's camera records all four looks of that one moment.
+The mine and the lantern placement use the player's view. The house goes up in a time lapse, with the players placing
+the lanterns in real time. The score and the sounds come from the game.
+
+```sh
+film plan evolution
+film record evolution dash dig crew ride fight lamp name --lang en
+film record evolution party --only Tavi --lang en
+film cut evolution --lang en --jobs 3
+```
+
+The store cut is `$OC_FILM_DIR/evolution/evolution-en-store.mp4`. Keep both it and the larger master outside Git.
+To include the store cut in a new package, pass `--trailer "$OC_FILM_DIR/evolution/evolution-en-store.mp4"`
+to `node tools/package.mjs` after building the client and the server. The game runs without any film files.
+
 ## How it stays exact
 
 - **Time stands still.** `page/clock.js` runs before the game and owns `performance.now`, `Date`, timers, animation frames
@@ -395,11 +413,13 @@ Two browsers share one graphics card, so each of them is slower.
 A take is a folder: one `.mov` for each style, `log.jsonl` (view and events of every frame), `land.bin.gz` (blocks in earshot,
 for the sound) and `take.json`. Fifteen seconds in four styles with depth are about 6.5 GB and took two minutes here.
 
-## The films of the store page
+## Store film and earlier drafts
+
+The listing uses [`films/evolution.mjs`](films/evolution.mjs), the [30-second store film](#the-30-second-store-film) above.
 
 `films/trailer.mjs` (35 seconds, 1920x1080), `films/teaser-wide.mjs` (20 seconds, 1920x1080) and `films/teaser-tall.mjs` (12 seconds, 1080x1920) are cut from
 the scenes in `films/scenes.mjs`. They are made with one command, `film final trailer teaser-wide teaser-tall`. A shot is changed in `scenes.mjs`; the tall teaser
-gives most of them another lens. The present cut is a draft: a film for the store is worth making once the looks stand still.
+gives most of them another lens. These earlier cuts remain available as examples.
 
 - `part(clip, from, frames)` in `lib/timeline.mjs` shows a piece of a clip as another film cuts it; `needed(cut, shots)` keeps the
   shots and the looks that the cut really shows.

@@ -28,6 +28,12 @@ import { LANGUAGES } from "./takes.mjs";
 /** One table. The French is the French of the game: it says "vous", and "styles" for the looks (src/ui/text/fr.ts). */
 export const LINES = {
   looks: { en: "One world. Four looks.", fr: "Un monde. Quatre styles." },
+  pixel: { en: "Pixel", fr: "Pixel" },
+  voxel: { en: "Voxel", fr: "Voxel" },
+  toon: { en: "Toon", fr: "Toon" },
+  real: { en: "Real", fr: "Réel" },
+  together: { en: "Play together", fr: "Jouez ensemble" },
+  launch: { en: "Free on PlayDrop", fr: "Gratuit sur PlayDrop" },
   hands: { en: "Dig. Build. Craft.", fr: "Creusez. Bâtissez. Fabriquez." },
   // The same three one by one, each on its own chord.
   dig: { en: "Dig.", fr: "Creusez." }, build: { en: "Build.", fr: "Bâtissez." }, craft: { en: "Craft.", fr: "Fabriquez." }, climb: { en: "Climb.", fr: "Grimpez." }, glide: { en: "Glide.", fr: "Planez." }, explore: { en: "Explore.", fr: "Explorez." }, befriend: { en: "Befriend.", fr: "Apprivoisez." },
@@ -43,7 +49,7 @@ export { LANGUAGES };
 /** Baseline 64, x-height 26, capitals from 6. [width, centreline]; capital commands are absolute, small ones relative. */
 const GLYPH = {
   A: [50, "M1 64 25 6 49 64M10 44H40"], B: [41, "M1 6V64M1 6H20a14 14 0 0 1 0 28H1M20 34h4a15 15 0 0 1 0 30H1"], C: [47, "M47 15C31-3 1 5 1 35s30 38 46 20"], D: [49, "M1 6V64H16C36 64 48 54 48 35S36 6 16 6Z"],
-  E: [38, "M37 7H1V64H38M1 35H31"], F: [38, "M37 7H1V64M1 35H30"], G: [48, "M47 15C31-3 1 5 1 35s30 38 46 22V38H30"], H: [44, "M1 6V64M43 6V64M1 35H43"], I: [2, "M1 6V64"], K: [41, "M1 6V64M38 6 3 38M15 28 40 64"],
+  E: [38, "M37 7H1V64H38M1 35H31"], F: [38, "M37 7H1V64M1 35H30"], G: [48, "M47 15C31-3 1 5 1 35s30 38 46 22V38H30"], H: [44, "M1 6V64M43 6V64M1 35H43"], I: [2, "M1 6V64"], J: [37, "M12 6H36V44C36 69 8 70 1 53"], K: [41, "M1 6V64M38 6 3 38M15 28 40 64"],
   L: [35, "M1 6V64H34"], M: [54, "M1 64V6L27 42 53 6V64"], N: [43, "M1 64V6L42 64V6"], O: [56, "M28 5C11 5 1 17 1 35s10 30 27 30 27-12 27-30S45 5 28 5Z"], P: [39, "M1 64V6H22a16 16 0 0 1 0 32H1"],
   Q: [58, "M28 5C11 5 1 17 1 35s10 30 27 30 27-12 27-30S45 5 28 5ZM37 50 56 69"], R: [41, "M1 64V6H22a16 16 0 0 1 0 32H1M20 38 40 64"], S: [40, "M37 14C29 2 3 3 3 20C3 38 39 31 39 49C39 67 9 69 1 54"], T: [44, "M1 7H43M22 7V64"],
   U: [44, "M1 6V42C1 72 43 72 43 42V6"], V: [46, "M1 6 23 64 45 6"], W: [66, "M1 6 17 64 33 18 49 64 65 6"],
