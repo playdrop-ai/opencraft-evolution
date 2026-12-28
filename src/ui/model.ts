@@ -191,6 +191,8 @@ export interface HomeView {
     door: "open" | "none" | "looking"; party: boolean; busy: boolean; worlds: readonly SharedEntry[];
     /** Code of the world a friend is waiting in, when the player has put the invite off. */
     waiting?: string | null;
+    /** The leader has a friend waiting and may explicitly start, even after the host prompt timed out. */
+    startParty?: boolean;
     /** Who has been asked into the party and is not here yet, in one line. */
     coming?: string | null;
   };
@@ -209,7 +211,11 @@ export interface CrewView {
 }
 /** A strip across the top that stays while something is going on, such as a dropped line. With `short`, only those words stay after a while. */
 export interface BannerView { icon: string; text: string; busy?: boolean; short?: string }
-export interface Question { title: string; text: string; yes: string; no?: string | null; danger?: boolean }
+export interface Question {
+  title: string; text: string; yes: string; no?: string | null; danger?: boolean;
+  /** A prompt that can interrupt gameplay must not mistake a jump for consent. */
+  focusDialog?: boolean;
+}
 export interface NewWorldChoice { name: string; seed: string | null; mode: GameMode }
 
 export interface Settings {

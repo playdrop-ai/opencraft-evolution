@@ -525,7 +525,7 @@
     "friends.looking": "Letar efter grindar",
     "friends.looking.note": "PlayDrop har inte svarat än. Du kan spela själv under tiden.",
     "friends.party": "PlayDrop-grupp",
-    "friends.party.note": "Bjud in upp till 3 vänner. När de tackar ja möts ni i samma värld med röstchatt.",
+    "friends.party.note": "Bjud in upp till 3 vänner. Låt väntefönstret vara öppet för att starta automatiskt. Röstchatt är valfritt.",
     "friends.closed": "Delade världar är stängda här",
     "friends.closed.note": "Spelet körs utan rumsserver. På PlayDrop kan du bygga med sju vänner. Dina egna världar fungerar som vanligt.",
     "friends.account": "Delade världar kräver ett PlayDrop-konto så att alla behåller sina saker. Inget konto krävs för att spela själv.",

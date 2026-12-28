@@ -525,7 +525,7 @@
     "friends.looking": "正在寻找入口",
     "friends.looking.note": "PlayDrop 尚未回应。你可以先玩单人世界。",
     "friends.party": "PlayDrop 派对",
-    "friends.party.note": "最多邀请三位好友。接受邀请后，大家会进入同一个世界，还能语音聊天。",
+    "friends.party.note": "最多可邀请 3 位好友。保持等待窗口开启，游戏就会自动开始。语音聊天可自由选择。",
     "friends.closed": "此处无法进入共享世界",
     "friends.closed.note": "此版本没有连接房间服务器。在 PlayDrop 上，你能与最多七位好友一起建造。单人世界照常可用。",
     "friends.account": "共享世界需要 PlayDrop 账号，才能让每个人保留自己的物品。单人游戏无需账号。",

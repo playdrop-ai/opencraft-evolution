@@ -80,6 +80,16 @@ describe("keyboard", () => {
     r.key("KeyW"); r.key("ControlLeft"); expect(r.hub.sample(0)).toMatchObject({ moveZ: 1, sprint: true }); expect(r.events.some((e) => e.type === "noRun")).toBe(false);
     r.key("ControlLeft", false); expect(r.hub.sample(1).sprint).toBe(false); r.key("ControlLeft"); await r.full(false); expect(r.hub.sample(2)).toMatchObject({ moveZ: 0, sprint: false });
   });
+  it("releases a late event-only pointer lock after an invite opens", async () => {
+    const r = rig(); r.hub.setMode("play");
+    Object.assign(r.surface, { requestPointerLock() {} });
+    await r.hub.mouse.capture(); // Older browsers have no pending promise to await.
+    r.hub.mouse.freePointer();
+    r.doc.pointerLockElement = r.surface; r.doc.dispatchEvent(new Event("pointerlockchange"));
+    expect(r.freed()).toBe(1);
+    expect(r.events.some((e) => e.type === "capture" && e.captured)).toBe(false);
+    r.hub.destroy();
+  });
   it("leaves the mouse free for whoever goes on with a finger, and does not take that for a pause", () => {
     const r = rig(); let asked = 0; (r.surface as unknown as { requestPointerLock(): Promise<void> }).requestPointerLock = async () => { asked++; };
     r.send(r.win, "pointerdown", { pointerType: "touch" }); r.hub.setMode("play"); r.hub.capturePointer(); expect(asked).toBe(0); expect(r.hub.device).toBe("touch");
@@ -138,6 +148,19 @@ describe("controller", () => {
     // Up and down open the page of the looks and change nothing by themselves, left and right belong to the hands.
     expect(tap(12)).toMatchObject([{ type: "action", action: "looks" }]); expect(tap(13)).toMatchObject([{ type: "action", action: "looks" }]);
     expect(tap(14)).toMatchObject([{ type: "action", action: "match" }]); expect(tap(15)).toMatchObject([{ type: "action", action: "goal" }]);
+  });
+  it("waits for release before steering a new confirmation with the stick or D-pad", () => {
+    for (const controls of [{ axes: [-1, 0, 0, 0] }, { axes: [0, -1, 0, 0] }, { buttons: buttons(14) }]) {
+      const r = rig(); r.hub.setMode("play");
+      r.setPad(controls); r.pass(16);
+      r.hub.setMode("menu"); r.hub.pad.waitForNeutral(); r.events.length = 0;
+      for (let i = 0; i < 60; i++) r.pass(16);
+      expect(r.events.filter(e => e.type === "nav")).toEqual([]);
+      r.setPad({}); r.pass(16);
+      r.setPad(controls); r.pass(16);
+      expect(r.events.filter(e => e.type === "nav")).toHaveLength(1);
+      r.hub.destroy();
+    }
   });
   it("moves focus in menus and repeats while held", () => {
     const r = rig(); r.setPad({}); r.pass(16);

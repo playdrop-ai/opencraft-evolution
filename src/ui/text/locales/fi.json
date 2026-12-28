@@ -525,7 +525,7 @@
     "friends.looking": "Etsitään portteja",
     "friends.looking.note": "PlayDrop ei ole vastannut vielä. Voit sillä välin pelata yksin.",
     "friends.party": "PlayDrop-ryhmä",
-    "friends.party.note": "Kutsu jopa 3 kaveria. Kun he hyväksyvät kutsun, tapaatte samassa maailmassa ja voitte jutella puheyhteydellä.",
+    "friends.party.note": "Kutsu enintään 3 kaveria. Jätä odotusikkuna auki, niin peli alkaa automaattisesti. Äänichat on vapaaehtoinen.",
     "friends.closed": "Jaetut maailmat on suljettu",
     "friends.closed.note": "Tämä peli toimii ilman huonepalvelinta. PlayDropissa voit rakentaa jopa seitsemän kaverin kanssa. Yksinpeli toimii tavallisesti.",
     "friends.account": "Jaetut maailmat vaativat PlayDrop-tilin, jotta kaikki säilyttävät omat tavaransa. Yksinpeli onnistuu aina ilman tiliä.",

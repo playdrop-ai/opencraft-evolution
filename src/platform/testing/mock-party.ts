@@ -48,10 +48,10 @@ export class MockParties {
     this.change((p) => this.set(p, leader, "inParty"));
   }
   invite(id: number): void { this.change((p) => this.set(p, id, "invited")); }
-  /** The invited friend joins the party. With the first one, the game is started for all of them. */
-  accept(id: number): void {
+  /** The first friend starts the game unless the leader has already closed the waiting card. */
+  accept(id: number, start = true): void {
     this.change((p) => { this.set(p, id, p.launch ? "joining" : "inParty"); if (p.launch) p.seats.push(id); });
-    if (this.now && !this.now.launch) this.start(); else this.settle();
+    if (start && this.now && !this.now.launch) this.start(); else this.settle();
   }
   /** Starts the game for the party, also when it has played before. */
   start(): void {

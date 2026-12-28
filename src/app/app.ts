@@ -15,12 +15,12 @@ import { daylightAt, sunDirection } from "../sim/clock";
 import { answers } from "../sim/hands";
 import { REACH } from "../sim/tuning";
 import { inAir, sets } from "./why";
-import { drawFigure, GameUI, emptyState, hudFromSim, itemName, readSettings, t, type HomeView, type NewWorldChoice, type Settings, type UiHost } from "../ui";
+import { drawFigure, GameUI, emptyState, hudFromSim, itemName, readSettings, t, type HomeView, type NewWorldChoice, type Question, type Settings, type UiHost } from "../ui";
 import { shareWords, suggestName } from "../ui/words";
 import { EditStore, GENERATOR_VERSION, encodeEdits, prepareWorldWorker, seedOf, toBase64 } from "../world";
 import { CameraRig, drowned, overlook, type Shot } from "./camera";
 import { Course, WorldBroken, type Ask, type Gate, type Hands, type Tell } from "./course";
-import { PartyWatch } from "./party-watch";
+import { inviteState, PartyWatch } from "./party-watch";
 import { Friends, POINTS, SAYS, devDoor, endText, gateText, hostDoor, partyLine } from "./friends";
 import { Helper } from "./helper";
 import { handsFree, marksOf, letsGo } from "./hold";
@@ -139,6 +139,7 @@ export class App {
   /** Where the maker stood and looked when we last asked, and when that changed. */
   private pose = ""; private stirredAt = 0;
   private readonly parties = new PartyWatch((p) => this.onParty(p));
+  private invitation?: { owner: number; party: string; visit: number; question?: Question };
 
   constructor(private canvas: HTMLCanvasElement, root: HTMLElement, readonly platform: Platform) {
     const { host } = platform;
@@ -234,7 +235,11 @@ export class App {
     this.course.hostKnown(!!this.friends.door);
     this.showHome();
   }
-  onParty(party: SdkParty | null): void { this.course.party(party); }
+  onParty(party: SdkParty | null): void {
+    // A launch may survive a brief missing snapshot. A choice about starting one must not.
+    if (!party) this.forgetInvitation();
+    this.course.party(party);
+  }
 
   private async boot(preferences?: Promise<void>): Promise<void> {
     try { this.bootDone(await this.openCore(preferences)); }
@@ -327,13 +332,15 @@ export class App {
   private showHome(): void { if (!this.direct) this.ui.setHome(this.home()); }
   private home(): HomeView {
     const { saves, platform, friends, course } = this, { status } = saves, worlds = saves.worlds(), { who } = platform.host;
+    const startParty = who.userId != null && inviteState(course.snapshot, who.userId) === "ready";
     return {
       worlds: worlds.map(({ id, name, mode, day, seed, at, held, gen }) => ({ id, name, mode, day, seed, at, held, land: landOf(gen) })), max: MAX_WORLDS, canCreate: saves.canCreate, broken: saves.unreadable(),
       save: { state: status.state, savedAt: status.savedAt, used: status.limit ? status.bytes / status.limit : 0, held: worlds.filter((w) => w.held).map((w) => w.name), unread: !!status.unread },
       player: who.name, canSignIn: platform.canSignIn, running: this.running,
       shared: {
         door: friends.door ? "open" : course.looking ? "looking" : "none", party: this.parties.available, busy: friends.busy, worlds: friends.door ? friends.worlds : [],
-        waiting: friends.door ? course.waiting : null, coming: partyLine(course.snapshot, who.userId),
+        waiting: friends.door ? course.waiting : null, startParty,
+        coming: startParty ? t("friends.waiting") : partyLine(course.snapshot, who.userId),
       },
     };
   }
@@ -565,9 +572,9 @@ export class App {
       goOn: () => this.walk(),
       putAway: (foreign) => this.putAway(foreign),
       ask: (q) => this.askFor(q),
-      hush: () => this.ui.withdraw(),
+      hush: () => { this.forgetInvitation(); this.ui.withdraw(); },
       tell: (what) => this.tellPlayer(what),
-      changed: () => { this.showFriends(); this.showHome(); },
+      changed: () => { this.showFriends(); this.showHome(); this.checkInvitation(); },
       reload: () => location.reload(),
       letLie: () => this.saves.letLie(),
       keep: (text) => kept.write(text),
@@ -590,10 +597,10 @@ export class App {
     if (q.kind === "reuse") return ui.ask({
       title: t("friends.reuse", { name: q.name || q.code }),
       text: t("friends.reuse.note", { code: q.code }),
-      yes: t("friends.reuse.yes"), no: t("friends.reuse.no"),
+      yes: t("friends.reuse.yes"), no: t("friends.reuse.no"), focusDialog: true,
     });
-    if (q.kind === "bring") return ui.ask({ title: t("friends.askBring", { name: this.saves.worlds().find((w) => w.id === this.running)?.name ?? "" }), text: t("friends.askBring.party"), yes: t("friends.bringYes"), no: t("friends.openNew") });
-    if (q.kind === "invite") return ui.ask({ title: t("friends.askInvite"), text: place === "shared" && this.friends.crew?.saved === false ? `${t("friends.askInvite.note")} ${t("friends.unsaved")}` : t(place === "solo" ? "friends.askInvite.solo" : place === "shared" ? "friends.askInvite.shared" : "friends.askInvite.note"), yes: t("friends.goThere"), no });
+    if (q.kind === "bring") return ui.ask({ title: t("friends.askBring", { name: this.saves.worlds().find((w) => w.id === this.running)?.name ?? "" }), text: t("friends.askBring.party"), yes: t("friends.bringYes"), no: t("friends.openNew"), focusDialog: true });
+    if (q.kind === "invite") return ui.ask({ title: t("friends.askInvite"), text: place === "shared" && this.friends.crew?.saved === false ? `${t("friends.askInvite.note")} ${t("friends.unsaved")}` : t(place === "solo" ? "friends.askInvite.solo" : place === "shared" ? "friends.askInvite.shared" : "friends.askInvite.note"), yes: t("friends.goThere"), no, focusDialog: true });
     if (q.kind === "strays") return ui.ask({ title: t("save.strays"), text: t("save.strays.note", { names: this.saves.strays().map((w) => w.name).join(", ") }), yes: t("save.strays.yes"), no: t("save.strays.no") });
     if (q.kind === "elsewhere") return ui.ask({ title: t("save.elsewhere"), text: t("save.elsewhere.note"), yes: t("save.elsewhere.yes"), no: t("common.back") });
     const yes = { again: t("gate.retry"), own: t("gate.ownWorld"), reload: t("gate.reload"), ok: t("common.ok") }[q.offer];
@@ -603,17 +610,52 @@ export class App {
     const words = { closed: "friends.closed", looking: "gate.looking", signIn: "gate.signIn", switched: "save.switched", visitOver: "gate.switched", reload: "save.reload", broken: "save.broken", seedWaits: "worlds.linkLater", partyOver: "friends.partyOver", leaderGone: "friends.leaderGone", withParty: "friends.withParty" } as const;
     this.ui.answer(() => t(words[what]));
   }
-  private async readyToInvite(): Promise<boolean> {
+  private async readyToInvite(valid = () => true): Promise<boolean> {
     const { play } = this.friends;
     if (!play?.info.locked) return true;
     if (!play.canLock) { this.ui.answer(() => t(play.info.ownerLock ? "friends.ownerLock" : "gate.world_locked")); return false; }
-    const open = await this.ui.ask({ title: t("friends.openGate"), text: t("friends.openGate.note"), yes: t("friends.openGate.yes"), no: t("common.back") });
-    if (!open) return false;
+    const open = await this.ui.ask({ title: t("friends.openGate"), text: t("friends.openGate.note"), yes: t("friends.openGate.yes"), no: t("common.back"), focusDialog: true });
+    if (!open || play !== this.friends.play || !valid()) return false;
     if (await this.friends.openForInvite(play)) return true;
     this.ui.answer(() => t("signals.wait"));
     return false;
   }
-  private async inviteParty(): Promise<void> {
+  private forgetInvitation(): void {
+    const q = this.invitation?.question;
+    delete this.invitation;
+    if (q) this.ui.withdraw(q);
+  }
+  /** Closing PlayDrop's waiting card stops automatic launch. Offer the leader one fresh choice
+   * when the first friend actually arrives, only for that same visit, account and party. */
+  private checkInvitation(): void {
+    const waiting = this.invitation;
+    if (!waiting) return;
+    const { snapshot, visit } = this.course;
+    const state = inviteState(snapshot, waiting.owner);
+    if (waiting.visit !== visit || snapshot?.partyId !== waiting.party || this.platform.host.who.userId !== waiting.owner || !state) return this.forgetInvitation();
+    if (state !== "ready") {
+      const q = waiting.question;
+      delete waiting.question;
+      if (q) this.ui.withdraw(q);
+      return;
+    }
+    if (waiting.question) return;
+    const world = this.friends.crew?.name;
+    waiting.question = {
+      title: t("friends.waiting"), text: world ? t("friends.reuse", { name: world }) : t("friends.waiting.note"),
+      yes: t("title.friends"), no: t("friends.notNow"), focusDialog: true,
+    };
+    const question = waiting.question;
+    void this.ui.ask(question).then((yes) => {
+      if (this.invitation !== waiting || waiting.question !== question) return;
+      this.forgetInvitation();
+      const party = this.course.snapshot;
+      if (yes && this.course.visit === waiting.visit && this.platform.host.who.userId === waiting.owner &&
+          party?.partyId === waiting.party && inviteState(party, waiting.owner) === "ready") void this.inviteParty(waiting.party);
+    });
+  }
+  private async inviteParty(expectedParty?: string): Promise<void> {
+    this.forgetInvitation();
     const owner = this.platform.host.who.userId;
     const own = !this.friends.play && this.friends.atLimit;
     if (own) {
@@ -622,8 +664,19 @@ export class App {
       if (!yes) { if (yes === false) this.ui.go("friends"); return; }
       if (!await this.course.beforeParty(own.code)) return;
     }
-    if (this.friends.play?.info.locked && !await this.readyToInvite()) return;
-    await this.parties.open(this.platform.sdk?.social).catch(() => this.ui.answer(() => t("gate.unreachable")));
+    const { visit } = this.course;
+    const valid = () => this.course.visit === visit && this.platform.host.who.userId === owner &&
+      (!expectedParty || (owner != null && this.course.snapshot?.partyId === expectedParty && inviteState(this.course.snapshot, owner) === "ready"));
+    if (this.friends.play?.info.locked && !await this.readyToInvite(valid)) return;
+    if (!valid()) return;
+    // Reusing a world entered play just before opening the host's picker. Give clicks back to the
+    // host even when the browser is still granting that world's request for pointer lock.
+    this.hub.mouse.freePointer();
+    const closed = await this.parties.open(this.platform.sdk?.social).catch(() => this.ui.answer(() => t("gate.unreachable")));
+    const party = this.course.snapshot;
+    if (!closed || owner == null || owner !== this.platform.host.who.userId || visit !== this.course.visit || !party?.partyId) return;
+    const state = inviteState(party, owner);
+    if (state === "alone" || state === "connecting") this.invitation = { owner, party: party.partyId, visit };
   }
   private async invite(): Promise<void> {
     const c = this.friends.crew;
@@ -753,7 +806,7 @@ export class App {
     host.onLanguage.on((tag) => this.ui.setLocale(tag));
     host.onCorners.on((corners) => this.ui.setCorners(corners));
     this.ui.setCorners(host.corners);
-    host.onWho.on(() => { this.showHome(); this.course.who(); });
+    host.onWho.on(() => { this.showHome(); this.course.who(); this.checkInvitation(); });
     this.platform.onSdk.on((sdk) => {
       if (this.actors) this.actors.people.wardrobe.profiles.library = sdk.libs?.avatarKit;
       void this.findDoor();

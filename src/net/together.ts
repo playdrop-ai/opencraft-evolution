@@ -322,11 +322,23 @@ export class Together {
     // The client library confirms that it is back only after this call, and until the room has read that, it holds no place for us. So that goes first,
     // before a whole world that a slow line takes seconds to carry. The new ticket is there only then as well.
     link.onReconnect(mine(() => queueMicrotask(mine(() => this.greet()))));
-    link.onLeave(mine((code: number) => this.onLeave(code)));
+    // The server holds a seat only after a drop. A deliberate SDK exit has already released it.
+    let released = false;
+    link.onLeave(mine((code: number) => {
+      if (released) this.token = "";
+      this.onLeave(code);
+    }));
     // PlayDrop's SDK leaves the room by itself when a party starts, and nobody asks us before. It does so by way of this very object, and so the last ticks
     // still go first. After that the room hears nothing more from here, so the maker stands still.
     const leave = link.leave.bind(link);
-    link.leave = (consented) => { if (this.link === link) { this.sendRest(); if (this.sim) this.sim.frozen = true; } return leave(consented); };
+    link.leave = (consented = true) => {
+      if (this.link === link) {
+        this.sendRest();
+        if (this.sim) this.sim.frozen = true;
+        if (consented) released = true;
+      }
+      return leave(consented);
+    };
     this.greet();
   }
   /** Something from the room could not be read. The land may be wrong now, so this connection starts over with all of it. */

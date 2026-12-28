@@ -62,6 +62,9 @@ export class PadInput {
   private moving = false;
   private navDir: Nav | null = null;
   private navWait = 0;
+  private waitForCenter = false;
+  /** An invitation can interrupt a walk. A held stick or D-pad must not select an answer. */
+  waitForNeutral(): void { this.waitForCenter = true; this.navDir = null; }
   private wasPlaying = true;
   /** Buttons still held from before a menu opened or closed are ignored until released. */
   private stale = new Set<number>();
@@ -80,7 +83,7 @@ export class PadInput {
     this.connected = !!pad;
     this.motor = pad?.vibrationActuator ?? null;
     // Whatever was pushed when it went away counts as let go, the stick that turns the view as well.
-    if (!pad) { if (was) this.release(); return; }
+    if (!pad) { this.waitForCenter = false; if (was) this.release(); return; }
     this.family = familyOf(pad.id ?? "");
     const playing = this.sink.playing();
     if (playing !== this.wasPlaying) {
@@ -103,6 +106,7 @@ export class PadInput {
     if (lx || ly || rx || ry) this.sink.used();
 
     if (playing) {
+      this.waitForCenter = false;
       for (const [i, action] of HELD) this.hold(action, on(i));
       for (const [i, action] of PRESS) if (edges.includes(i)) this.tap(action);
       for (const [i, short, long] of PAD_DOUBLE) this.double(i, on(i), edges.includes(i), short, long, dt);
@@ -121,6 +125,10 @@ export class PadInput {
     if (ry) this.sink.scroll(ry);
     for (const [i, nav] of MENU) if (edges.includes(i) && i < 12) this.sink.nav(nav);
     if (this.standaloneMenu && edges.includes(9)) this.sink.nav("back");
+    if (this.waitForCenter) {
+      if (Math.hypot(lx, ly) < 0.3 && !this.down.slice(12, 16).some(Boolean)) this.waitForCenter = false;
+      return;
+    }
     this.repeatNav(on, lx, ly, dt);
   }
 

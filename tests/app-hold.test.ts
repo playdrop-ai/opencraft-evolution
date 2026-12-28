@@ -2,6 +2,9 @@
 import { doc, StandIn, win } from "./stand-in-page";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../src/app/app";
+import { Course } from "../src/app/course";
+import { PartyWatch } from "../src/app/party-watch";
+import type { SdkParty } from "../src/platform";
 import { CameraRig, drowned } from "../src/app/camera";
 import { handsFree, marksOf } from "../src/app/hold";
 import { LaySwitch } from "../src/app/lay";
@@ -28,13 +31,48 @@ function app(o: { shared?: boolean } = {}) {
   const host = { paused: false, who: { skin: null } }, seen: string[] = [], a = Object.create(App.prototype);
   Object.assign(a, { hub, ui, reload() {}, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host }, session: { shared: !!o.shared }, looks: { now: "voxel", initialStyle: () => "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
   ui.host = a.host();                                     // the real answers of the app to the interface
-  return { a, hub, ui, host, seen, frame: () => a.setHands(), pause: (on: boolean) => { host.paused = on; a.setHands(); } };
+  return { a, hub, surface, ui, host, seen, frame: () => a.setHands(), pause: (on: boolean) => { host.paused = on; a.setHands(); } };
 }
 
 describe("the hands", () => {
   it("are free in a world and nowhere else, and each thing alone holds them", () => {
     const free = { playing: true, covered: false, page: false, dark: false }; expect(handsFree(free)).toBe(true);
     for (const change of [{ playing: false }, { covered: true }, { page: true }, { dark: true }]) expect(handsFree({ ...free, ...change })).toBe(false);
+  });
+  it.each(["held", "pending"])("releases a %s mouse lock before inviting friends into a full account's chosen world", async (when) => {
+    const { a, hub, surface } = app({ shared: true });
+    const request = vi.fn(async () => {
+      if (when === "pending") await delayed;
+      Object.assign(doc, { pointerLockElement: surface });
+    });
+    let finish!: () => void;
+    const delayed = new Promise<void>((resolve) => { finish = resolve; });
+    const exit = vi.spyOn(doc as Document, "exitPointerLock").mockImplementation(() => {
+      Object.assign(doc, { pointerLockElement: null });
+    });
+    const opened: boolean[] = [];
+    let capture: Promise<boolean> | undefined;
+    Object.assign(surface, { requestPointerLock: request });
+    Object.assign(a, {
+      askFor: async () => true, friends: { atLimit: { code: "HILL", name: "Hill" } },
+      course: { async beforeParty() { hub.setMode("play"); capture = hub.mouse.capture(); return true; } },
+      parties: { async open() { opened.push(hub.mouse.isCaptured); } },
+    });
+    try {
+      await a.inviteParty();
+      finish(); await capture;
+      expect(request).toHaveBeenCalledOnce();
+      expect(opened).toEqual([false]);
+      expect(exit).toHaveBeenCalledOnce();
+      expect(hub.mouse.isCaptured).toBe(false);
+      // The first click back in the world can lock the mouse again.
+      expect(await hub.mouse.capture()).toBe(true);
+      expect(hub.mouse.isCaptured).toBe(true);
+    } finally {
+      finish(); await capture;
+      hub.mouse.freePointer(); exit.mockRestore();
+      hub.destroy();
+    }
   });
   it("come back after a question that came while the host had the game paused, answered or taken away", () => {
     for (const end of ["answered", "taken away", "answered under the cover"] as const) {
@@ -44,6 +82,128 @@ describe("the hands", () => {
       if (end === "answered under the cover") { k.ui.questions.answer(true); expect(k.hub.getMode(), "not even until the next frame").toBe("menu"); k.frame(); expect(k.hub.getMode(), "still covered").toBe("menu"); k.pause(false); }
       else { k.pause(false); expect(k.hub.getMode(), "the question is still there").toBe("menu"); if (end === "answered") k.ui.questions.answer(true); else k.ui.withdraw(); }
       k.frame(); expect([end, k.ui.blocking, k.hub.getMode()]).toEqual([end, false, "play"]);
+    }
+  });
+});
+
+describe("a guest accepts after the host closed PlayDrop's waiting card", () => {
+  const alone: SdkParty = { partyId: "hill", leaderUserId: 7, members: [{ userId: 7 }], revision: 1 };
+  const joined: SdkParty = {
+    ...alone, revision: 3, members: [{ userId: 7 }, { userId: 8 }],
+    participants: [{ userId: 7, state: "inGame" }, { userId: 8, state: "inParty" }],
+  };
+  async function invite(first: SdkParty = alone, timeout = false) {
+    const { a, ui, hub, host } = app({ shared: true });
+    const who = Object.assign(host.who, { signedIn: true, userId: 7 });
+    const open = vi.fn(async () => {
+      a.onParty(first);
+      if (timeout) throw new Error("social_host_request_timeout");
+    });
+    const ask = vi.spyOn(ui, "ask");
+    a.platform.sdk = { social: { onPartyChange: () => () => {}, openParty: open } };
+    Object.assign(a, {
+      parties: new PartyWatch((p) => a.onParty(p)), showFriends() {}, showHome() {},
+      friends: { play: { code: "HILL", info: { locked: false } }, crew: { name: "Hill" } },
+    });
+    const course = a.course = new Course(a.hands());
+    course.place = "shared";
+    hub.setMode("play");
+    await a.inviteParty();
+    return { a, ui, ask, open, course, hub, who };
+  }
+  it.each([true, false])("asks once and only starts with permission (%s)", async (yes) => {
+    const { a, ask, ui, open, hub } = await invite();
+    a.onParty({ ...joined, revision: 2, participants: [{ userId: 8, state: "disconnected" }] });
+    expect(ask).not.toHaveBeenCalled();
+    a.onParty(joined); a.onParty(joined); a.onParty(alone);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("Hill") }));
+    expect(hub.getMode()).toBe("menu");
+    ui.questions.answer(yes); await Promise.resolve();
+    a.onParty(joined);
+    expect(open).toHaveBeenCalledTimes(yes ? 2 : 1);
+    expect(ask).toHaveBeenCalledOnce();
+    hub.destroy();
+  });
+  it.each([false, true])("reoffers after a connection blip, including when already connecting on close (%s)", async (connecting) => {
+    const away = { ...joined, revision: 2, participants: [{ userId: 8, state: "disconnected" as const }] };
+    const { a, ask, ui, open, hub } = await invite(connecting ? away : alone);
+    expect(ask).not.toHaveBeenCalled();
+    a.onParty(joined);
+    expect(ui.questions.open).toBe(true);
+    a.onParty({ ...away, revision: 4 });
+    expect(ui.questions.open).toBe(false);
+    a.onParty({ ...joined, revision: 5 }); await Promise.resolve();
+    expect(ask).toHaveBeenCalledTimes(2);
+    ui.questions.answer(false); await Promise.resolve();
+    a.onParty({ ...away, revision: 6 }); a.onParty({ ...joined, revision: 7 });
+    expect(open).toHaveBeenCalledOnce();
+    expect(ui.questions.open).toBe(false);
+    hub.destroy();
+  });
+  it("asks separately before opening a world that the host has locked since sending the link", async () => {
+    const { a, ui, open, hub } = await invite();
+    a.friends.play.info.locked = true;
+    a.friends.play.canLock = true;
+    a.onParty(joined);
+    ui.questions.answer(true); await Promise.resolve();
+    expect(ui.questions.open).toBe(true);
+    expect(open).toHaveBeenCalledOnce();
+    ui.questions.answer(false); await Promise.resolve();
+    expect(open).toHaveBeenCalledOnce();
+    hub.destroy();
+  });
+  it("does not unlock a world for a different party while the gate prompt is pending", async () => {
+    const { a, ui, open, hub } = await invite();
+    const unlock = a.friends.openForInvite = vi.fn(async () => true);
+    a.friends.play.info.locked = true;
+    a.friends.play.canLock = true;
+    a.onParty(joined);
+    ui.questions.answer(true); await Promise.resolve();
+    a.onParty({ ...joined, partyId: "other" });
+    ui.questions.answer(true); await Promise.resolve(); await Promise.resolve();
+    expect(unlock).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledOnce();
+    hub.destroy();
+  });
+  it("keeps a manual start on Friends when the host window has timed out", async () => {
+    const { a, ask, hub } = await invite(alone, true);
+    a.platform.saves = { status: {}, worlds: () => [], unreadable: () => [] };
+    a.onParty(joined);
+    expect(ask).not.toHaveBeenCalled();
+    expect(a.home().shared.startParty).toBe(true);
+    a.onParty({ ...joined, revision: 4, launch: { status: "ready", revision: 1 } });
+    expect(a.home().shared.startParty).toBe(false);
+    hub.destroy();
+  });
+  it.each(["party", "account", "world", "launch", "left", "empty", "leader", "too many"])("withdraws only the invitation on a change of %s", async (reason) => {
+    const { a, ui, course, open, who, hub } = await invite();
+    const other = { title: "Something else", text: "", yes: "OK" };
+    const answer = ui.ask(other);
+    a.onParty(joined);
+    expect(ui.questions.open).toBe(true);
+    if (reason === "account") who.userId++;
+    if (reason === "world") course.visit++;
+    const next = { ...joined, revision: 4 };
+    a.onParty(reason === "empty" ? null
+      : reason === "party" ? { ...next, partyId: "other" }
+      : reason === "leader" ? { ...next, leaderUserId: 8 }
+      : reason === "left" ? { ...alone, revision: 4 }
+      : reason === "launch" ? { ...next, launch: { status: "joining", revision: 1 } }
+      : reason === "too many" ? { ...next, members: [7, 8, 9, 10, 11].map(userId => ({ userId })) }
+      : next);
+    ui.questions.answer(true);
+    expect(await answer).toBe(true);
+    expect(ui.questions.open).toBe(false);
+    expect(open).toHaveBeenCalledOnce();
+    hub.destroy();
+  });
+  it("never interrupts a normal launch or a picker the host might still have open", async () => {
+    for (const setup of [() => invite(joined), () => invite(alone, true), () => invite({ ...alone, leaderUserId: 8 })]) {
+      const { a, ask, hub } = await setup();
+      a.onParty(joined);
+      expect(ask).not.toHaveBeenCalled();
+      hub.destroy();
     }
   });
 });

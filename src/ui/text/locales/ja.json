@@ -525,7 +525,7 @@
     "friends.looking": "門を探しています",
     "friends.looking.note": "PlayDropの応答を待っています。その間も一人用の世界で遊べます。",
     "friends.party": "PlayDropパーティー",
-    "friends.party.note": "友達を3人まで招待できます。承諾すると、同じ世界でボイスチャットをしながら遊べます。",
+    "friends.party.note": "友達を3人まで招待できます。待機画面を開いたままにすると自動でゲームが始まります。ボイスチャットは任意です。",
     "friends.closed": "ここでは共有ワールドを開けません",
     "friends.closed.note": "このゲームにはルームサーバーがありません。PlayDropでは友達7人までと一緒に建てられます。一人用はいつもどおり遊べます。",
     "friends.account": "共有ワールドでは各自の持ち物を保存するためPlayDropアカウントが必要です。一人用では不要です。",

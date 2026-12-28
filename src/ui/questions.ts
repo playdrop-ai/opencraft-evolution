@@ -29,8 +29,16 @@ export class Questions {
     this.show(this.line[0]?.q ?? null);
     now.done(yes);
   }
-  /** Takes away all of them. Nobody has said yes or no. */
-  withdraw(): void {
+  /** Take back one request by identity, or all requests when leaving a world. */
+  withdraw(q?: Question): void {
+    if (q) {
+      const index = this.line.findIndex((w) => w.q === q);
+      if (index < 0) return;
+      const [removed] = this.line.splice(index, 1);
+      if (index === 0) this.show(this.line[0]?.q ?? null);
+      removed!.done(null);
+      return;
+    }
     const all = this.line.splice(0);
     if (!all.length) return;
     this.show(null);

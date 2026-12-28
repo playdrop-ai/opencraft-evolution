@@ -79,6 +79,8 @@ export class KeyboardMouse {
     on(surface, "wheel", (e: WheelEvent) => this.wheel(e), { passive: false });
     on(doc, "pointerlockchange", () => {
       const locked = this.isCaptured;
+      // Older browsers finish the request with this event alone, after a menu may have opened.
+      if (locked && !this.wantsCapture) { this.freePointer(); return; }
       if (locked) this.refusals = 0;
       else { this.wantsCapture = false; this.releaseMouse(); }
       this.sink.captured(locked);

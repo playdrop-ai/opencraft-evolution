@@ -380,8 +380,8 @@ export class GameUI {
   }
   /** The second question. One at a time: a newer one waits until this one is answered. Null when it was taken away. */
   ask(q: Question): Promise<boolean | null> { return this.questions.ask(q); }
-  /** Takes every open question away without an answer. */
-  withdraw(): void { this.questions.withdraw(); }
+  /** Dismiss one obsolete question, or all of them, without answering. */
+  withdraw(q?: Question): void { this.questions.withdraw(q); }
   private showQuestion(q: Question | null): void {
     this.asking?.el.remove(); this.asking = null;
     if (!q) {
@@ -399,7 +399,12 @@ export class GameUI {
     sheet.el.dir = this.stage.dir;
     this.el.append(sheet.el);
     this.hub.setMode("menu"); this.ctx.cue("open");
-    sheet.el.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+    if (q.focusDialog) {
+      this.hub.pad.waitForNeutral();
+      sheet.el.tabIndex = -1;
+      sheet.el.focus({ preventScroll: true });
+    }
+    else sheet.el.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
   }
   /** Sizes of the host's own corner buttons, in CSS px. */
   setCorners(corners: { topLeft: { width: number; height: number }; topRight: { width: number; height: number } } | null): void {

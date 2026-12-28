@@ -47,7 +47,10 @@ describe("a party that starts in a shared world", () => {
     const ann = await page(1), bo = await page(2), home = await ann.world("Home"); await bo.world("His");
     parties.open(1); parties.accept(2); await met(ann, bo);
     // PlayDrop's SDK leaves the party's room by itself, for everybody. The game comes back into its world alone.
+    const retries = () => [ann, bo].map((p) => p.mock.count("reconnect"));
+    const before = retries();
     parties.end(); await sleep(300); await Promise.all([at(ann, home), at(bo, home)]); await met(ann, bo);
+    expect(retries(), "an explicit exit releases the old seats").toEqual(before);
     parties.open(1); parties.accept(2); await sleep(300); await met(ann, bo); expect([ann.here(), bo.here()]).toEqual([home, home]);
     parties.start(); await sleep(300); await met(ann, bo); expect([ann.here(), bo.here(), inside(home)?.length]).toEqual([home, home, 2]);
     expect([ann.heard, bo.heard, bo.told]).toEqual([[], [], []]);

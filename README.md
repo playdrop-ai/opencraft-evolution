@@ -40,6 +40,11 @@ three friends, or host a shared world and pass around its link or code. A world 
 You can bring a copy of a solo build and keep the original private. Friends can return while you’re away.
 Keep the room code with the players you want to join.
 
+To play together right away, choose **PlayDrop Party**, pick whether to use voice chat and send the invite.
+Leave the waiting window open until the first friend accepts. If you close it early, choose **Play with friends**
+when they arrive. If the invitation has been open for a while, you can also start from **Friends**.
+Choose **Play with friends** there when a friend is waiting.
+
 For two players on one machine, see [local multiplayer](#local-multiplayer).
 
 ## Four looks, one world

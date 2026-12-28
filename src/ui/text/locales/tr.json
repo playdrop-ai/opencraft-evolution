@@ -525,7 +525,7 @@
     "friends.looking": "Kapılar aranıyor",
     "friends.looking.note": "PlayDrop henüz yanıt vermedi. Bu sırada tek kişilik dünyaları açabilirsin.",
     "friends.party": "PlayDrop grubu",
-    "friends.party.note": "En fazla 3 arkadaşını çağır. Kabul ettiklerinde aynı dünyada sesli sohbette buluşursunuz.",
+    "friends.party.note": "En fazla 3 arkadaşını davet et. Oyunun otomatik başlaması için bekleme penceresini açık tut. Sesli sohbet isteğe bağlı.",
     "friends.closed": "Ortak dünyalar burada kapalı",
     "friends.closed.note": "Bu sürüm oda sunucusu olmadan çalışıyor. PlayDrop’ta yedi arkadaşınla inşa edebilirsin. Tek kişilik dünyalar her zamanki gibi çalışır.",
     "friends.account": "Ortak dünyalarda herkesin eşyalarını koruması için PlayDrop hesabı gerekir. Tek başına oynarken hesap gerekmez.",

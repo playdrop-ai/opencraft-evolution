@@ -55,7 +55,7 @@ function shows(el: HTMLElement, own: HTMLElement | null, active: HTMLElement): b
 
 /** Moves focus for arrow keys and controllers. Sliders use left and right for their value. Returns true when handled. */
 export function moveFocus(root: HTMLElement, nav: Nav): boolean {
-  const active = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+  const active = root !== document.activeElement && root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
   if (nav === "accept") {
     if (!active) { focusFirst(root); return true; }
     if (active instanceof HTMLInputElement && active.type === "search") {

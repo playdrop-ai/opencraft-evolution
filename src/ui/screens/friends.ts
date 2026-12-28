@@ -58,7 +58,7 @@ export class FriendsPage implements Page {
     const wide = (name: string, text: string, run: () => void, cls = "", first = false) => h("button", { class: `oc-btn ${cls}`, type: "button", ...(first ? { "data-first": "" } : {}), on: { click: run } }, icon(name, 20), text);
     const others = home.worlds.filter((w) => w !== here && !w.land);
     const party = home.shared.party ? h("section", { class: "oc-door is-party" },
-      wide("friends", t("friends.party"), () => host.friends.party(), "is-main", true),
+      wide("friends", t(home.shared.startParty ? "title.friends" : "friends.party"), () => host.friends.party(), "is-main", true),
       h("p", { class: "oc-muted", role: "status" }, home.shared.coming ?? t("friends.party.note"))) : null;
     const open = h("section", { class: "oc-door is-open" }, h("h3", null, icon("gate", 22), t("friends.open")), h("p", { class: "oc-muted" }, t("friends.open.note")),
       here ? wide("friends", t("friends.bringHere", { name: here.name }), () => void this.bring(here), party ? "" : "is-main", !party) : null,
@@ -119,7 +119,7 @@ export class FriendsPage implements Page {
         h("p", { class: "oc-bigcode", "aria-label": `${t("friends.code")} ${[...c.code].join(" ")}` }, codeText(c.code)),
         sealed ? h("p", { class: "oc-muted" }, t("friends.ownerLock")) : h("button", { class: "oc-btn is-main", type: "button", "data-first": "", on: { click: () => host.friends.invite() } }, icon("share", 20), t("friends.invite")),
         btn("signal", t("friends.signals"), () => this.ui.go("signals")),
-        !sealed && this.ui.home.shared.party ? btn("friends", t("friends.party"), () => host.friends.party()) : null, this.ui.home.shared.coming ? h("small", { class: "oc-muted", role: "status" }, this.ui.home.shared.coming) : null,
+        !sealed && this.ui.home.shared.party ? btn("friends", t(this.ui.home.shared.startParty ? "title.friends" : "friends.party"), () => host.friends.party()) : null, this.ui.home.shared.coming ? h("small", { class: "oc-muted", role: "status" }, this.ui.home.shared.coming) : null,
         c.saved ? null : h("p", { class: "wrong" }, t("friends.unsaved")), btn("back", t("friends.leave"), () => host.leave())),
       h("div", { class: "oc-door-col" },
         h("section", { class: "oc-door is-crew" }, h("h3", null, icon("friends", 22), t("friends.crew"), h("small", null, t("friends.count", { n: c.members.length, max: 8 }))),

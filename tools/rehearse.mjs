@@ -4,12 +4,13 @@
  * installed Chrome, with tools/mock-host.html in the place of PlayDrop. Nothing leaves this machine.
  *
  *   npm run package                                   makes dist/package first
- *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, phone, conflict, recovery, adapter, webgl, slow. Default: all
+ *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, invite, phone, conflict, recovery, adapter, webgl, slow. Default: all
  *
  *   guest     no host at all, nobody signed in: play, dig, load the page again, go on
  *   account   a guest signs in, the world joins the account and stands on a second device
  *   room      two players build in one shared world; the same account in a second window takes the place over
  *   party     PlayDrop starts the game for two friends, and the one who follows lands where the leader is
+ *   invite    the host reuses a world and closes the party window before a friend accepts
  *   phone     390 x 844 and 844 x 390, with both upper corners covered by the host
  *   conflict  another device saves first
  *   recovery  a dropped renderer download, then two failures with a stalled cloud save
@@ -214,6 +215,94 @@ const parts = {
     check("a friend can still join after the first graphics context fails", await b.ask(() => window.firstSurface && !window.firstSurface.isConnected && window.__oce.stats().backend === "webgl2"));
     const [x, y] = await Promise.all([a, b].map((p) => p.ask(() => window.__game.friends.play.code))); check("the friend who follows lands in the same one", x === y && await sameLand(a, b), `${x}, ${y}`); await b.shot("party-1-follower");
     await context.close();
+  },
+  async invite() {
+    await needRooms();
+    const context = await desk();
+    // This server keeps a world only while someone is in it. Keep it open on a separate account.
+    const a = await Player.open(context, "host", { player: 1, rooms, party: "on" }); await a.title();
+    const code = await newRoom(a);
+    const keeper = await Player.open(context, "keeper", { player: 3, rooms }); await keeper.title();
+    await keeper.press(WAY.friends); await keeper.see(".oc-code").fill(code); await keeper.page.keyboard.press("Enter"); await keeper.playing();
+    await a.page.bringToFront(); await a.ask(() => window.__game.course.leave()); await a.title();
+    // The fifth saved world is this one. Like the web host, keep the game running under the invite sheet.
+    await a.ask((code) => { Object.defineProperty(window.__game.friends, "atLimit", { value: { code, name: "Hill" } }); }, code);
+    await a.page.evaluate(() => { window.mockPlaydrop.pause = () => {}; });
+    await a.press(WAY.friends); await a.press(".oc-door.is-party button", "PlayDrop Party");
+    await a.press(".oc-ask button", "Use this world");
+    await a.page.waitForFunction(() => window.mockPlaydrop.count("party") === 1, null, { timeout: 30_000 });
+    await a.until(() => window.__game.course.snapshot?.members.length === 1);
+    check("choosing an existing world leaves the mouse free for PlayDrop", await a.ask(() => !document.pointerLockElement));
+    await a.page.locator("#p-close").click({ timeout: 3000 });
+    await a.until(() => !!window.__game.invitation);
+    // Re-lock before the guest arrives. Movement and jump inputs must never open this world to newcomers.
+    await a.ask(() => window.__game.friends.play.lock(true));
+    await a.until(() => window.__game.friends.play.info.locked, null, 5000);
+    const walk = (player, axes) => player.ask((axes) => {
+      const pad = window.testPad = { connected: true, id: "pad", mapping: "standard", axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+      window.__game.hub.pad.source = () => pad;
+    }, axes);
+    const jump = async (player) => {
+      for (const down of [true, false]) {
+        await player.ask(async (pressed) => {
+          window.testPad.buttons[0].pressed = pressed;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        }, down);
+      }
+    };
+    const stillLocked = async () => await a.ask(() => window.__game.friends.play.info.locked) &&
+      await a.page.evaluate(() => window.mockPlaydrop.count("party")) === 1;
+    await walk(a, [-1, 0, 0, 0]);
+    await a.page.keyboard.down("ArrowLeft");
+    await a.page.evaluate(() => window.mockParties.accept(2, false));
+    await a.see(".oc-ask").waitFor({ timeout: 6000 });
+    check("a late guest waits for permission in the same world", await a.ask((code) => !window.__game.course.snapshot.launch && window.__game.friends.play.code === code, code));
+    // The browser reports repeated keydown while an arrow stays down across the interruption.
+    for (let i = 0; i < 3; i++) await a.page.keyboard.down("ArrowLeft");
+    await a.page.keyboard.up("ArrowLeft");
+    await a.page.keyboard.press("Space"); await a.page.keyboard.press("Space");
+    check("a held arrow and fresh jumps cannot accept a surprise invitation", await a.ask(() => document.activeElement?.matches(".oc-ask")));
+    await jump(a);
+    check("with a held stick the first gamepad press only focuses Not now", await a.ask(() => document.activeElement?.textContent === "Not now"));
+    await a.press(".oc-ask button", "Play with friends");
+    await a.see(".oc-ask button", "Open and invite").waitFor({ timeout: 5000 });
+    await pause(550); await jump(a); await jump(a);
+    check("two jumps with the stick still held leave the gate locked", await stillLocked() && !await a.see(".oc-ask").isVisible());
+    await a.ask(() => { window.testPad.axes = [0, 0, 0, 0]; window.__game.ui.go("friends"); });
+    await a.press(".oc-door.is-here button", "Play with friends");
+    await a.see(".oc-ask button", "Open and invite").waitFor({ timeout: 5000 });
+    await a.page.keyboard.press("ArrowUp");
+    check("the gate defaults to Back", await a.ask(() => document.activeElement?.textContent === "Back"));
+    await a.page.keyboard.press("Space");
+    check("jump backs out without unlocking", await stillLocked() && !await a.see(".oc-ask").isVisible());
+    // The previous button regains focus. A second Space asks the gate question again.
+    await a.page.keyboard.press("Space");
+    await a.see(".oc-ask button", "Open and invite").waitFor({ timeout: 5000 });
+    check("a second jump cannot confirm the gate", await stillLocked() && await a.ask(() => document.activeElement?.matches(".oc-ask")));
+    await a.press(".oc-ask button", "Open and invite");
+    await a.page.waitForFunction(() => window.mockPlaydrop.count("party") === 2, null, { timeout: 6000 });
+    await a.host("#p-start"); await a.host("#p-close");
+    const b = await Player.open(context, "late guest", { player: 2, rooms, party: "on" }); await b.playing({ direct: true });
+    await a.until(() => window.__game.friends.crew.members.length === 3);
+    check("the late guest joins the chosen world without reloading the host", await b.ask(() => window.__game.friends.play.code) === code && await sameLand(a, b));
+    await context.close();
+
+    // A party launch can interrupt a solo build. Asking to meet does not authorize sharing this save.
+    const other = await desk(), solo = await Player.open(other, "solo", { player: 1, rooms, party: "on" });
+    await solo.title(); await solo.press(WAY.second); await solo.playing();
+    check("the private world starts in Creative", await solo.ask(() => window.__game.session.sim.mode === "workshop"));
+    await walk(solo, [0, -1, 0, 0]);
+    await solo.host("#p-open"); await solo.host("#p-accept");
+    await solo.see(".oc-ask button", "Open the copy").waitFor({ timeout: 7000 });
+    await solo.page.keyboard.press("Space"); await pause(500);
+    check("jumping with the stick forward leaves the solo copy unanswered", await solo.ask(() => document.activeElement?.matches(".oc-ask")));
+    await jump(solo);
+    check("the first gamepad press offers a fresh world", await solo.ask(() => document.activeElement?.textContent === "New shared world"));
+    await jump(solo);
+    await solo.until(() => window.__game.stage === "play" && window.__game.session.shared);
+    check("a second jump starts a fresh Survival world and keeps the Creative save private",
+      await solo.ask(() => window.__game.session.sim.mode === "journey" && window.__game.platform.saves.worlds().some((w) => w.mode === "workshop")));
+    await other.close();
   },
   async phone() {
     for (const [w, h] of [[390, 844], [844, 390]]) {
