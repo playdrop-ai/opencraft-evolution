@@ -81,6 +81,7 @@ class PixelStyle implements StyleRenderer {
   }
   stats(): Record<string, number | string> { return { terrainDraws: viewCounts(this.view).draws, tiles: this.set.pack.layers }; }
 
+  trim(): void { this.water.trim(); }
   dispose(): void {
     this.view.dispose(); this.materials.dispose();
     for (const o of this.owned) o.dispose();

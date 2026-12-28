@@ -4,7 +4,7 @@
  * installed Chrome, with tools/mock-host.html in the place of PlayDrop. Nothing leaves this machine.
  *
  *   npm run package                                   makes dist/package first
- *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, invite, phone, conflict, recovery, adapter, webgl, slow. Default: all
+ *   node tools/rehearse.mjs [part ...]                parts: guest, account, room, party, invite, phone, conflict, recovery, icons, looks, adapter, webgl, slow. Default: all
  *
  *   guest     no host at all, nobody signed in: play, dig, load the page again, go on
  *   account   a guest signs in, the world joins the account and stands on a second device
@@ -13,25 +13,28 @@
  *   invite    the host reuses a world and closes the party window before a friend accepts
  *   phone     390 x 844 and 844 x 390, with both upper corners covered by the host
  *   conflict  another device saves first
- *   recovery  a dropped renderer download, then two failures with a stalled cloud save
+ *   recovery  interrupted renderer downloads and a stalled cloud save
+ *   looks     four looks and both cameras in one world, then force WebGL 2 and check sampler counts
+ *   icons     worker-first icons and the on-demand fallback when workers are blocked
  *   adapter   an unusable first canvas and recovery on a fresh WebGL 2 canvas
  *   webgl     a browser without WebGPU refuses WebGL 2 briefly or for the whole visit
  *   slow      a net of 1.6 Mbit/s with 150 ms delay, from an empty cache to play
  *
  *   --package dir  default dist/package     --port n  default 5341     --room n  default 2597     --out dir  default captures/rehearse
+ *   --webkit       use Playwright WebKit for looks, icons and recovery by default
  *   --headed       show the windows
  *
  * The page is served under rules that a strict host might set: nothing from other servers, no code from text, no sound from
  * data addresses. Which rules PlayDrop really sets is not documented, so what breaks here only might break there.
  */
 import { spawn } from "node:child_process";
-import { createReadStream, existsSync, statSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { createReadStream, existsSync, rmSync, statSync } from "node:fs";
+import { mkdir, mkdtemp } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import { createServer as createVite } from "vite";
 import { laid, sameLand } from "./land.mjs";
 import { QUIET } from "./quiet.mjs";
@@ -41,6 +44,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), ".."), argv = proc
 const option = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i < 0 ? fallback : argv.splice(i, 2)[1]; };
 const pack = join(resolve(root, option("package", "dist/package")), "files"), port = Number(option("port", 5341)), roomPort = Number(option("room", 2597));
 const out = resolve(root, option("out", "captures/rehearse")), headed = argv.includes("--headed"), wanted = argv.filter((a) => !a.startsWith("--"));
+const useWebKit = argv.includes("--webkit");
+if (useWebKit && !wanted.length) wanted.push("looks", "icons", "recovery");
+if (useWebKit && wanted.includes("slow")) throw new Error("The slow network simulation requires Chrome");
 if (!existsSync(join(pack, "index.html"))) { console.error(`${pack} holds no package. Run npm run package first.`); process.exit(2); }
 await mkdir(out, { recursive: true });
 const base = `http://127.0.0.1:${port}`, rooms = `ws://127.0.0.1:${roomPort}`, pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -50,7 +56,9 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const RULES = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'";
 const web = createServer();
 // The mock host comes from Vite, whose script opens a socket. It gets this server for that, not the one port that every Vite here would want.
-const vite = await createVite({ root, logLevel: "error", appType: "mpa", cacheDir: join(tmpdir(), `oce-rehearse-${process.pid}`), server: { middlewareMode: true, hmr: { server: web }, watch: null } });
+const cacheDir = await mkdtemp(join(tmpdir(), "oce-rehearse-"));
+process.once("exit", () => rmSync(cacheDir, { recursive: true, force: true }));
+const vite = await createVite({ root, logLevel: "error", appType: "mpa", cacheDir, server: { middlewareMode: true, hmr: { server: web }, watch: null } });
 web.on("request", (req, res) => {
   const path = decodeURIComponent(new URL(req.url, base).pathname);
   // The package names its files relatively, so it can stand in a folder of its own, as it does on a host.
@@ -80,13 +88,28 @@ async function needRooms() {
 }
 
 // ---- Hands and eyes ------------------------------------------------------------------------------------------------
-const browser = await chromium.launch({ channel: "chrome", headless: !headed, args: [QUIET, "--hide-scrollbars", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
-const results = [], trouble = [];
+const browser = useWebKit ? await webkit.launch({ headless: !headed }) : await chromium.launch({ channel: "chrome", headless: !headed, args: [QUIET, "--hide-scrollbars", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
+const results = [], trouble = [], probes = [];
+// The mock host uses the Colyseus client for local rooms. It probes Node
+// headers, catches the rejection and uses a browser socket. WebKit reports
+// that caught exception. Accept it only with a reply on the same page.
+function trackRoom(page, name) {
+  const probe = { name, rejected: 0, connected: 0 };
+  probes.push(probe);
+  page.on("websocket", (socket) => {
+    if (socket.url().startsWith(rooms + "/")) socket.once("framereceived", () => { probe.connected++; });
+  });
+  return probe;
+}
 function check(what, ok, more = "") { results.push(!!ok); console.log(`${ok ? "ok  " : "FAIL"} ${what}${more === "" ? "" : `  (${more})`}`); }
 class Player {
   constructor(page, name, hosted) {
     this.page = page; this.name = name; this.hosted = hosted; this.asked = new Set(); this.bytes = 0;
-    page.on("pageerror", (e) => trouble.push(`${name}: ${e.message}`));
+    const room = useWebKit && hosted ? trackRoom(page, name) : null;
+    page.on("pageerror", (e) => {
+      if (room && e.message === "Wrong protocol for WebSocket '[object Object]'" && e.stack?.includes("/deps/@colyseus_sdk.js")) room.rejected++;
+      else trouble.push(`${name}: ${e.message}`);
+    });
     page.on("console", (m) => { if (m.type() === "error") trouble.push(`${name}: ${m.text().slice(0, 240)}`); });
     page.on("request", (r) => { if (/^(http|ws)/.test(r.url())) this.asked.add(new URL(r.url()).host); });
   }
@@ -94,7 +117,7 @@ class Player {
   static async open(context, name, fields = null) {
     const p = new Player(await context.newPage(), name, !!fields);
     p.touch = await p.page.evaluate(() => navigator.maxTouchPoints > 0);
-    await p.page.goto(fields ? `${base}/tools/mock-host.html?${new URLSearchParams({ page: "/play/index.html?debug=1&seed=7", ...fields })}` : `${base}/play/index.html?debug=1&seed=7`);
+    await p.page.goto(fields ? `${base}/tools/mock-host.html?${new URLSearchParams({ page: "/play/index.html?debug=1&seed=7", ...fields })}` : `${base}/play/index.html?debug=1&seed=7`, { waitUntil: "commit" });
     return p;
   }
   get game() { return this.hosted ? this.page.frames().find((f) => f.parentFrame()) ?? this.page.mainFrame() : this.page.mainFrame(); }
@@ -157,6 +180,86 @@ async function newRoom(p) { await p.press(WAY.friends); await p.press(".oc-door.
 
 // ---- What gets played ----------------------------------------------------------------------------------------------
 const parts = {
+  async looks() {
+    for (const gl of [false, true]) {
+      const context = await desk({ viewport: { width: 1504, height: 846 } });
+      try {
+        if (gl) await context.addInitScript(() => {
+          Object.defineProperty(navigator, "gpu", { value: undefined });
+          const link = WebGL2RenderingContext.prototype.linkProgram;
+          window.linked = [];
+          WebGL2RenderingContext.prototype.linkProgram = function (program) {
+            window.linked.push({ gl: this, program });
+            return link.call(this, program);
+          };
+        });
+        else await context.addInitScript(() => {
+          // Three can catch a rejected pipeline before a browser logs the shader
+          // failure. Capture it here so a blank material fails the rehearsal.
+          window.gpuErrors = [];
+          if (!globalThis.GPUDevice) return;
+          const create = GPUDevice.prototype.createRenderPipelineAsync;
+          GPUDevice.prototype.createRenderPipelineAsync = async function (desc) {
+            try { return await create.call(this, desc); }
+            catch (e) {
+              window.gpuErrors.push(`${desc.label}: ${e.message}`);
+              throw e;
+            }
+          };
+        });
+        const p = await Player.open(context, gl ? "looks-gl" : "looks");
+        await p.title(); await p.press(WAY.first); await p.playing({ direct: true });
+        const backend = await p.ask(() => {
+          window.firstWorld = window.__game.land.world;
+          return window.__oce.stats().backend;
+        });
+        check("starts in first person on " + backend, await p.ask(() => window.__game.rig.atEyes && window.__oce.stats().style === "pixel") && backend === (gl ? "webgl2" : "webgpu"));
+        for (const style of ["pixel", "voxel", "toon", "real"]) {
+          await p.ask((id) => window.__game.looks.pick(id), style);
+          await p.until((id) => (window.__oce.stats().style === id && !window.__game.core.styles.switching) || window.gpuErrors?.length, style);
+          const failure = await p.ask(() => window.gpuErrors?.[0]);
+          if (failure) throw new Error(failure);
+          const level = { pixel: 1, voxel: 3, toon: 4, real: 5 }[style];
+          await p.until((l) => window.__game.actors.people.wardrobe.best("player", l)?.level === l, level, 12_000);
+          await p.key("KeyN");
+          await p.until(() => !window.__game.rig.atEyes, null, 5000);
+          await p.shot(backend + "-" + style + "-third");
+          await p.key("KeyN");
+          await p.until(() => window.__game.rig.firstPerson, null, 5000);
+          await p.shot(backend + "-" + style + "-first");
+          check(style + " loads its avatar and keeps one world through both cameras on " + backend, await p.ask((id) => {
+            const app = window.__game, stats = window.__oce.stats();
+            return app.land.world === window.firstWorld && stats.style === id && stats.triangles > 0 && app.stage === "play";
+          }, style));
+        }
+        if (!gl && backend === "webgpu") {
+          const errors = await p.ask(() => window.gpuErrors);
+          check("WebGPU compiled the render pipelines in every look", errors.length === 0, errors[0]);
+        }
+        if (gl) {
+          const max = await p.ask(() => {
+            let peak = 0;
+            for (const { gl, program } of window.linked) {
+              if (!gl.isProgram(program)) continue;
+              if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+              const types = new Set([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY,
+                gl.SAMPLER_2D_SHADOW, gl.SAMPLER_CUBE_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW, gl.INT_SAMPLER_2D,
+                gl.INT_SAMPLER_CUBE, gl.INT_SAMPLER_3D, gl.INT_SAMPLER_2D_ARRAY, gl.UNSIGNED_INT_SAMPLER_2D,
+                gl.UNSIGNED_INT_SAMPLER_CUBE, gl.UNSIGNED_INT_SAMPLER_3D, gl.UNSIGNED_INT_SAMPLER_2D_ARRAY]);
+              let count = 0;
+              for (let i = 0, n = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i < n; i++) {
+                const u = gl.getActiveUniform(program, i);
+                if (u && types.has(u.type)) count += u.size;
+              }
+              peak = Math.max(peak, count);
+            }
+            return peak;
+          });
+          check("linked WebGL programs stay within 16 texture units", max > 0 && max <= 16, String(max));
+        }
+      } finally { await context.close(); }
+    }
+  },
   async guest() {
     const began = Date.now(), context = await desk({ viewport: { width: 1280, height: 720 } }), p = await Player.open(context, "guest");
     await p.title(); check("the packaged page reaches its title", true, `${((Date.now() - began) / 1000).toFixed(1)} s`); await p.shot("guest-1-title");
@@ -269,13 +372,23 @@ const parts = {
     await pause(550); await jump(a); await jump(a);
     check("two jumps with the stick still held leave the gate locked", await stillLocked() && !await a.see(".oc-ask").isVisible());
     await a.ask(() => { window.testPad.axes = [0, 0, 0, 0]; window.__game.ui.go("friends"); });
+    // A roster update can redraw the menu while the gate question is up.
+    await a.press(".oc-door.is-here button.is-main", "Invite");
+    await a.see(".oc-ask button", "Open and invite").waitFor({ timeout: 5000 });
+    await a.ask(() => window.__game.ui.refresh());
+    await a.press(".oc-ask button", "Back");
+    check("an updated roster returns to Invite with the gate locked", await stillLocked() &&
+      await a.ask(() => document.activeElement?.matches(".oc-door.is-here button.is-main")));
     await a.press(".oc-door.is-here button", "Play with friends");
     await a.see(".oc-ask button", "Open and invite").waitFor({ timeout: 5000 });
+    await a.ask(() => window.__game.ui.refresh());
     await a.page.keyboard.press("ArrowUp");
     check("the gate defaults to Back", await a.ask(() => document.activeElement?.textContent === "Back"));
     await a.page.keyboard.press("Space");
     check("jump backs out without unlocking", await stillLocked() && !await a.see(".oc-ask").isVisible());
-    // The previous button regains focus. A second Space asks the gate question again.
+    check("Back returns focus to the party button", await a.ask(() =>
+      document.activeElement?.closest(".oc-door.is-here") && document.activeElement.textContent === "Play with friends"));
+    // A second Space asks the gate question again.
     await a.page.keyboard.press("Space");
     await a.see(".oc-ask button", "Open and invite").waitFor({ timeout: 5000 });
     check("a second jump cannot confirm the gate", await stillLocked() && await a.ask(() => document.activeElement?.matches(".oc-ask")));
@@ -401,46 +514,121 @@ const parts = {
       } finally { release(); await context.close(); }
     }
   },
-  async recovery() {
-    for (const failures of [1, 2]) {
+  async icons() {
+    for (const blocked of [false, true]) {
       const context = await desk();
-      let release, attempts = 0;
+      try {
+        if (blocked) await context.addInitScript(() => {
+          window.Worker = class extends Worker {
+            constructor(url, options) {
+              if (options?.name === "icons") throw new DOMException("No icon worker", "SecurityError");
+              super(url, options);
+            }
+          };
+        });
+        let attempts = 0, warmed = false;
+        await context.route("**/assets/icons-paint-*.js", async (route) => {
+          if (route.request().resourceType() === "fetch") warmed = true;
+          if (++attempts > 1 || !blocked) return route.continue();
+          await route.fulfill({ status: 503, headers: { "cache-control": "no-store" }, body: "" });
+        });
+        const p = await Player.open(context, blocked ? "icons-local" : "icons-worker");
+        await p.title();
+        const ok = await p.ask(async () => {
+          const studio = window.__game.looks.studio;
+          const image = new Image();
+          image.src = await studio.icon("stone_pickaxe", "voxel");
+          await image.decode();
+          return [studio.away, image.naturalWidth, image.naturalHeight];
+        });
+        check(blocked ? "item pictures survive a blocked worker and a dropped request" : "item pictures use the worker",
+          ok[0] !== blocked && ok[1] === 64 && ok[2] === 64 && attempts === (blocked ? (warmed ? 3 : 2) : 0), String(attempts));
+        if (blocked) {
+          const error = trouble.findIndex((m) => /^icons-local: Failed to load resource: .*503/.test(m));
+          if (error !== -1) trouble.splice(error, 1);
+        }
+      } finally { await context.close(); }
+    }
+  },
+  async recovery() {
+    for (const [failures, mode] of [[1], [2], [4], [4, "fails"], [4, "never"]]) {
+      const context = await desk();
+      let release, attempts = 0, warmed = false;
       const held = new Promise((done) => { release = done; });
       await context.route("**/assets/graphics-*.js", async (route) => {
         await held;
+        if (route.request().resourceType() === "fetch") warmed = true;
         if (++attempts > failures) return route.continue();
         await route.fulfill({ status: 503, headers: { "cache-control": "no-store" }, body: "" });
       });
-      const name = "download-" + failures;
-      const p = await Player.open(context, name, failures === 2 ? { player: 1 } : null);
+      const name = "download-" + (mode ?? failures);
+      const p = await Player.open(context, name, failures > 1 ? { player: 1, mode: mode ?? "good" } : null);
       await p.title();
       if (failures === 2) {
         await p.until(() => window.__game.platform.host.who.userId === 1);
-        // The write is deliberately left hanging. A device copy must survive the reload.
+        // The write is deliberately left hanging. Keep the session and the first world during the retry.
         await p.ask(() => { window.__game.platform.sdk.me.updateAppData = () => new Promise(() => {}); });
       }
       await p.press(WAY.first);
       await p.until(() => window.__game?.stage === "loading");
       release();
-      if (failures === 2) {
+      if (failures > 1) {
         const button = p.see(".oc-loading button");
         await button.waitFor({ timeout: 8000 });
         check("a failed download offers an accessible retry", await p.see(".oc-loading [role=alert]").isVisible() &&
           !await p.see(".oc-loading [role=progressbar]").count() && attempts === 2);
         const started = Date.now();
         await p.press(".oc-loading button");
-        await p.until(() => window.__game?.marks.ready && window.__game.ui.current === "title", null, 8000);
-        check("retry keeps the world while the cloud is stalled", await p.worlds() === 1 && Date.now() - started < 8000);
-        await p.press(WAY.first);
+        if (failures === 2) {
+          await p.until(() => window.__game?.stage === "play", null, 8000);
+          check("retry keeps the first press and world while the cloud is stalled", await p.worlds() === 1 && Date.now() - started < 8000);
+        } else if (mode) {
+          await p.until(() => window.__game.dead, null, 8000);
+          const hint = p.see(".oc-loading [role=alert]");
+          await hint.waitFor({ timeout: 3000 });
+          check("an unavailable host leaves a way back and no dead button (" + mode + ")",
+            (await hint.textContent()).includes("reopen") && !await p.see(".oc-loading button").count() && attempts === 4);
+        } else {
+          await p.page.waitForFunction(() => window.mockPlaydrop.count("error") === 1, null, { timeout: 8000 });
+          const errors = await p.page.evaluate(() => window.mockPlaydrop.calls.filter((c) => c.name === "error").map((c) => c.detail));
+          check("a persistent outage leaves Retry to PlayDrop", attempts === 4 && errors.join() === "game_boot_failed: asset_download");
+        }
       }
-      await p.playing({ direct: true });
-      check("world opens after " + failures + " failed graphics request(s)", attempts === failures + 1);
+      if (failures < 4) await p.playing({ direct: true });
+      if (p.hosted) {
+        const inits = await p.page.evaluate(() => window.mockPlaydrop.count("init"));
+        check("retry uses the same PlayDrop session", inits === 1, String(inits));
+      }
+      if (failures < 4) check("world opens after " + failures + " failed graphics request(s)", attempts === failures + (warmed ? 2 : 1));
       await context.close();
       // Only the synthetic outage and its final report are expected. Keep all unrelated errors.
       for (let i = trouble.length - 1; i >= 0; i--) {
         if (trouble[i].startsWith(name + ": ") && /Failed to load resource: .*503|Could not load graphics/.test(trouble[i])) trouble.splice(i, 1);
       }
     }
+    // A delayed download finishes while the player's local copy is being saved.
+    const context = await desk();
+    let resume;
+    const held = new Promise((done) => { resume = done; });
+    await context.route("**/assets/graphics-*.js", async (route) => { await held; await route.continue(); });
+    try {
+      const p = await Player.open(context, "download-late", { player: 1 });
+      await p.title(); await p.press(WAY.first);
+      await p.until(() => window.__game.stage === "loading");
+      await p.ask(() => {
+        const game = window.__game;
+        game.platform.saves.beforeReload = () => new Promise((done) => { window.finishSave = done; });
+        game.loadStarted = performance.now() - 21_000;
+      });
+      await p.press(".oc-loading button");
+      await p.until(() => window.finishSave != null, null, 4000);
+      resume();
+      await p.playing({ direct: true });
+      await p.ask(() => window.finishSave());
+      await p.until(() => !window.__game.restarting, null, 4000);
+      check("a late success cancels a pending retry", await p.worlds() === 1 && await p.ask(() => window.__game.stage === "play") &&
+        await p.page.evaluate(() => window.mockPlaydrop.count("init") === 1 && !window.mockPlaydrop.count("error")));
+    } finally { resume(); await context.close(); }
   },
   async slow() {
     const context = await desk({ viewport: { width: 1280, height: 720 } }), page = await context.newPage(), cdp = await context.newCDPSession(page); let bytes = 0;
@@ -470,6 +658,10 @@ else for (const name of wanted.length ? wanted : Object.keys(parts)) {
   }
 }
 await browser.close(); await vite.close(); web.closeAllConnections(); web.close(); roomServer?.removeAllListeners("exit"); roomServer?.kill("SIGTERM");
+for (const { name, rejected, connected } of probes) {
+  if (rejected > connected) trouble.push(`${name}: the mock room connector did not recover from the WebSocket header probe`);
+  else if (rejected) console.log(`note   ${name} received local room data after the mock host tried Node headers`);
+}
 // The one refusal that is expected: the short silent sound that wakes the browser's sound early. The game goes on without it.
 const real = [...new Set(trouble)].filter((t) => !/data:audio\/wav/.test(t));
 if (real.length < new Set(trouble).size) console.log("note   the silent wake sound was refused, as these rules intend");

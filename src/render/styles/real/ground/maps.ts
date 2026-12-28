@@ -58,6 +58,9 @@ const tintFor = (l: { tiles: readonly string[]; mean: Colour; paint?: boolean })
 };
 /** Which way copies of a picture may be moved: bark and straw only along themselves, beds of rock and ripples of sand only sideways. */
 export const slides = (tile: string): readonly [number, number] => (tile.endsWith("_bark") || tile === "thatch" ? [0, 1] : /sandstone|dark_stone|red_sand/.test(tile) ? [1, 0] : [1, 1]);
+/** Flat cuts across bedded rock use a different photo, shared by the shader table and streaming. */
+export const levelOf = (tile: TileName): TileName | null => /sandstone|dark_stone/.test(tile) ? "andesite" : null;
+export const takesMoss = (name: MatterName): boolean => (LAY[name].moss ?? 0) > 0.05;
 /** Mean colour of a matter as it lies outside, for things that only need one tone: light that bounces, land far away, crumbs. */
 export function meanOf(name: MatterName): Colour { const { facts, tint } = tintFor(LAY[name]); return [facts.mean[0] * tint[0], facts.mean[1] * tint[1], facts.mean[2] * tint[2]]; }
 /** Layer, tint, size and least roughness of a matter, for things that carry it away from the land. */
@@ -92,9 +95,15 @@ export class MatterTable {
       set(i, ROW.place, [facts.layer, 1 / (l.span ?? facts.metres), facts.depth, l.creep ?? 0]); set(i, ROW.tint, [...tint, l.relief ?? 1]); set(i, ROW.ways, [l.dull, l.moss ?? 0, l.beds ?? 0, l.own ?? 0]);
       set(i, ROW.more, [WALL[i], e ? 1 : 0, 0, 0]); set(i, ROW.mean, [...mean, Math.max(l.dull, facts.rough)]);
       set(i, ROW.lies, [facts.zero, ...slides(tile), 0]); set(i, ROW.from, [...(l.vary?.[0] ?? [1, 1, 1]), 0]); set(i, ROW.to, [...(l.vary?.[1] ?? [1, 1, 1]), 0]);
-      const bedded = /sandstone|dark_stone/.test(tile), m0 = TILES.andesite.mean; set(i, ROW.level, bedded ? [TILES.andesite.layer, mean[0] / m0[0], mean[1] / m0[1], mean[2] / m0[2]] : [-1, 1, 1, 1]);
-      if (e) { const end = tintFor(e); set(i, ROW.end, [end.facts.layer, ...end.tint]); }
-      void stuff.when(tile).then((there) => { if (!there) return; this.data[(ROW.more * WIDE + i) * 4 + 2] = 1; this.texture.needsUpdate = true; });
+      const floor = levelOf(tile), required = [tile];
+      if (floor) {
+        required.push(floor);
+        const { layer, mean: base } = TILES[floor];
+        set(i, ROW.level, [layer, mean[0] / base[0], mean[1] / base[1], mean[2] / base[2]]);
+      } else set(i, ROW.level, [-1, 1, 1, 1]);
+      if (e) { const end = tintFor(e); required.push(end.name); set(i, ROW.end, [end.facts.layer, ...end.tint]); }
+      // Every face shares the same ready flag. Until all of them arrive, keep the mean colour.
+      void stuff.when(...required).then((there) => { if (!there) return; this.data[(ROW.more * WIDE + i) * 4 + 2] = 1; this.texture.needsUpdate = true; });
     });
     this.texture.needsUpdate = true;
   }

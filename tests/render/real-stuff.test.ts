@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { largeMaps, profileFor } from "../../src/render/core/quality";
 import { texturePlan } from "../../src/render/styles/real/stuff";
-import { compress, sizeOf, type Blocks } from "../../src/render/styles/real/stuff-blocks";
+import { compress, sizeOf, type Blocks } from "../../src/render/texture-blocks";
 import { CARD_CUT, RIM, shrinkAll, trim, unpack } from "../../src/render/styles/real/stuff-work";
 import { CARDS, TILES, type CardFacts, type TileFacts } from "../../src/render/styles/real/stuff-table";
 

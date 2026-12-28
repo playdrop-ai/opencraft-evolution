@@ -59,6 +59,27 @@ describe("a region that is edited", () => {
     });
     return { data, index, quads: sorted.length, ...(name === "opaque" ? { surfaceIndex: sorted.filter((n) => !buried(n)).length * 6 } : {}) };
   };
+  it("keeps ladders and torches in the close and far cuts when a leafy region is edited", () => {
+    const all = stage(), real = stage(all.store, true), surface = new Uint32Array();
+    for (const version of [1, 2, 3]) {
+      const leaves = bucket([1,2,3,4,5,6,7,8,9,10], "cutout");
+      const items = version === 2 ? [2, 8] : [1];
+      for (let i = 0; i < leaves.quads; i++) {
+        const id = items.includes(i) ? (i === 8 ? BLOCK.ladder : BLOCK.torch) : i === 4 ? BLOCK.fern : BLOCK.oak_leaves;
+        for (let v = i * 16 + 1; v < i * 16 + 16; v += 4) leaves.data[v] = (leaves.data[v] & ~1023) | id;
+      }
+      all.store.setRegion({ rx: 0, rz: 0, version, minY: 0, maxY: 64, opaque: empty(), cutout: copyOf(leaves),
+        glass: empty(), liquid: empty(), skin: { ground: surface, open: 0, leaves: surface, plants: surface, built: 0, cut: items.length } });
+      const expected = items.flatMap((i) => quadsOf(leaves.data, leaves.index.subarray(i * 6, i * 6 + 6), 6)).sort();
+      for (const far of [false, true]) {
+        all.store.restNaturalSolids();
+        expect(real.drawn("cutout", far)).toEqual(expected);
+        expect(real.drawn("cutout", far, true)).toEqual(expected);
+        expect(all.drawn("cutout", far)).toHaveLength(far ? 9 : 10);
+      }
+    }
+    all.store.dispose();
+  });
   it("draws sparse construction in Real with the original diagonals, keeping leaf shadows and other looks intact", () => {
     const all = stage(), real = stage(all.store, true), sun = stage(all.store, "opaque");
     const surface = new Uint32Array(), leaves = bucket([2], "cutout");

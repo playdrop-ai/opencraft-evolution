@@ -122,7 +122,7 @@ export class SunShadows {
   still = false;
   private asleep = false;
 
-  constructor(private readonly ctx: RenderContext, surface: { coverage(): N }, private readonly soft: boolean, private readonly place: { naturalSolids?: boolean; solid(v: TerrainVertex): N; cut(v: TerrainVertex): N; /** Leaves holes in what stands in for leaves. */ torn?(coverage: N): N } = { solid: (v) => v.position, cut: (v) => v.position }) {
+  constructor(private readonly ctx: RenderContext, surface: { coverage(): N }, private readonly soft: boolean, private readonly place: { naturalSolids?: boolean; solid(v: TerrainVertex): N; cut(v: TerrainVertex): N } = { solid: (v) => v.position, cut: (v) => v.position }) {
     const q = ctx.quality, { near, far, use } = mapsOf(q);
     this.enabled = use; this.use.value = use ? 1 : 0; this.every = q.fpsCap > 30 ? 2 : 1;
     const cs = ctx.renderer.coordinateSystem, compares = ctx.renderer.hasCompatibility(THREE.Compatibility.TEXTURE_COMPARE);
@@ -137,14 +137,14 @@ export class SunShadows {
       this.materials.push(m); return m;
     };
     const solid = make("real-shadow-solid"); solid.positionNode = this.place.solid(v);
-    const cut = make("real-shadow-cut"); cut.positionNode = this.place.cut(v); cut.maskNode = this.place.torn?.(surface.coverage()) ?? surface.coverage(); cut.side = THREE.DoubleSide;
+    const cut = make("real-shadow-cut"); cut.positionNode = this.place.cut(v); cut.maskNode = surface.coverage(); cut.side = THREE.DoubleSide;
     const movers = this.movers = make("real-shadow-movers"); movers.positionNode = null; (movers as unknown as { isShadowPassMaterial: boolean }).isShadowPassMaterial = true;
-    // The far sun map still needs cutout leaf cubes in otherwise natural regions.
-    this.view = ctx.terrain.createView({ scene: this.scene, materials: { opaque: solid, cutout: cut }, castShadow: { opaque: true, cutout: true }, madeOnly: this.place.naturalSolids && "opaque" });
+    // Far leaf faces and close foliage have their own casters in the ground pass.
+    this.view = ctx.terrain.createView({ scene: this.scene, materials: { opaque: solid, cutout: cut }, castShadow: { opaque: true, cutout: true }, madeOnly: this.place.naturalSolids });
   }
 
   /** Ground that is drawn as sheets: it brings its own shapes for the maps and says which of them fall into one. */
-  sheets: { shadows: THREE.Object3D; changed: boolean; castInto(center: THREE.Vector3, radius: number, light: THREE.Vector3, coarse?: boolean): number } | null = null;
+  sheets: { shadows: THREE.Object3D; changed: boolean; castInto(center: THREE.Vector3, radius: number, light: THREE.Vector3, coarse?: boolean, camera?: THREE.OrthographicCamera): number } | null = null;
   useSheets(s: NonNullable<SunShadows["sheets"]>): void { this.sheets = s; this.scene.add(s.shadows); }
 
   /** Takes over another tier, also one without shadows. A second map that was not built stays away. */
@@ -220,7 +220,7 @@ export class SunShadows {
       // the whole shadow of a tall tree would come and go while the player only turned.
       const along = this.level.subVectors(camera.position, ahead).dot(light), level = this.level.copy(ahead).addScaledVector(light, along);
       this.view.cull(camera, { center: level, radius: c.radius * 1.05, direction: light, castersOnly: true });
-      this.sheets?.castInto(level, c.radius * 1.05, light); this.thin(level, light);
+      this.sheets?.castInto(level, c.radius * 1.05, light, false, i === 0 ? c.camera : undefined); this.thin(level, light);
       renderer.setRenderTarget(c.target); renderer.autoClear = true;
       renderer.render(this.scene, c.camera);
       // One more picture follows the last body out, or its shadow would stay behind.

@@ -36,6 +36,7 @@ class VoxelStyle implements StyleRenderer {
   private readonly heaven = new THREE.Scene();
   private ctx!: RenderContext;
   private maps!: VoxelMaps;
+  private clouds!: ReturnType<typeof voxelClouds>;
   private shadow!: SunShadow;
   private stage!: Stage;
   private vegetation!: Vegetation;
@@ -83,7 +84,7 @@ class VoxelStyle implements StyleRenderer {
       shadow: this.own(ctx.terrain.createView({ scene: this.shadow.scene, materials: casters.terrain, castShadow: { opaque: true, cutout: true } })),
     };
     const sky = this.own(voxelSky(ctx.nodes)), bare = this.own(voxelSky(ctx.nodes, true));
-    const clouds = this.own(voxelClouds(ctx.nodes, ctx.caps.backend === "webgpu", data.clouds));
+    const clouds = this.clouds = this.own(voxelClouds(ctx.nodes, ctx.caps.backend === "webgpu", data.clouds));
     this.scene.add(sky.mesh, clouds.meshes[0]); this.heaven.add(bare.mesh, clouds.meshes[1]);
     this.post = this.own(new VoxelPost(this.solid, ctx.nodes, ctx.caps.backend === "webgpu"));
   }
@@ -142,6 +143,7 @@ class VoxelStyle implements StyleRenderer {
   }
 
   sleep(): void { this.shadow.sleep(); }
+  trim(): void { this.clouds.trim(); }
   objectMaterial(look: ObjectLook): THREE.Material { return this.materials.get(look); }
   stats(): Record<string, number | string> {
     return { size: `${this.solid.width}x${this.solid.height}`, solidDraws: viewCounts(this.views.solid).draws, wetDraws: viewCounts(this.views.wet).draws, shadowRadius: this.shadow.active ? this.shadow.radius : 0 };

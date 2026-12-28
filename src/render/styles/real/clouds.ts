@@ -1,7 +1,7 @@
 /**
  * Clouds as bodies of mist that light walks through. They are too much work for every pixel of every picture, and they
  * change slowly, so they are painted in rest: a round map of the whole sky (zenith in the middle, horizon at its rim), a
- * tile of it in each frame. Two finished maps are on show and melt into each other while a third is being painted. A map
+ * tile per frame. We paint only the hidden map and finish fading between maps before reusing the old one. A map
  * holds how much sunlight and how much light of the sky each place sends to the eye, not colours: the hour paints those.
  *
  * Small heaps drift in a layer over the land, thickest where the shadows of clouds fall on the ground. The great banks
@@ -32,6 +32,9 @@ const THICK = 60;
 const MOST = 0.7;
 /** Tiles along one side of a map: one is painted per frame. */
 const TILES = 14;
+// One update takes about 172 visible tiles. Half as many frames for each fade keeps
+// the oldest visible sample within two full updates, including time spent drawing it.
+const FADE_FRAMES = 86;
 
 /** How dense the field of heaps has to be for a cloud, by the share of sky that clouds may take. The same for the sky and for the shadows on the ground. */
 export const CUT = { most: 0.63, from: 0.3, slope: 0.42 } as const;
@@ -181,16 +184,16 @@ export class CloudMaps {
   /** Drift of the wind when each shown map was painted, against now. */
   private readonly moved: [N, N] = [uniform(new THREE.Vector2()), uniform(new THREE.Vector2())];
   private readonly melt = uniform(1);
-  private readonly drifts = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
+  private readonly drifts = [new THREE.Vector2(), new THREE.Vector2()];
   private readonly lightDir = uniform(new THREE.Vector3(0, 1, 0)); private readonly turn = uniform(0);
-  private readonly suns = [0, 1, 2].map(() => new THREE.Vector3());
-  private tile = 0; private painting = 0; private shown = 0; private before = 0; private ready = false;
+  private readonly suns = [new THREE.Vector3(), new THREE.Vector3()];
+  private tile = 0; private fade = 0; private painting = 0; private shown = 0; private before = 0; private ready = false;
 
   constructor(private readonly ctx: RenderContext, noise: THREE.Texture, private readonly light: THREE.Vector3, private readonly now: () => CloudLight) {
     const q = ctx.quality, strong = ctx.caps.backend === "webgpu" && !q.mobile;
     const large = strong && largeMaps(q, ctx.renderer.domElement);
     this.size = q.mobile || q.tier === "low" ? 704 : large ? 1536 : 1024;
-    this.maps = [0, 1, 2].map((i) => { const t = new THREE.RenderTarget(this.size, this.size, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: false }); t.texture.name = `real-clouds-${i}`; t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; return t; });
+    this.maps = [0, 1].map((i) => { const t = new THREE.RenderTarget(this.size, this.size, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: false }); t.texture.name = `real-clouds-${i}`; t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; return t; });
     this.seen = [texture(this.maps[0].texture), texture(this.maps[1].texture)];
     const m = new THREE.NodeMaterial(); m.name = "real-clouds"; m.depthTest = m.depthWrite = false; m.fog = m.lights = false; m.toneMapped = false;
     const walk = cloudWalk(noise as unknown as N, this.puffs as unknown as N, this.lightDir, CLOUD_STEPS[strong ? "strong" : "weak"]);
@@ -237,17 +240,28 @@ export class CloudMaps {
   update(jump: boolean): void {
     if (!this.ready || jump || this.suns[this.shown].dot(this.light) < 0.985) {
       this.shown = this.before = 0; this.begin(0); this.paint(0, 0, TILES * TILES);
-      if (!this.ready) for (const i of [1, 2]) this.paint(i, 0, TILES * TILES);
-      this.ready = true; this.painting = 1; this.tile = 0; this.begin(1); this.melt.value = 1;
+      this.ready = true;
+      this.nextMap();
+    } else if (this.before !== this.shown) {
+      this.melt.value = ++this.fade / FADE_FRAMES;
+      if (this.fade >= FADE_FRAMES) this.nextMap();
     } else {
-      // Tiles outside of the circle hold nothing.
-      this.paint(this.painting, this.tile, 1); this.tile++;
+      if (this.tile === 0) this.begin(this.painting);
+      // Tiles outside the circle hold nothing.
+      while (!this.inside(this.tile)) this.tile++;
+      this.paint(this.painting, this.tile++, 1);
       while (this.tile < TILES * TILES && !this.inside(this.tile)) this.tile++;
-      if (this.tile >= TILES * TILES) { this.before = this.shown; this.shown = this.painting; this.painting = [0, 1, 2].find((i) => i !== this.shown && i !== this.before)!; this.tile = 0; while (!this.inside(this.tile)) this.tile++; this.begin(this.painting); }
-      this.melt.value = this.before === this.shown ? 1 : Math.min(1, this.tile / (TILES * TILES * 0.92));
+      if (this.tile === TILES * TILES) {
+        this.before = this.shown; this.shown = this.painting;
+        this.fade = 0; this.melt.value = 0;
+      }
     }
     this.seen[0].value = this.maps[this.before].texture; this.seen[1].value = this.maps[this.shown].texture;
     const drift = cloudDrift.value as THREE.Vector2; [this.before, this.shown].forEach((k, i) => this.moved[i].value.subVectors(drift, this.drifts[k]));
+  }
+  private nextMap(): void {
+    this.before = this.shown; this.melt.value = 1;
+    this.painting = 1 - this.shown; this.tile = 0;
   }
   private inside(i: number): boolean {
     const x = i % TILES, y = Math.floor(i / TILES), near = (k: number): number => Math.max(0, Math.abs(k + 0.5 - TILES / 2) - 0.5);
@@ -261,13 +275,11 @@ export class CloudMaps {
       this.puffs.needsUpdate = true;
     }
   }
-  /** Keep one complete sky. The two scratch maps are tiled in again as the clouds drift. */
+  /** Keep a complete sky. The hidden map is painted again after the player returns. */
   trim(): void {
     if (!this.ready) return;
-    this.before = this.shown; this.melt.value = 1; this.tile = 0;
-    this.painting = (this.shown + 1) % this.maps.length;
-    this.begin(this.painting);
-    for (let i = 0; i < this.maps.length; i++) if (i !== this.shown) this.maps[i].setSize(1, 1);
+    this.nextMap();
+    this.maps[this.painting].setSize(1, 1);
   }
   get bytes(): number { return this.maps.reduce((n, t) => n + t.width * t.height * 4, BILL_BYTES); }
   dispose(): void { for (const t of this.maps) t.dispose(); this.puffs.dispose(); this.material.dispose(); }

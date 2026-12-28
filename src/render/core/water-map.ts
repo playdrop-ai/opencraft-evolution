@@ -80,6 +80,8 @@ export class WaterMap {
   upload(): void { if (this.dirty && ++this.sinceUpload >= 6) { this.texture.needsUpdate = true; this.dirty = false; this.sinceUpload = 0; } }
   /** Depth in blocks at a column, for tests. */
   depthAt(x: number, z: number): number { return Math.max(0, this.bytes[this.at(x, z)] / 16 - LOW); }
+  /** The ring stays current in CPU memory and uploads again on the first frame back. */
+  trim(): void { this.texture.dispose(); this.texture.needsUpdate = true; }
   dispose(): void { this.texture.dispose(); }
 }
 

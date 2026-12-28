@@ -88,6 +88,8 @@ export class CraftTable {
     this.texture.needsUpdate = true;
     for (const [name, at] of waits) void stuff.when(name as TileName).then((there) => { if (!there) return; for (const i of at) this.data[i] = 1; this.texture.needsUpdate = true; });
   }
+  tile(id: number, face: number): number { return this.data[(face * LINES * WIDE + id) * 4]; }
+
   /** Tells light that bounces what the blocks are made of now. `table` has eight numbers for each side of a block, colour first. */
   paint(table: Float32Array): void {
     for (const b of BLOCKS) if (b.family !== "liquid" && b.family !== "glass" && b.family !== "plant") for (let k = 0; k < 3; k++) { const i = b.id * 3 + k, leaf = LEAF[LEAVES[b.id]]; table.set(leaf ?? this.mean.subarray(i * 3, i * 3 + 3), i * 8); }

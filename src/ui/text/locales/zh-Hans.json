@@ -375,6 +375,8 @@
     "load.building": "准备中",
     "load.world": "正在生成地形",
     "load.look": "正在准备画风",
+    "load.slow": "加载画面所需的时间比平时更长。",
+    "load.reopen": "请关闭游戏并重新打开，然后重试。",
     "load.gate": "正在打开大门",
     "load.party": "正在等待派对成员",
     "load.back": "正在返回你的世界",

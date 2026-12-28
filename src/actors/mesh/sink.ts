@@ -13,7 +13,7 @@ export interface MeshData {
   bind: Uint8Array;
   /** Substance id, seam distance, openness, dye (or opacity in the veil pass). */
   finish: Uint8Array;
-  index: Uint32Array;
+  index: Uint16Array | Uint32Array;
   share?: Uint8Array;
   uv?: Float32Array;
 }
@@ -74,7 +74,7 @@ export class MeshSink implements PolySink {
     const n = this.count;
     return {
       position: this.position.slice(0, n * 3), normal: this.normal.slice(0, n * 4), paint: this.paint.slice(0, n * 4),
-      bind: this.bind.slice(0, n * 4), finish: this.finish.slice(0, n * 4), index: this.index.slice(0, this.tris * 3),
+      bind: this.bind.slice(0, n * 4), finish: this.finish.slice(0, n * 4), index: n <= 65535 ? new Uint16Array(this.index.subarray(0, this.tris * 3)) : this.index.slice(0, this.tris * 3),
     };
   }
 }

@@ -44,12 +44,15 @@ export class Platform {
   launch: Launch | null;
   /** The raw SDK for the network module. Null without a host. */
   sdk: PlaydropSdk | null = null;
+  /** A late host takes ownership of navigation even if its init never answers. */
+  readonly onInit = new Signal<void>();
   readonly onSdk = new Signal<PlaydropSdk>();
   /** Nobody looks at the page any more, and a phone may end it without another word. What must not be lost goes out now. */
   readonly onAway = new Signal<void>();
 
   private initAt: number | null = null;
-  private shown = false; private told = false; private failure: string | null = null; private pads = false;
+  private leaving = false;
+  private shown = false; private told: "ready" | "error" | null = null; private failure: string | null = null; private pads = false;
   private lookedAt = 0;
   /** Shared worlds in which a Waylamp was lit while this player was there. */
   private readonly shone = new WeakSet<Progress>();
@@ -78,10 +81,15 @@ export class Platform {
       this.settled = this.alone();
       return;
     }
-    const load = loadSdk(page, () => { this.initAt = Date.now(); });
+    const load = loadSdk(page, () => {
+      if (this.leaving) throw new Error("sdk_page_leaving");
+      this.initAt = Date.now();
+      this.onInit.emit();
+    });
     const attached = load.sdk.then((sdk) => this.attach(sdk, cutOff));
     this.scriptReady = within(load.script, cutOff, "sdk_script_slow").catch(() => undefined);
     this.settled = within(attached, cutOff, "sdk_slow").catch((error: unknown) => {
+      if (this.leaving) return;
       console.warn("[platform] playing without PlayDrop for now", codeOf(error));
       return this.alone();
       // A late answer is still welcome: `attach` then runs and brings this session's worlds into the cloud save.
@@ -116,13 +124,30 @@ export class Platform {
     return done;
   }
 
+  /** Reloading a frame after init has started would send the host a second client:init, even before ready. */
+  get canReloadPage(): boolean { return this.initAt === null && !this.leaving; }
+  /** Decide and act in the same task. A script may arrive during the save or after navigation begins. */
+  restart(code: string): void {
+    if (this.leaving) return;
+    if (!this.canReloadPage) { this.fail(code); return; }
+    this.leaving = true;
+    this.page.reload();
+  }
+
   /** The first designed screen is on the display. Safe to call at any time and more than once. */
   ready(): void { this.shown = true; this.tell(); }
   /** The game cannot start at all, for example without any 3D support. The host then shows its own message. */
-  fail(code: string): void { this.failure = code; this.tell(); }
+  fail(code: string): void {
+    if (this.failure) return;
+    // After ready the SDK accepts only fatal boot or rendering errors. A title may already be up
+    // when the renderer's module fails to arrive. Let PlayDrop offer Retry with a fresh document.
+    this.failure = this.told === "ready" && code === "game_asset_download_failed" ? "game_boot_failed: asset_download" : code;
+    this.tell();
+  }
   private tell(): void {
-    if (!this.sdk || this.told) return;
-    this.told = true;
+    const status = this.failure ? "error" : "ready";
+    if (!this.sdk || this.told === status || this.told === "error") return;
+    this.told = status;
     try { if (this.failure) this.sdk.host.error(this.failure); else this.sdk.host.ready(); } catch (error) { console.warn("[platform] host did not listen", codeOf(error)); }
   }
 

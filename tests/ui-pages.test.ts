@@ -58,15 +58,45 @@ describe.skipIf(!there)("the pages at every size", () => {
     expect(found).toEqual([]);
   }, 300_000);
 
+  it("separates retry from cancelling a party and keeps controller focus", async () => {
+    const page = await open("screen=loading", { device: "pad" });
+    try {
+      const result = await page.evaluate(async () => {
+        const { ui } = (window as any).sheet, log: string[] = [];
+        const retry = () => log.push("retry"), cancel = () => log.push("back");
+        const labels = async (stage: string, onRetry: typeof retry | null, onBack: typeof cancel | null) => {
+          ui.loading(.2, stage, onRetry, onBack);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const buttons = [...document.querySelectorAll(".oc-loading button")];
+          return [buttons.map((b) => b.textContent), buttons.indexOf(document.activeElement!)];
+        };
+        const first = await labels("slow", retry, null);
+        ui.onNav("accept");
+        const both = await labels("download", retry, cancel);
+        ui.onNav("right"); ui.onNav("accept"); ui.onNav("back");
+        const waiting = await labels("gate", null, cancel);
+        ui.onNav("accept");
+        const gone = await labels("download", null, null);
+        ui.onNav("back");
+        return { first, both, waiting, gone, log, hint: document.querySelector(".oc-loading [role='alert']")!.textContent };
+      });
+      expect(result).toMatchObject({
+        first: [["Try again"], 0], both: [["Try again", "Back"], 0], waiting: [["Back"], 0], gone: [[], -1],
+        log: ["retry", "back", "back", "back"],
+      });
+      expect(result.hint).toContain("reopen");
+    } finally { await page.close(); }
+  });
+
   it.each([[844, 390], [667, 375], [568, 320]])("loading and failure stand in one column on a phone on its side: %i x %i", async (width, height) => {
     const page = await open("screen=loading", { w: width, h: height, device: "touch" });
     const bad = await page.evaluate(async () => {
       const { ui } = (window as any).sheet, bad: string[] = [];
-      for (const look of ["pixel", "voxel", "toon", "real"]) for (const lang of ["en", "fr"]) for (const stage of ["world", "gate", "failed", "lost"]) {
-        ui.setLook(look); ui.applySetting("language", lang, true); ui.loading(0.5, stage, stage === "world" ? null : () => {}); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      for (const look of ["pixel", "voxel", "toon", "real"]) for (const lang of ["en", "fr"]) for (const stage of ["world", "gate", "failed", "lost", "slow", "graphics", "download"]) {
+        ui.setLook(look); ui.applySetting("language", lang, true); ui.loading(0.5, stage, ["world", "gate"].includes(stage) ? null : () => {}, ["gate", "download", "slow"].includes(stage) ? () => {} : null); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const all = [...document.querySelectorAll(".oc-loading > *")].map((e) => ([...e.querySelectorAll(":scope > svg:not(.oc-icon)")].find((p) => p.getClientRects().length) ?? e).getBoundingClientRect()), say = (what: string) => bad.push(`${look} ${lang} ${stage}: ${what}`);
         // A page that has failed asks for one more try; there is no bar left to watch.
-        if (all.length !== (stage === "gate" ? 4 : 3)) say(`${all.length} parts`);
+        if (all.length !== (["gate", "slow"].includes(stage) ? 4 : 3)) say(`${all.length} parts`);
         all.forEach((b, i) => { if (Math.abs((b.left + b.right) / 2 - innerWidth / 2) > 2) say(`part ${i} is off the middle`); if (b.top < 0 || b.bottom > innerHeight) say(`part ${i} is off the page`); if (i && b.top < all[i - 1].bottom) say(`part ${i} is not below the one before`); });
         if (stage !== "world" && all.at(-1)!.height > 52) say("the button is stretched");
       }

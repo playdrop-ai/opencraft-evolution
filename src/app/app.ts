@@ -4,6 +4,7 @@
  */
 import { DAY_TICKS, MOST, type FrameView, type SimEvent, type StyleId } from "../contract";
 import type { ActorLayer, Mirror, RenderCore } from "./graphics";
+import { importModule } from "../retry-module";
 import { GraphicsLostError } from "../render/types";
 import { AudioDirector } from "../audio";
 import { InputHub, haptics, loadKeyLayout, surroundings, type Glass } from "../input";
@@ -74,7 +75,7 @@ function failureCode(error: unknown): string {
 }
 /** Retry a failed module fetch once without reloading the page or losing the player's first press. */
 async function loadGraphics() {
-  const load = () => import("./graphics");
+  const load = () => importModule("graphics", () => import("./graphics"));
   try { return await load(); } catch (error) { if (!(error instanceof TypeError)) throw error; }
   await wait(500);
   try { return await load(); } catch (cause) {
@@ -120,7 +121,8 @@ export class App {
   private mirror: Mirror | null = null;
   private readonly lay: LaySwitch;
   private loadStarted: number | null = null;
-  private restarting = false;
+  private retryDownload: (() => void) | null = null;
+  private restarting: { code: string; loading: number | null } | null = null;
   private lookDone = 0; private directStage: Stage = "loading"; private dead = false;
   private readonly nextSeed = this.opening.seed ?? newSeed();
   private readonly photos = new CameraRoll();
@@ -249,10 +251,30 @@ export class App {
       this.bootFailed(error);
     }
   }
+  /** Reloading a live PlayDrop frame would open a second SDK session. Leave the first press pending
+   * while the player retries the module, even if the download failed before they chose a world. */
+  private async graphics() {
+    try { return await loadGraphics(); } catch (error) {
+      if (this.dead || !this.platform.hosted || !(error instanceof GraphicsDownloadError)) throw error;
+    }
+    await new Promise<void>((resume) => {
+      this.retryDownload = resume;
+      this.sew();
+    });
+    this.loadStarted = performance.now();
+    return loadGraphics();
+  }
+  private readonly retry = (): void => {
+    const resume = this.retryDownload;
+    if (!resume) return;
+    this.retryDownload = null;
+    this.ui.loading(0.05, "look");
+    resume();
+  };
   private async openCore(preferences?: Promise<void>): Promise<RenderCore> {
     if (this.direct) this.ui.loading(0.05, "look");
     this.loadStarted = performance.now();
-    const [{ ActorLayer, Mirror, RenderCore, installCapture }] = await Promise.all([loadGraphics(), preferences]);
+    const [{ ActorLayer, Mirror, RenderCore, installCapture }] = await Promise.all([this.graphics(), preferences]);
     this.loadStarted = null;
     if (this.dead) throw new Error("Opening cancelled");
     this.terrain = prepareWorldWorker();
@@ -346,10 +368,26 @@ export class App {
   }
   private showFriends(): void { this.ui.setCrew(this.friends.crew); this.ui.setBanner(this.friends.banner); }
 
-  private readonly reload = (): void => {
-    if (this.restarting) return;
-    this.restarting = true;
-    void this.saves.beforeReload().finally(() => location.reload());
+  /** Only the host can replace its running frame. First let the player recover this world on the device. */
+  private restart(code: string, loading: number | null = null): void {
+    // A fatal error takes priority over a pending retry. They can share the save.
+    if (this.restarting) {
+      if (loading === null) this.restarting = { code, loading };
+      return;
+    }
+    this.restarting = { code, loading };
+    const saved = () => {
+      const request = this.restarting!;
+      this.restarting = null;
+      // A slow import can still finish, fail, be cancelled or start over before the save completes.
+      if (request.loading !== null && (this.core || this.retryDownload || this.loadStarted !== request.loading ||
+          this.stage !== "loading" || (!this.platform.canReloadPage && !this.platform.sdk))) return;
+      this.platform.restart(request.code);
+    };
+    void this.saves.beforeReload().then(saved, saved);
+  }
+  private readonly stalled = (): void => {
+    if (this.loadStarted !== null) this.restart("game_asset_download_failed", this.loadStarted);
   };
   private failed(error: unknown, how: "failed" | "lost" | "download" | "graphics" = "failed"): void {
     console.error(error);
@@ -357,9 +395,15 @@ export class App {
     this.dead = true; this.parties.clear(); this.terrain?.dispose();
     if (how === "lost") gone.write("yes");
     this.looks.dispose();                              // nobody looks at pictures any more
-    if (!this.core?.running) this.platform.fail(failureCode(error));
+    const code = failureCode(error);
     this.course.failed();
-    this.ui.loading(1, how, this.reload);
+    const retry = this.platform.canReloadPage ? () => this.restart(code) : null;
+    this.ui.loading(1, how, retry);
+    if (retry && this.platform.hosted) {
+      const off = this.platform.onInit.on(() => { off(); this.ui.loading(1, how); });
+    }
+    if (this.platform.sdk) this.restart(code);
+    else if (!this.core?.running) this.platform.fail(code);
   }
 
   // ---- Solo worlds ---------------------------------------------------------------------------------------------------
@@ -575,7 +619,7 @@ export class App {
       hush: () => { this.forgetInvitation(); this.ui.withdraw(); },
       tell: (what) => this.tellPlayer(what),
       changed: () => { this.showFriends(); this.showHome(); this.checkInvitation(); },
-      reload: () => location.reload(),
+      reload: () => this.restart("game_boot_failed: level_init:other"),
       letLie: () => this.saves.letLie(),
       keep: (text) => kept.write(text),
       // The plain door for tests lets everybody in, and there PlayDrop has no say.
@@ -939,19 +983,22 @@ export class App {
 
   /** The only hand that writes on the loading page: the look first, then the gate, then the land that has really arrived. */
   private sew(): void {
-    if (this.dead || this.stage !== "loading") return;
+    if (this.dead) return;
+    if (this.stage !== "loading") return;
     const { gate } = this, back = this.course.place === "knocking" ? this.giveUp : null;
+    if (this.retryDownload) { this.ui.loading(1, "download", this.retry, back); return; }
     if (!this.core) {
       // A stalled request might never reject. A slow download can still complete while the button is visible.
-      const stalled = !back && this.loadStarted != null && performance.now() - this.loadStarted >= 20_000;
-      this.ui.loading(0.05 + this.lookDone * 0.35, stalled ? "slow" : "look", stalled ? this.reload : back);
+      const stalled = this.loadStarted != null && performance.now() - this.loadStarted >= 20_000;
+      const retry = stalled && !this.restarting && (this.platform.canReloadPage || this.platform.sdk);
+      this.ui.loading(0.05 + this.lookDone * 0.35, stalled ? "slow" : "look", retry ? this.stalled : null, back);
       return;
     }
-    if (gate && !this.through) { this.ui.loading(0.4, gate.follow ? "party" : gate.back ? "back" : "gate", back); return; }
-    if (!this.land) { this.ui.loading(0.4, "world", back); return; }
+    if (gate && !this.through) { this.ui.loading(0.4, gate.follow ? "party" : gate.back ? "back" : "gate", null, back); return; }
+    if (!this.land) { this.ui.loading(0.4, "world", null, back); return; }
     const { done, total } = this.land.world.progress;
     // Play begins long before the last hill stands, so the seam runs on what is needed first.
-    this.ui.loading(0.4 + 0.6 * Math.min(1, done / Math.max(1, Math.min(total, 16))), "world", back);
+    this.ui.loading(0.4 + 0.6 * Math.min(1, done / Math.max(1, Math.min(total, 16))), "world", null, back);
   }
   private readonly giveUp = (): void => this.course.giveUp();
 

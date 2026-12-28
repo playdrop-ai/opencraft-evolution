@@ -89,6 +89,44 @@ describe.skipIf(!there)("the hands on the page", () => {
     await page.close();
   }, 300_000);
 
+  it("returns to the same player after a roster update, never to a namesake", async () => {
+    const page = await sheet("screen=crew&device=keyboard");
+    try {
+      const guests = page.locator(".is-crew li button");
+      const back = page.locator(".oc-ask button", { hasText: "Let them stay" });
+      await guests.first().focus();
+      await page.evaluate(() => {
+        const { ui } = (window as any).sheet;
+        const { crew } = ui.ctx, [me, a, b] = crew.members;
+        ui.setCrew({ ...crew, members: [me, b, a] });
+      });
+      await page.waitForFunction(() => document.querySelector(".is-crew li:nth-child(2) b")?.textContent === "Ishikawa");
+      expect(await guests.nth(1).evaluate((el) => document.activeElement === el)).toBe(true);
+      await guests.nth(1).click();
+      await back.waitFor();
+      await page.evaluate(() => {
+        const { ui } = (window as any).sheet;
+        const { crew } = ui.ctx, [me, b, a] = crew.members;
+        ui.setCrew({ ...crew, members: [me, a, b] });
+      });
+      await page.waitForFunction(() => document.querySelector(".is-crew li:nth-child(2) b")?.textContent === "Teo Marchetti");
+      await back.click();
+      expect(await guests.first().evaluate((el) => document.activeElement === el)).toBe(true);
+      await guests.first().click();
+      await back.waitFor();
+      await page.evaluate(() => {
+        const { ui } = (window as any).sheet;
+        const { crew } = ui.ctx, [me, a, b] = crew.members;
+        (window as any).oldMenu = document.querySelector(".is-crew");
+        ui.setCrew({ ...crew, members: [me, { ...a, id: 88 }, b] });
+      });
+      await page.waitForFunction(() => !(window as any).oldMenu.isConnected);
+      await back.click();
+      expect(await page.locator(".is-crew button:focus").count()).toBe(0);
+      expect(await guests.count()).toBe(2);
+    } finally { await page.close(); }
+  }, 30_000);
+
   it("a pasted PlayDrop invite fills the room code, with a separate Join action", async () => {
     const page = await sheet("screen=friends&device=touch");
     try {

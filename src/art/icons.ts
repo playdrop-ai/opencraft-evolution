@@ -2,15 +2,13 @@
  * Item and block icons in every graphics style, painted from the same drawings as the world.
  * `renderIcon` is pure data; `createIconSource` adds the image addresses that the UI wants.
  */
-import { BLOCKS } from "../content/blocks";
-import { EMBER_SPARK, ITEMS } from "../content/items";
+import { ITEMS } from "../content/items";
 import { STYLES, type StyleId } from "../contract";
 import { DEFAULT_ICON_SIZE, forgetPatches, renderIcon } from "./icons-paint";
+import { ICON_KEYS } from "./icons-keys";
 import { IconStudio } from "./icons-studio";
 
-export { DEFAULT_ICON_SIZE, renderIcon };
-/** Every key that has a picture: all items, every block (for editors and captions) and the flying spark. */
-export const ICON_KEYS: readonly string[] = [...new Set([...ITEMS.map((d) => d.key), ...BLOCKS.filter((b) => b.key !== "air").map((b) => b.key), EMBER_SPARK])];
+export { DEFAULT_ICON_SIZE, ICON_KEYS, renderIcon };
 
 export interface IconSource {
   /** Image address for an <img>. Painted on first use, then remembered. Fits UiOptions.iconFor. */

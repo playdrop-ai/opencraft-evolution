@@ -10,8 +10,8 @@
       "searchDescription": "Build a cabin, mine diamonds and survive the night with friends. Play this free block sandbox in your browser and switch between four graphics styles.",
       "color": "#F3BD55",
       "file": "index.html",
-      "version": "2.1.7",
-      "releaseNotes": "Invite friends from a saved world without losing the mouse. If you close the waiting window early, you can start playing together when a friend joins.",
+      "version": "2.1.8",
+      "releaseNotes": "Invite friends from a saved world and start together even if you closed the waiting screen. Retry a graphics download without losing your place. Real uses less graphics memory on WebGPU.",
       "visibility": "PRIVATE",
       "license": "MIT",
       "sourceRepository": "https://github.com/playdrop-ai/opencraft-evolution",
@@ -122,7 +122,7 @@
           "controls": "Déplacez-vous avec ZQSD ou WASD et regardez autour de vous avec la souris. Clic gauche pour creuser, clic droit pour utiliser ou poser, Espace pour sauter, E pour le sac, B pour les recettes, V pour les styles, F1 à F4 pour en changer et N pour la caméra. Sur écran tactile, glissez à gauche pour marcher et à droite pour regarder. Touchez pour agir, maintenez pour creuser et touchez le pinceau pour changer de style. La manette est prise en charge.",
           "searchTitle": "OpenCraft Evolution – Jeu de construction gratuit en ligne",
           "searchDescription": "Construisez un refuge, trouvez des diamants et survivez à la nuit entre amis. Jouez gratuitement dans votre navigateur et passez d’un style à l’autre.",
-          "releaseNotes": "La souris reste disponible pour inviter des amis depuis un monde sauvegardé. Si vous fermez la fenêtre d’attente, vous pourrez lancer la partie à l’arrivée d’un ami.",
+          "releaseNotes": "Invitez vos amis depuis un monde sauvegardé et jouez ensemble même après avoir fermé l’écran d’attente. Relancez le téléchargement des graphismes sans perdre le fil. Le mode Real utilise moins de mémoire vidéo avec WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -177,7 +177,7 @@
           "controls": "Laufe mit WASD und sieh dich mit der Maus um. Linksklick zum Abbauen, Rechtsklick zum Benutzen oder Platzieren. Leertaste zum Springen, E für den Rucksack, B für Rezepte, V für die Stilauswahl, F1–F4 für den Stilwechsel und N für die Kamera. Auf dem Touchscreen links ziehen zum Laufen und rechts zum Umsehen. Tippen zum Benutzen, gedrückt halten zum Abbauen. Der Pinsel wechselt den Stil. Auch mit Controller spielbar.",
           "searchTitle": "OpenCraft Evolution – Kostenloses Bauspiel im Browser",
           "searchDescription": "Baue eine Hütte, schürfe Diamanten und überstehe mit Freunden die Nacht. Spiele gratis im Browser und wechsle jederzeit den Grafikstil deiner Blockwelt.",
-          "releaseNotes": "Beim Einladen aus einer gespeicherten Welt bleibt der Mauszeiger frei. Schließt du das Wartefenster zu früh, kannst du das Spiel starten, sobald jemand beitritt.",
+          "releaseNotes": "Lade Freunde in eine gespeicherte Welt ein. Ihr könnt auch nach dem Schließen des Wartefensters gemeinsam starten. Wiederhole den Grafikdownload direkt im Spiel. Real braucht mit WebGPU weniger Grafikspeicher.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -232,7 +232,7 @@
           "controls": "WASDで移動、マウスで視点を操作。左クリックで掘り、右クリックで使用・設置。スペースでジャンプ、Eでバッグ、Bでレシピ、Vでスタイル一覧を開きます。F1～F4でスタイル、Nでカメラを切り替えます。タッチ操作では画面の左側をドラッグして移動、右側をドラッグして見回します。タップで使い、長押しで掘り、ブラシをタップしてスタイルを変更。コントローラーにも対応しています。",
           "searchTitle": "OpenCraft Evolution – 無料で遊べるオンラインブロック建築ゲーム",
           "searchDescription": "木の家を建て、ダイヤを掘り、仲間と夜を乗り切ろう。ブラウザで無料で遊べるサバイバル建築ゲーム。自分の世界をそのままに、4種類のグラフィックを切り替えられます。",
-          "releaseNotes": "保存したワールドから友達を招待するときにマウスがロックされなくなりました。待機画面を先に閉じても、友達が参加したときに一緒にプレイを始められます。",
+          "releaseNotes": "保存したワールドに友達を招待して、待機画面を閉じたあとでも一緒に遊べます。グラフィックのダウンロードに失敗しても、その場で再試行できます。WebGPUではRealのビデオメモリ使用量が減りました。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -287,7 +287,7 @@
           "controls": "WASD로 이동하고 마우스로 둘러보세요. 왼쪽 클릭으로 캐고 오른쪽 클릭으로 사용하거나 놓아요. 스페이스바로 점프하고 E로 가방, B로 제작법, V로 스타일 목록을 열어요. F1~F4로 스타일을, N으로 시점을 바꿔요. 터치 화면에서는 왼쪽을 밀어 이동하고 오른쪽을 밀어 둘러보세요. 탭하면 사용하고 길게 누르면 캐요. 붓을 탭해 스타일을 바꿔요. 컨트롤러도 지원해요.",
           "searchTitle": "OpenCraft Evolution – 무료 온라인 블록 건축 게임",
           "searchDescription": "친구와 함께 오두막을 짓고 다이아몬드를 캐며 밤을 무사히 넘겨 보세요. 브라우저에서 무료로 플레이하고 같은 블록 세계를 네 가지 그래픽 스타일로 즐길 수 있어요.",
-          "releaseNotes": "저장한 세계에서 친구를 초대할 때 마우스가 더 이상 잠기지 않습니다. 대기 창을 미리 닫아도 친구가 참여하면 함께 게임을 시작할 수 있습니다.",
+          "releaseNotes": "저장한 세계에 친구를 초대하세요. 대기 창을 닫아도 친구가 오면 함께 시작할 수 있어요. 그래픽 다운로드가 끊기면 그 자리에서 다시 시도하세요. WebGPU에서 Real 모드가 그래픽 메모리를 더 적게 사용해요.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -342,7 +342,7 @@
           "controls": "Muévete con WASD y mira con el ratón. Clic izquierdo para cavar, derecho para usar o colocar. Espacio para saltar, E para la mochila, B para las recetas, V para los estilos, F1–F4 para cambiarlos y N para la cámara. En pantalla táctil, desliza a la izquierda para moverte y a la derecha para mirar. Toca para usar, mantén pulsado para cavar y toca el pincel para cambiar de estilo. También puedes usar un mando.",
           "searchTitle": "OpenCraft Evolution – Juego de construcción gratis online",
           "searchDescription": "Construye una casa, busca diamantes y sobrevive a la noche con amigos. Juega gratis en el navegador y cambia de estilo sin salir de tu mundo de bloques.",
-          "releaseNotes": "El ratón ya no se bloquea al invitar desde un mundo guardado. Si cierras la ventana de espera, podrás empezar a jugar en cuanto se una un amigo.",
+          "releaseNotes": "Invita a tus amigos a un mundo guardado y juega con ellos aunque hayas cerrado la pantalla de espera. Si falla la descarga de gráficos, reinténtala sin salir del juego. Real usa menos memoria gráfica con WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -397,7 +397,7 @@
           "controls": "Use WASD para andar e o mouse para olhar. Clique com o botão esquerdo para cavar e com o direito para usar ou colocar. Espaço pula, E abre a mochila, B mostra receitas, V abre os estilos, F1 a F4 trocam o visual e N muda a câmera. No celular, arraste à esquerda para andar e à direita para olhar. Toque para usar, segure para cavar e toque no pincel para mudar o estilo. Também aceita controle.",
           "searchTitle": "OpenCraft Evolution – Jogo de construção online grátis",
           "searchDescription": "Monte um abrigo, encontre diamantes e sobreviva à noite com amigos. Jogue grátis no navegador e alterne entre quatro estilos no mesmo mundo de blocos.",
-          "releaseNotes": "O mouse fica livre ao convidar amigos de um mundo salvo. Se você fechar a janela de espera antes da hora, poderá começar a jogar assim que alguém entrar.",
+          "releaseNotes": "Convide amigos para um mundo salvo e comecem a jogar juntos mesmo depois de fechar a tela de espera. Se o download dos gráficos falhar, tente de novo sem sair do jogo. O modo Real usa menos memória de vídeo com WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -452,7 +452,7 @@
           "controls": "Bergerak dengan WASD dan arahkan pandangan dengan mouse. Klik kiri untuk menggali, klik kanan untuk memakai atau memasang. Spasi untuk melompat, E untuk tas, B untuk resep, V untuk menu gaya, F1–F4 untuk beralih gaya, dan N untuk kamera. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk melihat sekitar. Ketuk untuk memakai, tahan untuk menggali, dan ketuk kuas untuk berganti gaya. Kontroler juga didukung.",
           "searchTitle": "OpenCraft Evolution – Game Membangun Blok Gratis",
           "searchDescription": "Bangun rumah, tambang berlian, dan lalui malam bersama teman. Main gratis di browser dan ganti tampilan dunia blokmu dengan empat gaya visual.",
-          "releaseNotes": "Kursor tidak lagi terkunci saat kamu mengundang teman dari dunia yang tersimpan. Jika jendela tunggu sudah kamu tutup, kamu tetap bisa mulai bermain saat teman bergabung.",
+          "releaseNotes": "Undang teman ke dunia yang tersimpan dan mulai bermain bersama meski layar tunggu sudah ditutup. Jika unduhan grafis gagal, coba lagi tanpa keluar dari game. Mode Real memakai lebih sedikit memori grafis di WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -507,7 +507,7 @@
           "controls": "用 WASD 移動，滑鼠控制視角。左鍵挖掘，右鍵使用或放置，空白鍵跳躍，E 開啟背包，B 查看配方，V 開啟畫風選單，F1 到 F4 切換畫風，N 切換視角。使用觸控螢幕時，滑動左側移動，滑動右側轉動視角，輕點使用，長按挖掘，點選畫筆切換畫風。也支援遊戲控制器。",
           "searchTitle": "OpenCraft Evolution – 免費線上方塊建造遊戲",
           "searchDescription": "蓋小屋、挖鑽石，和朋友一起度過黑夜。打開瀏覽器就能免費玩這款沙盒生存遊戲，在同一個方塊世界隨時切換四種畫風。",
-          "releaseNotes": "從已儲存的世界邀請好友時，滑鼠不會再被鎖定。即使提早關閉等候視窗，也能在好友加入時一起開始遊戲。",
+          "releaseNotes": "邀請好友進入已儲存的世界，關閉等候畫面後也能一起開始遊戲。圖像資源下載失敗時，可直接重試，不必離開遊戲。使用 WebGPU 時，Real 模式占用的顯示記憶體更少。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -562,7 +562,7 @@
           "controls": "用 WASD 移动，鼠标控制视角。左键挖掘，右键使用或放置，空格键跳跃，E 打开背包，B 查看配方，V 打开画风菜单，F1 至 F4 切换画风，N 切换视角。触屏上滑动左侧移动，滑动右侧转动视角，轻点使用，长按挖掘，点画笔切换画风。也支持手柄。",
           "searchTitle": "OpenCraft Evolution – 免费在线方块建造游戏",
           "searchDescription": "盖小屋、挖钻石，和朋友一起度过黑夜。打开浏览器就能免费玩这款沙盒生存游戏，在同一个方块世界里随时切换四种画风。",
-          "releaseNotes": "从已保存的世界邀请好友时，鼠标不再被锁定。即使提前关闭等待窗口，好友加入时也能一起开始游戏。",
+          "releaseNotes": "邀请好友进入已保存的世界，关闭等待界面后也能一起开始游戏。图形资源下载失败时，可直接重试，无需退出游戏。使用 WebGPU 时，Real 模式占用的显存更少。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -617,7 +617,7 @@
           "controls": "Muoviti con WASD e guarda con il mouse. Clic sinistro per scavare, destro per usare o posare. Spazio per saltare, E per lo zaino, B per le ricette, V per gli stili, F1–F4 per cambiarli e N per la visuale. Sullo schermo tattile trascina a sinistra per muoverti e a destra per guardare. Tocca per usare, tieni premuto per scavare e tocca il pennello per cambiare stile. Puoi usare anche un controller.",
           "searchTitle": "OpenCraft Evolution – Gioco di costruzione gratis online",
           "searchDescription": "Costruisci una baita, cerca diamanti e supera la notte con gli amici. Gioca gratis nel browser e cambia stile senza lasciare il tuo mondo di blocchi.",
-          "releaseNotes": "Il mouse resta libero quando inviti gli amici da un mondo salvato. Se chiudi la finestra di attesa, puoi avviare la partita appena si unisce un amico.",
+          "releaseNotes": "Invita gli amici in un mondo salvato e iniziate a giocare insieme anche se hai chiuso la finestra di attesa. Se il download della grafica si interrompe, riprova senza uscire. Con WebGPU, Real usa meno memoria video.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -672,7 +672,7 @@
           "controls": "Poruszaj się klawiszami WASD i rozglądaj myszą. Lewym przyciskiem kopiesz, prawym używasz lub stawiasz. Spacja to skok, E otwiera plecak, B pokazuje przepisy, V otwiera menu stylów, F1–F4 zmieniają styl, a N przełącza kamerę. Na ekranie dotykowym przeciągaj po lewej, by iść, i po prawej, by się rozglądać. Dotknij, by użyć, przytrzymaj, by kopać. Zmieniaj styl ikoną pędzla. Możesz też użyć kontrolera.",
           "searchTitle": "OpenCraft Evolution – Darmowa gra w budowanie online",
           "searchDescription": "Zbuduj dom, wydobywaj diamenty i przetrwaj noc ze znajomymi. Graj za darmo w przeglądarce i zmieniaj wygląd świata z bloków, wybierając spośród czterech stylów.",
-          "releaseNotes": "Kursor myszy już się nie blokuje, gdy zapraszasz znajomych z zapisanego świata. Jeśli zamkniesz okno oczekiwania za wcześnie, możesz rozpocząć grę, gdy dołączy znajomy.",
+          "releaseNotes": "Zaproś znajomych do zapisanego świata i zacznijcie grać razem nawet po zamknięciu okna oczekiwania. Pobieranie grafiki możesz ponowić bez wychodzenia z gry. W WebGPU tryb Real zużywa mniej pamięci graficznej.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -727,7 +727,7 @@
           "controls": "Loop met WASD en kijk rond met de muis. Klik links om te graven en rechts om iets te gebruiken of te plaatsen. Spatie om te springen, E voor je rugzak, B voor recepten, V voor de stijlen, F1–F4 om te wisselen en N voor de camera. Op een aanraakscherm sleep je links om te lopen en rechts om te kijken. Tik om te gebruiken, houd vast om te graven en tik op het penseel om van stijl te wisselen. Je kunt ook een controller gebruiken.",
           "searchTitle": "OpenCraft Evolution – Gratis online bouwspel",
           "searchDescription": "Bouw een hut, delf diamanten en overleef samen de nacht. Speel gratis in je browser en wissel tussen vier grafische stijlen in dezelfde blokkenwereld.",
-          "releaseNotes": "De muis blijft vrij als je vrienden uitnodigt vanuit een opgeslagen wereld. Sluit je het wachtvenster te vroeg? Dan kun je samen beginnen zodra een vriend meedoet.",
+          "releaseNotes": "Nodig vrienden uit in een opgeslagen wereld. Ook als je het wachtscherm hebt gesloten, kun je samen beginnen. Mislukt het downloaden van de beelden? Probeer het opnieuw in het spel. Real gebruikt met WebGPU minder videogeheugen.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -782,7 +782,7 @@
           "controls": "Gå med WASD och titta runt med musen. Vänsterklicka för att gräva och högerklicka för att använda eller placera. Hoppa med mellanslag. E öppnar ryggsäcken, B visar recept, V öppnar stilmenyn, F1–F4 byter stil och N byter kamera. På pekskärm drar du till vänster för att gå och till höger för att se dig om. Tryck för att använda, håll kvar för att gräva och tryck på penseln för att byta stil. Handkontroll fungerar också.",
           "searchTitle": "OpenCraft Evolution – Gratis byggspel online",
           "searchDescription": "Bygg en stuga, gräv efter diamanter och överlev natten med vänner. Spela gratis i webbläsaren och växla mellan fyra stilar i samma blockvärld.",
-          "releaseNotes": "Muspekaren låses inte längre när du bjuder in vänner från en sparad värld. Om du stänger väntefönstret för tidigt kan du starta spelet när en vän går med.",
+          "releaseNotes": "Bjud in vänner till en sparad värld och börja spela tillsammans även om du har stängt väntrutan. Om hämtningen av grafiken avbryts kan du försöka igen utan att lämna spelet. Real använder mindre grafikminne med WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -837,7 +837,7 @@
           "controls": "Bruk WASD til å gå og musen til å se deg rundt. Venstreklikk for å grave og høyreklikk for å bruke eller plassere. Hopp med mellomrom. E åpner sekken, B viser oppskrifter, V åpner stilmenyen, F1–F4 bytter stil og N bytter kamera. På berøringsskjerm drar du til venstre for å gå og til høyre for å se deg rundt. Trykk for å bruke, hold inne for å grave og trykk på penselen for å bytte stil. Du kan også bruke en håndkontroller.",
           "searchTitle": "OpenCraft Evolution – Gratis byggespill på nett",
           "searchDescription": "Bygg en hytte, grav etter diamanter og overlev natten med venner. Spill gratis i nettleseren og bytt mellom fire stiler i den samme blokkverdenen.",
-          "releaseNotes": "Musepekeren er fri når du inviterer venner fra en lagret verden. Hvis du lukker ventevinduet for tidlig, kan du starte spillet så snart en venn blir med.",
+          "releaseNotes": "Inviter venner til en lagret verden og begynn å spille sammen selv om du har lukket ventevinduet. Hvis nedlastingen av grafikken stopper, kan du prøve igjen i spillet. Real bruker mindre grafikkminne med WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -892,7 +892,7 @@
           "controls": "Liiku WASD-näppäimillä ja katsele ympärillesi hiirellä. Kaiva hiiren vasemmalla painikkeella ja käytä tai aseta esine oikealla. Hyppää välilyönnillä. E avaa repun, B näyttää reseptit, V avaa tyylivalikon, F1–F4 vaihtavat tyyliä ja N kuvakulmaa. Kosketusnäytöllä liikut vetämällä vasemmalla ja käännät katsetta oikealla. Käytä napauttamalla ja kaiva pitämällä sormi paikallaan. Vaihda tyyliä napauttamalla sivellintä. Myös peliohjain käy.",
           "searchTitle": "OpenCraft Evolution – Ilmainen rakentelupeli selaimessa",
           "searchDescription": "Rakenna mökki, louhi timantteja ja selviä yöstä kavereiden kanssa. Pelaa ilmaiseksi selaimessa ja vaihda palikkamaailman ilmettä neljän tyylin välillä.",
-          "releaseNotes": "Hiiren osoitin ei enää lukitu, kun kutsut kavereita tallennetusta maailmasta. Jos suljet odotusikkunan liian aikaisin, voit aloittaa pelin kaverin liityttyä.",
+          "releaseNotes": "Kutsu kaverit tallennettuun maailmaan. Voitte aloittaa yhdessä, vaikka olisit sulkenut odotusikkunan. Jos grafiikan lataus epäonnistuu, yritä uudelleen poistumatta pelistä. Real käyttää WebGPU:lla vähemmän grafiikkamuistia.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -947,7 +947,7 @@
           "controls": "WASD ile hareket et ve fareyle etrafa bak. Sol tıkla kaz, sağ tıkla kullan veya yerleştir. Boşluk ile zıpla, E ile çantayı, B ile tarifleri, V ile tarz menüsünü aç. F1–F4 ile tarzı, N ile kamerayı değiştir. Dokunmatik ekranda yürümek için solda, bakmak için sağda kaydır. Kullanmak için dokun, kazmak için basılı tut ve tarz değiştirmek için fırçaya dokun. Oyun kumandası da kullanabilirsin.",
           "searchTitle": "OpenCraft Evolution – Ücretsiz Blok İnşa Oyunu",
           "searchDescription": "Bir kulübe inşa et, elmas çıkar ve arkadaşlarınla geceyi atlat. Tarayıcında ücretsiz oyna, aynı blok dünyasında dört görsel tarz arasında geçiş yap.",
-          "releaseNotes": "Kayıtlı bir dünyadan arkadaşlarını davet ederken fare imleci artık kilitlenmiyor. Bekleme penceresini erken kapatsan bile bir arkadaşın katılınca oyunu başlatabilirsin.",
+          "releaseNotes": "Arkadaşlarını kayıtlı dünyana davet et. Bekleme ekranını kapatsan da birlikte başlayabilirsiniz. Grafikler indirilemezse oyundan çıkmadan tekrar dene. Real modu WebGPU ile daha az ekran kartı belleği kullanıyor.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1002,7 +1002,7 @@
           "controls": "กด WASD เพื่อเดิน ใช้เมาส์มองรอบตัว คลิกซ้ายเพื่อขุด คลิกขวาเพื่อใช้หรือวางบล็อก กดเว้นวรรคเพื่อกระโดด E เปิดกระเป๋า B ดูสูตร V เปิดเมนูภาพ F1–F4 เปลี่ยนสไตล์ และ N เปลี่ยนมุมกล้อง บนจอสัมผัสให้ลากฝั่งซ้ายเพื่อเดินและฝั่งขวาเพื่อมอง แตะเพื่อใช้ กดค้างเพื่อขุด และแตะพู่กันเพื่อเปลี่ยนสไตล์ เล่นด้วยจอยเกมได้ด้วย",
           "searchTitle": "OpenCraft Evolution – เกมสร้างโลกด้วยบล็อกออนไลน์ฟรี",
           "searchDescription": "สร้างบ้าน ขุดเพชร และเอาชีวิตรอดยามค่ำคืนกับเพื่อน เล่นฟรีบนเบราว์เซอร์ สลับภาพได้ 4 สไตล์ในโลกบล็อกใบเดิมโดยไม่ต้องดาวน์โหลด",
-          "releaseNotes": "เคอร์เซอร์เมาส์ไม่ค้างแล้วเมื่อชวนเพื่อนจากโลกที่บันทึกไว้ ถ้าปิดหน้าต่างรอไปก่อน ก็เริ่มเล่นด้วยกันได้เมื่อเพื่อนเข้าร่วม",
+          "releaseNotes": "ชวนเพื่อนเข้าสู่โลกที่บันทึกไว้และเริ่มเล่นด้วยกันได้แม้จะปิดหน้ารอไปแล้ว หากดาวน์โหลดกราฟิกไม่สำเร็จ ให้ลองอีกครั้งโดยไม่ต้องออกจากเกม โหมด Real ใช้หน่วยความจำกราฟิกน้อยลงเมื่อใช้ WebGPU",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1057,7 +1057,7 @@
           "controls": "Dùng WASD để di chuyển và chuột để nhìn quanh. Nhấp trái để đào, nhấp phải để dùng hoặc đặt khối. Nhấn phím cách để nhảy, E để mở ba lô, B để xem công thức, V để mở menu đồ họa, F1–F4 để đổi phong cách và N để đổi góc nhìn. Trên màn hình cảm ứng, vuốt bên trái để đi và bên phải để nhìn. Chạm để dùng, nhấn giữ để đào và chạm vào cọ để đổi phong cách. Bạn cũng có thể dùng tay cầm.",
           "searchTitle": "OpenCraft Evolution – Game xây dựng miễn phí trực tuyến",
           "searchDescription": "Dựng nhà, đào kim cương và cùng bạn bè sống sót qua đêm. Chơi miễn phí trên trình duyệt và đổi giữa bốn kiểu đồ họa trong cùng một thế giới khối vuông.",
-          "releaseNotes": "Con trỏ chuột không còn bị khóa khi mời bạn bè từ thế giới đã lưu. Nếu đóng cửa sổ chờ quá sớm, bạn vẫn có thể bắt đầu chơi cùng bạn bè khi họ tham gia.",
+          "releaseNotes": "Mời bạn bè vào thế giới đã lưu và cùng chơi ngay cả khi bạn đã đóng màn hình chờ. Nếu tải đồ họa không thành công, hãy thử lại mà không cần thoát trò chơi. Chế độ Real dùng ít bộ nhớ đồ họa hơn với WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1112,7 +1112,7 @@
           "controls": "تحرّك بمفاتيح WASD وانظر حولك بالفأرة. انقر بالزر الأيسر للحفر وبالأيمن للاستخدام أو وضع المكعبات. اقفز بزر المسافة، وافتح الحقيبة بزر E والوصفات بزر B وقائمة الأنماط بزر V. بدّل النمط بالمفاتيح من F1 إلى F4 والمنظور بزر N. على شاشة اللمس، اسحب في الجانب الأيسر للتحرك والأيمن للنظر. المس للاستخدام واضغط مطولًا للحفر والمس الفرشاة لتغيير النمط. يمكنك أيضًا استخدام يد تحكم.",
           "searchTitle": "OpenCraft Evolution – لعبة بناء بالمكعبات مجانًا",
           "searchDescription": "ابنِ كوخًا واستخرج الألماس وانجُ من أخطار الليل مع أصدقائك. العب مجانًا في المتصفح وبدّل بين أربعة أنماط رسومية من دون مغادرة عالمك.",
-          "releaseNotes": "لم يعد مؤشر الفأرة يعلق عند دعوة الأصدقاء من عالم محفوظ. إذا أغلقت نافذة الانتظار مبكرًا، يمكنك بدء اللعب مع صديقك عند انضمامه.",
+          "releaseNotes": "ادعُ أصدقاءك إلى عالم محفوظ وابدؤوا اللعب معًا حتى بعد إغلاق نافذة الانتظار. إذا تعذّر تنزيل الرسومات، يمكنك إعادة المحاولة دون مغادرة اللعبة. يستهلك نمط Real ذاكرة رسومات أقل مع WebGPU.",
           "listing": {
             "screenshotsLandscape": [
               {

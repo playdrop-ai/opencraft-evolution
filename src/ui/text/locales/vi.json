@@ -375,6 +375,8 @@
     "load.building": "Đang chuẩn bị",
     "load.world": "Đang tạo địa hình",
     "load.look": "Đang chuẩn bị đồ họa",
+    "load.slow": "Quá trình tải đồ họa đang mất nhiều thời gian hơn bình thường.",
+    "load.reopen": "Đóng rồi mở lại trò chơi để thử lại.",
     "load.gate": "Đang mở cổng",
     "load.party": "Đang đợi nhóm",
     "load.back": "Đang trở về thế giới của bạn",

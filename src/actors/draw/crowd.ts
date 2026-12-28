@@ -1,6 +1,7 @@
 /** All copies of one model in one level of detail: one draw per pass and style, however many there are. */
 import * as THREE from "three/webgpu";
 import type { StyleId } from "../../contract";
+import { restGeometry } from "../../render/core/rest-geometry";
 import { SHADOW_LAYER } from "../../render/types";
 import { SHELL_SHARE, shellLevel } from "../beasts/nodes";
 import type { LookMesh } from "../mesh/build";
@@ -47,7 +48,7 @@ class GripRows {
     return end;
   }
 }
-interface Look { grips?: GripRows; solid: THREE.Mesh; veil: THREE.Mesh; ready: boolean; hasVeil: boolean; /** State of the rows its buffers hold. */ sent: number; coat: boolean;
+interface Look { sleeping?: boolean; grips?: GripRows; solid: THREE.Mesh; veil: THREE.Mesh; ready: boolean; hasVeil: boolean; /** State of the rows its buffers hold. */ sent: number; coat: boolean;
   /** What its body is made of, unless a stand-in lies there. */ skin: THREE.Material }
 
 export class Crowd {
@@ -88,7 +89,7 @@ export class Crowd {
     if (mesh.solid.index.length) swap(look.solid, mesh.solid);
     look.solid.material = plain ?? look.skin;
     if (mesh.veil) swap(look.veil, mesh.veil, look.coat && this.shelled ? this.shelled : base);
-    look.hasVeil = !!mesh.veil; look.ready = true; look.sent = -1;
+    look.sleeping = false; look.hasVeil = !!mesh.veil; look.ready = true; look.sent = -1;
   }
   empty(style: StyleId): void { const l = this.looks.get(style); if (l) l.ready = false; }
   ready(style: StyleId): boolean { return this.looks.get(style)?.ready ?? false; }
@@ -114,6 +115,7 @@ export class Crowd {
   show(style: StyleId): void {
     const l = this.looks.get(style);
     if (!l) return;
+    l.sleeping = false;
     const count = l.grips?.withDrops(this.rows, this.count) ?? this.count;
     const state = l.grips?.state ?? this.state;
     const on = l.ready && count > 0;
@@ -125,6 +127,22 @@ export class Crowd {
       if (on && l.sent !== state) (g.getAttribute("aBase") as THREE.InstancedBufferAttribute).needsUpdate = true;
     }
     if (on) l.sent = state;
+  }
+  /**
+   * Drop the buffers of a sleeping style. Keep the typed arrays and row references, so no model
+   * work is repeated. Give three a fresh geometry to track on every return, including its disposal.
+   */
+  trim(style: StyleId): void {
+    const look = this.looks.get(style);
+    // Warm-up can upload an unseen mesh before the first instance row is sent.
+    if (!look || look.sleeping) return;
+    look.sleeping = true;
+    for (const mesh of [look.solid, look.veil]) {
+      const geometry = restGeometry(mesh.geometry as THREE.InstancedBufferGeometry);
+      geometry.instanceCount = 0;
+      mesh.geometry = geometry;
+    }
+    look.sent = -1;
   }
   detach(style: StyleId): void {
     const l = this.looks.get(style);

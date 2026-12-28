@@ -375,6 +375,8 @@
     "load.building": "Hazırlanıyor",
     "load.world": "Arazi şekilleniyor",
     "load.look": "Tarz hazırlanıyor",
+    "load.slow": "Grafiklerin yüklenmesi normalden uzun sürüyor.",
+    "load.reopen": "Tekrar denemek için oyunu kapatıp yeniden aç.",
     "load.gate": "Kapı açılıyor",
     "load.party": "Grubun bekleniyor",
     "load.back": "Dünyana dönülüyor",

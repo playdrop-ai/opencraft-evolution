@@ -46,13 +46,38 @@ it("uploads the open prefix, then the complete cave, even when a shadow needs it
   expect(edited.instanceCount).toBe(84);
   expect(edited.getAttribute("skinA").count).toBeLessThan(3540);
   expect(draw(132, true).instanceCount).toBe(3540);
+  const light = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 160);
+  light.position.set(16, 80, 16); light.up.set(0, 0, -1); light.lookAt(16, 32, 16); light.updateMatrixWorld();
+  const cropped = () => {
+    expect(sheets.castInto(new THREE.Vector3(16, 32, 16), 5, new THREE.Vector3(0, 1, 0), false, false, light)).toBe(1);
+    return (sheets.shadows.children[0] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
+  };
   for (let i = 0; i < 2; i++) {
-    const before = draw(65);
+    const before = draw(65), cast = cropped();
+    expect(cast.instanceCount).toBeGreaterThan(0);
+    expect(cast.instanceCount).toBeLessThan(3540);
+    expect(cropped()).toBe(cast);
+    const last = cast.getAttribute("skinA").getY(cast.instanceCount - 1);
     sheets.sleep();
     const after = draw(65);
+    const fresh = cropped();
+    expect(fresh).not.toBe(cast);
+    expect(fresh.instanceCount).toBe(cast.instanceCount);
+    expect(fresh.getAttribute("skinA").getY(fresh.instanceCount - 1)).toBe(last);
     expect(after.id).not.toBe(before.id);
     expect(after.instanceCount).toBe(3540);
     expect(after.getAttribute("skinA").getY(3539)).toBe(3541);
+  }
+  // The same near cascade can swing across the whole region and back several times a second.
+  light.zoom = 0.25; light.updateProjectionMatrix();
+  const expanded = cropped();
+  expect(expanded.instanceCount).toBe(3540);
+  const buffer = expanded.getAttribute("skinA");
+  for (const zoom of [1, 0.25, 1, 0.25]) {
+    light.zoom = zoom; light.updateProjectionMatrix();
+    const current = cropped();
+    expect(current.getAttribute("skinA")).toBe(buffer);
+    expect(current.instanceCount < 3540).toBe(zoom === 1);
   }
   for (let i = 0; i < 130; i++) draw(132);
   expect(draw(132).getAttribute("skinA").count).toBeLessThan(3540);

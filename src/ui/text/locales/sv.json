@@ -375,6 +375,8 @@
     "load.building": "Gör klart",
     "load.world": "Skapar landet",
     "load.look": "Förbereder stilen",
+    "load.slow": "Det tar längre tid än vanligt att läsa in grafiken.",
+    "load.reopen": "Stäng spelet och öppna det igen för att försöka på nytt.",
     "load.gate": "Öppnar grinden",
     "load.party": "Väntar på gruppen",
     "load.back": "Återvänder till din värld",

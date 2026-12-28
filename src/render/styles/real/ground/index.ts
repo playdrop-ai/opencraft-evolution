@@ -20,6 +20,8 @@ import { useCell } from "../surface";
 import { attribute, int, ivec2, positionWorld, select, textureLoad, uint, uniform, vec3, vec4, type N } from "../tsl";
 import { Crowns } from "./crowns";
 import { Made } from "./made";
+import { leafShadowMaterial } from "./leaf-shadows";
+import { Nearby } from "./nearby";
 import { MatterTable, groundTiles } from "./maps";
 import { Meadow } from "./meadow";
 import { Plants } from "./plants";
@@ -42,17 +44,10 @@ export function withoutNatural(v: TerrainVertex, position: N = v.position): N {
   const word = attribute("position", "uvec4").y, block = int(word.bitAnd(uint(1023))), snow = word.bitAnd(uint(1023 | (V_ON_LAND << 10))).equal(uint(BLOCK.snow_layer | (V_ON_LAND << 10)));
   return select(textureLoad(byBlock, ivec2(block, int(0))).x.greaterThan(0).or(snow), vec3(0, -4000, 0), position);
 }
-/** 1 while leaf cubes stand in for the sprays in the map of far shadows. */
-const cubes: N = uniform(0);
-/** The same for shadows of the cutout bucket. */
-export function leavesByNeed(v: TerrainVertex): N {
-  const block = int(attribute("position", "uvec4").y.bitAnd(uint(1023)));
-  const what = textureLoad(byBlock, ivec2(block, int(0))).x;
-  return select(what.greaterThan(0.4).or(what.greaterThan(0.2).and(cubes.lessThan(0.5))), vec3(0, -4000, 0), v.position);
-}
 
 export class Ground {
   readonly sheets: GroundSheets;
+  private readonly nearby?: Nearby;
   readonly meadow: Meadow;
   readonly crowns: Crowns;
   readonly plants: Plants;
@@ -67,15 +62,13 @@ export class Ground {
   private readonly reach: N = uniform(12);
   private readonly materials: THREE.Material[] = [];
   form: GroundForm;
-  /** Holes in the leaf cubes of the far map: the crowns' own gaps, so that shadows of a far wood are as broken as those close by. */
-  readonly torn = (coverage: N): N => coverage.and(cubes.lessThan(0.5).or(this.crowns.gap(positionWorld, true).not()));
 
   constructor(private readonly ctx: RenderContext, scene: THREE.Scene, noise: THREE.Texture, sky: Sky, looks: LookTables, shadow: boolean, frame: N | null = null) {
     const q = ctx.quality, steps = q.reliefDistance <= 0 ? 0 : q.mobile || q.tier === "low" ? 6 : q.tier === "high" ? 12 : 9;
     this.form = firstForm(); this.uniforms.form.value = this.form === "b" ? 1 : 0;
-    // Keep 1K photo maps for large screens in High. The 512 set saves 124 MB on a 720p canvas.
-    const large = largeMaps(q, ctx.renderer.domElement);
-    this.stuff = new Stuff(ctx.renderer, { size: large ? 1024 : 512, anisotropy: q.mobile ? 2 : 8 });
+    // Both desktop backends stream a small set of 1K layers on large High canvases.
+    // Every other surface, and every phone, uses the same smaller base maps.
+    this.stuff = new Stuff(ctx.renderer, { streamDetail: !q.mobile, size: 512, anisotropy: q.mobile ? 2 : 8 });
     this.table = new MatterTable(this.stuff);
     this.meadow = new Meadow({ nodes: ctx.nodes, noise, terrain: ctx.terrain, ground: this.uniforms }, q);
     this.crowns = new Crowns({ sun: sky.lightDir, nodes: ctx.nodes, noise, terrain: ctx.terrain, ground: this.uniforms, stuff: this.stuff, frame }, q);
@@ -85,6 +78,7 @@ export class Ground {
       vertex: ctx.terrain.vertex, nodes: ctx.nodes, noise, sky, stuff: this.stuff, reach: this.reach,
       dig: (color, open, normal, rough, ...at) => drawCracks(marks, ownerCell(ctx.terrain.vertex), color, open, normal, rough, ...at), lamps: (...what) => paintLamps(ctx.terrain.vertex, ...what),
     }, steps === 0 ? 0 : Math.max(5, steps - 3));
+    if (this.stuff.detail) this.nearby = new Nearby(this.made.table);
     this.made.table.paint(looks.mean); this.feet = new Footing(ctx.terrain);
     const make = (kind: "near" | "far"): THREE.Material => {
       const m = new THREE.MeshStandardNodeMaterial(), v = sheetVertex(kind, this.uniforms); m.name = `real-ground-${kind}`; m.fog = false;
@@ -96,7 +90,9 @@ export class Ground {
       const m = new THREE.NodeMaterial(), v = sheetVertex("shadow", this.uniforms); m.name = "real-ground-shadow"; m.lights = m.fog = false; m.positionNode = v.local; m.vertexNode = v.clip; m.colorNode = vec4(0, 0, 0, 1); m.colorWrite = false;
       this.materials.push(m); return m;
     };
-    this.sheets = new GroundSheets(ctx.terrain, q, { near: make("near"), far: make("far") }, this.uniforms, shadow ? cast() : null);
+    const leaves = shadow ? leafShadowMaterial(this.crowns.gap(positionWorld, true).not()) : undefined;
+    if (leaves) this.materials.push(leaves);
+    this.sheets = new GroundSheets(ctx.terrain, q, { near: make("near"), far: make("far") }, this.uniforms, shadow ? cast() : null, leaves);
     scene.add(this.sheets.group, ...this.meadow.meshes, ...this.crowns.meshes, ...this.plants.meshes); this.shadows.add(this.sheets.shadows, this.crowns.cast, this.plants.cast); this.tune(q);
   }
 
@@ -111,17 +107,21 @@ export class Ground {
   async load(progress?: (done: number) => void): Promise<void> { const need = groundTiles(); void this.stuff.load({ first: [...need, "oak_leaves", "oak_boughs", "birch_boughs", "spruce_boughs"], progress }); await this.stuff.when(...need); }
   footing(x: number, y: number, z: number): number { return this.feet.under(x, y, z, this.uniforms.form.value as number); }
   update(frame: FrameView, camera: THREE.PerspectiveCamera, inside: boolean): void { this.sheets.update(frame, camera, this.ctx.quality.viewDistance, inside); this.meadow.update(frame, camera); this.crowns.update(frame, camera, this.ctx.quality.viewDistance); this.plants.update(frame, camera);
+    if (this.ctx.world && this.nearby && this.stuff.detail?.full) {
+      this.stuff.detail.tend(this.nearby.find(this.ctx.world, camera.position, performance.now(), frame.target));
+    }
     const crowns = this.crowns.listCast(camera.position.x, camera.position.z), plants = this.plants.listCast(camera.position.x, camera.position.z);
     if (crowns || plants || this.sheets.changed) { this.sheets.changed = false; this.changed = true; } }
   /** Points of the picture from top to bottom. Without an average over pictures thin blades need more than one point, or they break into dots. */
   picture(height: number, fov: number, averaged: boolean): void {
-    this.stuff.fit(largeMaps(this.ctx.quality, this.ctx.renderer.domElement), performance.now());
+    const now = performance.now();
+    this.stuff.fit(largeMaps(this.ctx.quality, this.ctx.renderer.domElement), now);
     this.uniforms.pixel.value = (Math.tan((fov * Math.PI) / 360) / Math.max(1, height)) * (averaged ? 1 : 1.5);
   }
   /** Shows what falls into one shadow map. `coarse`: the map of the whole land, where leaf cubes do. */
-  castInto(center: THREE.Vector3, radius: number, light: THREE.Vector3, coarse = false): number {
-    cubes.value = coarse || !this.crowns.casts ? 1 : 0; this.crowns.cast.visible = !coarse && this.crowns.casts; this.plants.cast.visible = !coarse && radius < 40 && this.plants.casts;
-    return this.sheets.castInto(center, radius, light, coarse);
+  castInto(center: THREE.Vector3, radius: number, light: THREE.Vector3, coarse = false, camera?: THREE.OrthographicCamera): number {
+    this.crowns.cast.visible = !coarse && this.crowns.casts; this.plants.cast.visible = !coarse && radius < 40 && this.plants.casts;
+    return this.sheets.castInto(center, radius, light, coarse, coarse || !this.crowns.casts, camera);
   }
   warmShadow(): THREE.Mesh[] { return [...this.sheets.warmShadow(), this.crowns.cast, this.plants.cast]; }
   tune(q: QualityProfile): void { this.reach.value = Math.max(0.01, q.reliefDistance); this.sheets.tune(q); this.meadow.tune(q); this.crowns.tune(q); this.plants.tune(q); }

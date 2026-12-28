@@ -2,7 +2,7 @@
  * Turns the two packed pictures of one photo layer into what the graphics card takes: every size down to one texel.
  * Runs in a worker (`stuff-worker.ts`), or on the page where a worker has no canvas. Knows neither three.js nor the page.
  */
-import { compress, type Blocks } from "./stuff-blocks";
+import { compress, type Blocks } from "../../texture-blocks";
 
 /** `card`: a sheet of cut-outs; its fourth number is coverage and not height. */
 export interface LayerJob { id: number; colour: string; surface: string; size: number; card: boolean; blocks: Blocks }

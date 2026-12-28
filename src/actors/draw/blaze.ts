@@ -23,6 +23,8 @@ function cards(pixel: boolean, fires: Float32Array): THREE.InstancedBufferGeomet
     for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { spot.push(u, v, n); card.push(...(pixel ? [c[0], c[1], 0, 0] : c as unknown as number[])); }
   });
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(spot), 3)); g.setAttribute("card", new THREE.BufferAttribute(new Float32Array(card), 4)); g.setIndex(index);
+  // The material starts from a local normal before turning the card to the eye.
+  g.computeVertexNormals();
   g.setAttribute("fire", new THREE.InstancedBufferAttribute(fires, 4).setUsage(THREE.StreamDrawUsage)); g.instanceCount = 0;
   return g;
 }

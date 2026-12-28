@@ -389,7 +389,9 @@ export class GameUI {
       this.before = null;
       // What is open now decides, and not what the keys did when the question came: that may have been in a pause that is over.
       if (!this.screen && (this.inWorld || before?.mode === "play") && !this.host.paused?.()) this.hub.setMode("play");
-      if (before?.focus?.isConnected) before.focus.focus({ preventScroll: true });
+      const target = before?.focus;
+      if (target?.isConnected) target.focus({ preventScroll: true });
+      else if (target && this.page instanceof FriendsPage) this.page.restoreCommand(target);
       return;
     }
     this.before ??= { focus: document.activeElement as HTMLElement | null, mode: this.hub.getMode() };
@@ -412,10 +414,10 @@ export class GameUI {
     put("--pd-tl-w", corners?.topLeft.width); put("--pd-tl-h", corners?.topLeft.height); put("--pd-tr-w", corners?.topRight.width); put("--pd-tr-h", corners?.topRight.height);
     this.layout();
   }
-  /** `press` is what the button under the words does: try again after a failure, and the way back from a gate. */
-  loading(progress: number, stage: LoadingPage["stage"] = "building", press: (() => void) | null = null): void {
-    const page = this.pages.loading as LoadingPage, news = page.stage !== stage || !page.press !== !press;
-    page.progress = progress; page.stage = stage; page.press = press;
+  /** Loading a party and recovering graphics can both be in progress. Keep their actions separate. */
+  loading(progress: number, stage: LoadingPage["stage"] = "building", press: (() => void) | null = null, back: (() => void) | null = null): void {
+    const page = this.pages.loading as LoadingPage, news = page.stage !== stage || !page.press !== !press || !page.back !== !back;
+    page.progress = progress; page.stage = stage; page.press = press; page.back = back;
     if (this.screen !== "loading") this.go("loading"); else if (news) this.again(); else page.update();
   }
   say(text: Words): void { this.notes.say(text, performance.now()); }
@@ -552,6 +554,7 @@ export class GameUI {
     page.update?.();
     // Fingers do not need a focus ring; keys and controllers do.
     if (this.asking) return;
+    if (previous >= 0 && active && page instanceof FriendsPage && page.restoreCommand(active)) return;
     const target = previous < 0 ? null : controls(box)[previous];
     if (target && active && target.className === active.className && target.tagName === active.tagName && !target.matches(":disabled")) target.focus();
     else if (this.hub.device !== "touch") focusFirst(isTab(screen) ? page.el : box); else box.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
@@ -596,12 +599,15 @@ export class GameUI {
   private refresh(): void {
     const box = this.stage, active = box.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
     if (!this.page) return;
-    const buttons = () => [...box.querySelectorAll<HTMLElement>(".oc-page button, .oc-title button, .oc-pack button, .oc-page summary")], at = active ? buttons().indexOf(active) : -1, words = active?.textContent;
+    const buttons = () => [...box.querySelectorAll<HTMLElement>(".oc-page button, .oc-title button, .oc-pack button, .oc-page summary, .oc-loading button")], at = active ? buttons().indexOf(active) : -1, words = active?.textContent;
     const scroller = box.querySelector(".oc-page .oc-scroll"), top = scroller?.scrollTop ?? 0;
     this.page.render(); this.page.update?.();
     const again = box.querySelector(".oc-page .oc-scroll");
     if (again) again.scrollTop = top;
-    if (at >= 0 && !active!.isConnected) (buttons().find((b) => b.textContent === words) ?? buttons()[Math.min(at, buttons().length - 1)])?.focus({ preventScroll: true });
+    if (at >= 0 && active && !active.isConnected) {
+      if (this.page instanceof FriendsPage && this.page.restoreCommand(active)) return;
+      (buttons().find((b) => b.textContent === words) ?? buttons()[Math.min(at, buttons().length - 1)])?.focus({ preventScroll: true });
+    } else if (this.screen === "loading" && !this.asking && this.hub.device !== "touch" && document.activeElement === document.body) buttons()[0]?.focus({ preventScroll: true });
   }
 
   // ---- input ----

@@ -174,7 +174,7 @@ export class StyleManager {
     const small = slot.small;
     slot.resting = true; slot.small = false;
     slot.style!.sleep?.();
-    if (slot.style!.trim) slot.trimAt = performance.now() + 2000;
+    slot.trimAt = performance.now() + 2000;
     if (small) slot.style!.setQuality?.(this.ctx.quality);
     slot.style!.resize(1, 1); slot.target!.setSize(1, 1);
   }
@@ -298,6 +298,7 @@ export class StyleManager {
       if (slot.trimAt !== undefined && slot.resting && now >= slot.trimAt) {
         slot.trimAt = undefined;
         slot.style?.trim?.();
+        for (const layer of slot.layers.keys()) layer.trim?.(id);
       }
     }
     let progress = 1;

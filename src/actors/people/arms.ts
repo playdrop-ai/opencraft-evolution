@@ -8,7 +8,7 @@ import * as THREE from "three/webgpu";
 import type { Bone, Mesh } from "./model";
 
 type V3 = [number, number, number];
-export interface OwnMesh { index: THREE.BufferAttribute; attributes: Record<string, THREE.BufferAttribute> }
+export interface OwnMesh { index: THREE.BufferAttribute; rightCount: number; attributes: Record<string, THREE.BufferAttribute> }
 interface Points { at: number[]; out: number[]; uv: number[]; tone: number[]; bones: number[]; pull: number[]; index: number[] }
 
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x)), soft = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -181,9 +181,21 @@ function sleeves(mesh: Mesh, bones: readonly Bone[], list: readonly number[], ha
 export function ownArms(mesh: Mesh, bones: readonly Bone[], light: boolean): OwnMesh | null {
   const { hand, sleeve } = parts(mesh, bones); if (hand.length < 300 || sleeve.length < 300) return null;
   const all = [hands(mesh, bones, hand, light ? 1 : 2), sleeves(mesh, bones, sleeve, hand, light ? 28 : 72, light ? 40 : 150)], n = all.reduce((s, o) => s + o.at.length / 3, 0); if (!all[1].at.length) return null;
-  const at = new Float32Array(n * 3), out = new Int8Array(n * 4), uv = new Uint16Array(n * 2), tone = new Uint8Array(n * 4), bone = new Uint8Array(n * 4), pull = new Uint8Array(n * 4), index: number[] = []; let i = 0;
+  const at = new Float32Array(n * 3), out = new Int8Array(n * 4), uv = new Uint16Array(n * 2), tone = new Uint8Array(n * 4), bone = new Uint8Array(n * 4), pull = new Uint8Array(n * 4);
+  // At rest the right arm has negative X. Keep both hands in one buffer, with a draw range
+  // for the hand holding the tool when the other hand is hidden.
+  const Index = n > 65535 ? Uint32Array : Uint16Array;
+  const index = new Index(all.reduce((count, o) => count + o.index.length, 0));
+  let rightCount = 0;
+  for (const o of all) for (let j = 0; j < o.index.length; j += 3) if (o.at[o.index[j] * 3] < 0) rightCount += 3;
+  let i = 0, right = 0, left = rightCount;
   for (const o of all) {
-    const base = i; for (const v of o.index) index.push(v + base);
+    const base = i;
+    for (let j = 0; j < o.index.length; j += 3) {
+      const isRight = o.at[o.index[j] * 3] < 0, start = isRight ? right : left;
+      for (let k = 0; k < 3; k++) index[start + k] = o.index[j + k] + base;
+      if (isRight) right += 3; else left += 3;
+    }
     for (let k = 0; k < o.at.length / 3; k++, i++) {
       for (let a = 0; a < 3; a++) { at[i * 3 + a] = o.at[k * 3 + a]; out[i * 4 + a] = Math.round(clamp(o.out[k * 3 + a], -1, 1) * 127); }
       for (let a = 0; a < 2; a++) uv[i * 2 + a] = Math.round(clamp(o.uv[k * 2 + a]) * 65535);
@@ -192,5 +204,5 @@ export function ownArms(mesh: Mesh, bones: readonly Bone[], light: boolean): Own
     }
   }
   const make = (a: THREE.TypedArray, size: number, normalized: boolean): THREE.BufferAttribute => new THREE.BufferAttribute(a, size, normalized);
-  return { index: make(n > 65535 ? Uint32Array.from(index) : Uint16Array.from(index), 1, false), attributes: { position: make(at, 3, false), normal: make(out, 4, true), uv: make(uv, 2, true), color: make(tone, 4, true), bones: make(bone, 4, true), pull: make(pull, 4, true) } };
+  return { index: make(index, 1, false), rightCount, attributes: { position: make(at, 3, false), normal: make(out, 4, true), uv: make(uv, 2, true), color: make(tone, 4, true), bones: make(bone, 4, true), pull: make(pull, 4, true) } };
 }

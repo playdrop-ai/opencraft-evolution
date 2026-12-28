@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Says how much of the graphics card's memory the game holds with each look on screen, once all four are warm, and fails above
- * the budget of docs/ARCHITECTURE.md. Part of the checks before a release: a picture that stays whole on the card is not seen
- * anywhere else. Takes about two minutes.
+ * Estimate device allocations for each look once all four are warm. Fail when a settled view
+ * exceeds its budget (docs/ARCHITECTURE.md). Report the high water mark separately because
+ * two looks can render during a transition. A tour takes about two minutes.
  *
  *   node tools/memory.mjs [--webgl] [--size 1920x1080] [--limit 300] [--real 320] [--tour]
  *

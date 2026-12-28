@@ -12,7 +12,7 @@ import { Air } from "./air";
 import { RealLight, registerLight } from "./light";
 import { BounceVolume } from "./bounce";
 import { Fluids } from "./fluids";
-import { Ground, leavesByNeed, withoutNatural, type GroundForm } from "./ground";
+import { Ground, withoutNatural, type GroundForm } from "./ground";
 import { Fires } from "./ground/fires";
 import { buildLooks, type LookTables } from "./looks";
 import { buildNoiseTexture } from "./noise-texture";
@@ -82,7 +82,7 @@ class RealStyle implements StyleRenderer {
     this.looks = buildLooks(); tintCrystals(this.looks);
     if (ctx.live) await ctx.breathe();
     this.ground = new Ground(ctx, this.scene, this.noise, this.sky, this.looks, mapsOf(q).use || !q.mobile, q.post ? this.view.frame : null);
-    this.shadows = new SunShadows(ctx, this.ground.made, webgpu && !q.mobile, { solid: withoutNatural, cut: leavesByNeed, torn: this.ground.torn, naturalSolids: true });
+    this.shadows = new SunShadows(ctx, this.ground.made, webgpu && !q.mobile, { solid: withoutNatural, cut: withoutNatural, naturalSolids: true });
     this.air = new Air(this.sky, ctx.nodes);
     if (ctx.caps.compute && !q.mobile && q.tier !== "low") this.bounce = new BounceVolume(ctx, this.sky, this.looks.mean, this.air.openness, q.tier === "high");
     if (this.bounce) this.ground.sheets.rebuilt = (x, z, size) => this.bounce!.rebuilt(x, z, size);

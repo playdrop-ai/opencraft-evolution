@@ -69,7 +69,8 @@ export class Post {
   readonly peak: number;
   /** Mist is lit in its own passes. Without them a cave has no glow in its air, and the film opens the shadows instead. */
   readonly misty: boolean;
-  private readonly mist: [THREE.RenderTarget, THREE.RenderTarget] = [picture("real-mist-0"), picture("real-mist-1")];
+  private readonly mist = picture("real-mist");
+  private readonly mistSize = uniform(new THREE.Vector2(1, 1));
   private mistQuads: [Quad, Quad] | null = null;
   private extras = true;
   private flip = 0;
@@ -102,14 +103,16 @@ export class Post {
   private buildMist(sky: Sky, shadows: SunShadows, bounce: BounceVolume | null): void {
     const { view } = this, { nodes } = this.ctx, STEPS = 14, REACH = 72;
     const cast = pass("mist", Fn(() => {
-      const z = view.metres(this.read("depth", screenUV).x).toVar(), ray = view.worldRay().toVar(), long = length(ray).toVar(), dir = ray.div(long).toVar(), end = min(z.mul(long), float(REACH)).toVar();
+      // The first pass only uses the top left of the next full-size history frame.
+      const uv = screenCoordinate.xy.div(this.mistSize).toVar();
+      const z = view.metres(this.read("depth", uv).x).toVar(), ray = view.worldRay(uv).toVar(), long = length(ray).toVar(), dir = ray.div(long).toVar(), end = min(z.mul(long), float(REACH)).toVar();
       const jump = pixelNoise(screenCoordinate.xy, view.frame).toVar(), light = vec3(0).toVar(), keep = float(1).toVar(), last = float(0).toVar();
       const c = dot(dir, sky.lightDir), hg = (g: number): N => float((1 - g * g) / (4 * Math.PI)).div(pow(c.mul(-2 * g).add(1 + g * g), 1.5)), phase = hg(0.72).mul(0.6).add(hg(0.1).mul(0.4)).toVar();
       // Below ground the maps miss casters far to the side and above: only a high sun may send shafts down there, and only
       // where some sky can be seen at all, or the air of a closed cave would shine in daylight.
       const inside = float(1).sub(this.air.openness).toVar(), shafts = max(this.air.openness, smoothstep(0.2, 0.45, sky.lightDir.y).mul(smoothstep(0.01, 0.12, this.air.openness))).toVar();
       // The sun stands behind the curtain of the Hush: where that hangs, no light of the evening comes through the mist.
-      const veiled = hushCover(nodes).mul(0.94).oneMinus().toVar(), beam = this.shafts(screenUV, jump, z.mul(long), 14, sky).toVar();
+      const veiled = hushCover(nodes).mul(0.94).oneMinus().toVar(), beam = this.shafts(uv, jump, z.mul(long), 14, sky).toVar();
       // The moon is too weak to draw rays: they would fall from an empty sky.
       const moon = sky.night.mul(nodes.hush.oneMinus()).mul(-0.85).add(1).toVar();
       const low = smoothstep(0.55, 0.08, sky.lightDir.y).toVar(), thickNear = float(0.0037).sub(inside.mul(0.001));
@@ -132,14 +135,19 @@ export class Post {
       // Under water the mist only adds its light: how far a diver sees is settled in air.ts, the same as in all styles.
       return vec4(light, mix(keep, float(1), nodes.underwater));
     })());
-    const px = vec2(2).div(view.size), metresAt = (at: N): N => view.metres(this.read("depth", at).x); this.source("mist", this.mist[0].texture); this.source("mistSoft", this.mist[1].texture);
+    const px = vec2(2).div(view.size), metresAt = (at: N): N => view.metres(this.read("depth", at).x); this.source("mist", this.behind.texture);
     const soft = pass("mist-soft", Fn(() => {
       // Clear air where nothing around lies as near, not blackness.
       const z = metresAt(screenUV).toVar(), sum = vec4(0, 0, 0, 1e-4).toVar(), all = float(1e-4).toVar();
-      for (let y = -1; y <= 2; y++) for (let x = -1; x <= 2; x++) { const q = screenUV.add(vec2(x - 0.5, y - 0.5).mul(px)), w = exp(abs(metresAt(q).sub(z)).div(z).mul(-14)); sum.addAssign(this.read("mist", q).mul(w)); all.addAssign(w); }
+      for (let y = -1; y <= 2; y++) for (let x = -1; x <= 2; x++) {
+        const q = screenUV.add(vec2(x - 0.5, y - 0.5).mul(px)), w = exp(abs(metresAt(q).sub(z)).div(z).mul(-14));
+        // Clamp to texel centres so filtering cannot touch the unused part, even at odd sizes.
+        const uv = clamp(q.mul(this.mistSize), vec2(0.5), this.mistSize.sub(0.5)).div(view.size);
+        sum.addAssign(this.read("mist", uv).mul(w)); all.addAssign(w);
+      }
       return sum.div(all);
     })());
-    this.mistQuads = [cast, soft]; this.quads.push({ quad: cast, target: () => this.mist[0] }, { quad: soft, target: () => this.mist[1] });
+    this.mistQuads = [cast, soft]; this.quads.push({ quad: cast, target: () => this.behind }, { quad: soft, target: () => this.mist });
   }
 
   /**
@@ -215,7 +223,7 @@ export class Post {
   private build(sky: Sky): Post["q"] {
     const { view, air } = this, depthTex = this.main.depthTexture!, blank = this.scene.texture;
     if (this.misty) {
-      this.source("mistSoft", this.mist[1].texture);
+      this.source("mistSoft", this.mist.texture);
       // Things in front of the ground get the share of mist that lies before them.
       // The mist has half the pixels, and each was walked as far as the land goes there. A reed before the sea is thinner than that: with the
       // mist of the sea on it, it would come and go along its length. So the four nearest looks are asked how far they went.
@@ -442,7 +450,7 @@ export class Post {
     if (!this.steady) { this.solid.setSize(w, h); return; }
     const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1);
     for (const t of this.shaded) t.setSize(hw, hh);
-    if (this.misty) for (const t of this.mist) t.setSize(hw, hh);
+    if (this.misty) { this.mist.setSize(hw, hh); this.mistSize.value.set(hw, hh); }
     if (!this.extras) { this.extras = true; this.setExtras(false); }
     for (const t of this.history) t.setSize(w, h);
     this.glow.forEach((t, i) => t.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1))));
@@ -454,7 +462,7 @@ export class Post {
     const r = this.ctx.renderer, target = r.getRenderTarget(), color = new THREE.Color().copy(r.getClearColor(new THREE.Color() as never) as unknown as THREE.Color), alpha = r.getClearAlpha();
     const wipe = (t: THREE.RenderTarget, hex: number): void => { r.setClearColor(hex, 1); r.setRenderTarget(t); r.clear(true, false, false); };
     if (this.steady) wipe(this.shaded[1], 0xffffff);
-    if (this.misty) wipe(this.mist[1], 0x000000);
+    if (this.misty) wipe(this.mist, 0x000000);
     r.setClearColor(color, alpha); r.setRenderTarget(target);
   }
   /** Start from a clean slate: after a jump, a resize or a long pause. */
@@ -467,7 +475,15 @@ export class Post {
 
   /** After the solid world is in `main`: occlusion, air and sky into `scene`, and a copy when something looks through it. */
   beforeFluids(seenThrough: boolean): void {
-    if (this.extras && this.mistQuads) { this.run(this.mistQuads[0], this.mist[0]); this.run(this.mistQuads[1], this.mist[1]); }
+    if (this.extras && this.mistQuads) {
+      // This frame writes the same scratch space again for refraction and then temporal history.
+      const next = this.behind;
+      next.viewport.set(0, 0, this.mist.width, this.mist.height);
+      try { this.run(this.mistQuads[0], next); }
+      finally { next.viewport.set(0, 0, next.width, next.height); }
+      this.tex.mist.value = next.texture;
+      this.run(this.mistQuads[1], this.mist);
+    }
     if (this.extras && this.steady) { this.run(this.q.ao, this.shaded[0]); this.run(this.q.aoSoft, this.shaded[1]); }
     this.run(this.q.lit, this.scene); if (seenThrough) { const to = this.behind; this.run(this.q.copy, to); this.seen(to.texture); }
   }
@@ -512,7 +528,7 @@ export class Post {
   get bytes(): number {
     const small = this.compact ? 4 : 8, sum = (list: THREE.RenderTarget[], each: number): number => list.reduce((n, t) => n + t.width * t.height * each, 0);
     // The last ones are the depth of the solid world and of `scene`, and with steadying the way of bodies.
-    return sum([this.main, this.main, ...(this.steady ? [] : [this.solid]), this.scene, ...this.glow], small) + sum([...this.history, ...(this.misty ? this.mist : [])], 8) + sum(this.shaded, 2) + sum(this.steady ? [this.main, this.main, this.scene] : [this.main, this.scene], 4);
+    return sum([this.main, this.main, ...(this.steady ? [] : [this.solid]), this.scene, ...this.glow], small) + sum([...this.history, ...(this.misty ? [this.mist] : [])], 8) + sum(this.shaded, 2) + sum(this.steady ? [this.main, this.main, this.scene] : [this.main, this.scene], 4);
   }
-  dispose(): void { for (const t of [this.main, this.solid, this.scene, ...this.shaded, ...this.history, ...this.glow, ...this.meter, ...this.mist]) t.dispose(); this.main.depthTexture?.dispose(); for (const q of [...Object.values(this.q), ...(this.mistQuads ?? [])]) (q.material as THREE.Material).dispose(); }
+  dispose(): void { for (const t of [this.main, this.solid, this.scene, ...this.shaded, ...this.history, ...this.glow, ...this.meter, this.mist]) t.dispose(); this.main.depthTexture?.dispose(); for (const q of [...Object.values(this.q), ...(this.mistQuads ?? [])]) (q.material as THREE.Material).dispose(); }
 }

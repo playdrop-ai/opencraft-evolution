@@ -375,6 +375,8 @@
     "load.building": "Valmistellaan",
     "load.world": "Muotoillaan maastoa",
     "load.look": "Valmistellaan tyyliä",
+    "load.slow": "Grafiikan lataaminen kestää tavallista kauemmin.",
+    "load.reopen": "Sulje peli ja avaa se uudelleen, jos haluat yrittää uudelleen.",
     "load.gate": "Avataan porttia",
     "load.party": "Odotetaan ryhmääsi",
     "load.back": "Palataan maailmaasi",

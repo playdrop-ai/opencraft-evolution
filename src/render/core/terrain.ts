@@ -8,7 +8,7 @@
 import * as THREE from "three/webgpu";
 import { REGION, CHUNK, type RegionMesh, type Vec3 } from "../../contract";
 import { BLOCKS } from "../../content/blocks";
-import { MATTER } from "../../world/matter";
+import { LEAVES, MATTER, PLANTS as GROWTH } from "../../world/matter";
 import { SHADOW_LAYER, type BucketName, type TerrainSource, type TerrainVertex, type TerrainView, type TerrainViewOptions, type LandRegion } from "../types";
 import { decodeTerrain } from "./decode";
 import { Sheet } from "./sheet";
@@ -66,25 +66,27 @@ interface Region {
   whole: Partial<Record<BucketName, Extent>>;
   far: Partial<Record<BucketName, Extent>>;
   built?: Built | null;
+  cut?: Built | null;
 }
 
 /** The Real surface pass and sun maps draw natural ground separately. A handful of props should not
- * keep the entire solid mesh on the card. Extract the visible quads once per edit, only for those views.
+ * keep the entire terrain mesh on the card. Extract the visible quads once per edit, only for those views.
  * Dense builds use the original mesh. Both retain the original corners, diagonals and drawing order. */
 interface Built { sheet: Sheet; far: Extent; whole: Extent }
-function madeGeometry(r: Region): Built | null {
-  const count = r.skin?.built, solid = r.sheets.opaque;
-  if (!count || !solid || count * 12 >= r.whole.opaque!.count) return null;
+function madeGeometry(r: Region, bucket: "opaque" | "cutout"): Built | null {
+  const count = bucket === "opaque" ? r.skin?.built : r.skin?.cut, solid = r.sheets[bucket];
+  if (!count || !solid || count * 12 >= r.whole[bucket]!.count) return null;
   const data = new Uint32Array(count * 16), index = new Uint32Array(count * 6);
   let written = 0, far = 0;
-  for (let i = 0; i < r.whole.opaque!.count; i += 6) {
+  for (let i = 0; i < r.whole[bucket]!.count; i += 6) {
     const v = (solid.indices[i] & ~3) * 4;
-    if (MATTER[solid.data[v + 1] & 1023]) continue;
+    const id = solid.data[v + 1] & 1023;
+    if (bucket === "opaque" ? MATTER[id] : LEAVES[id] || GROWTH[id]) continue;
     if (written >= count) return null;
     data.set(solid.data.subarray(v, v + 16), written * 16);
     for (let j = 0; j < 6; j++) index[written * 6 + j] = written * 4 + (solid.indices[i + j] & 3);
     written++;
-    if (i < r.far.opaque!.count) far += 6;
+    if (i < r.far[bucket]!.count) far += 6;
   }
   if (written !== count) return null;
   const whole = extent(data, index, index.length);
@@ -146,7 +148,7 @@ export class TerrainStore implements TerrainSource {
     }
     this.regions.set(key, region); this.stamp++;
     for (const view of this.views) view.place(region);
-    old?.built?.sheet.dispose();
+    old?.built?.sheet.dispose(); old?.cut?.sheet.dispose();
     if (old) for (const name of BUCKETS) if (old.sheets[name] !== region.sheets[name]) old.sheets[name]?.dispose();
     this.measure();
   }
@@ -172,14 +174,16 @@ export class TerrainStore implements TerrainSource {
     return view;
   }
 
-  /** Real draws natural solids with its own surfaces, even in shadow maps.
+  /** Real draws natural surfaces, leaves and plants separately, including in sun maps.
    * Keep the packed words for a return to the other looks. Three uploads them on the next draw. */
   restNaturalSolids(): void {
     for (const r of this.regions.values()) {
-      const solid = r.sheets.opaque;
-      if (!solid || (!r.built && r.skin?.built !== 0)) continue;
-      solid.rest();
-      for (const view of this.views) view.refreshSolid(r);
+      for (const bucket of ["opaque", "cutout"] as const) {
+        const key = bucket === "opaque" ? "built" : "cut", sheet = r.sheets[bucket];
+        if (!sheet || (!r[key] && r.skin?.[key] !== 0)) continue;
+        sheet.rest();
+        for (const view of this.views) view.refresh(r, bucket);
+      }
     }
   }
 
@@ -189,6 +193,7 @@ export class TerrainStore implements TerrainSource {
     for (const r of this.regions.values()) {
       for (const sheet of Object.values(r.sheets)) n += sheet.bytes;
       n += r.built?.sheet.bytes ?? 0;
+      n += r.cut?.sheet.bytes ?? 0;
     }
     return n;
   }
@@ -199,7 +204,7 @@ export class TerrainStore implements TerrainSource {
     this.placeholder.dispose();
   }
 
-  private free(region: Region): void { region.built?.sheet.dispose(); for (const sheet of Object.values(region.sheets)) sheet.dispose(); }
+  private free(region: Region): void { region.built?.sheet.dispose(); region.cut?.sheet.dispose(); for (const sheet of Object.values(region.sheets)) sheet.dispose(); }
 
   private measure(): void {
     let lo = Infinity, hi = -Infinity;
@@ -233,8 +238,9 @@ class View implements TerrainView {
       if (!geometry || !material) continue;
       const made = this.options.madeOnly;
       if (made && region.skin && ((bucket === "opaque" && region.skin.built === 0) || (made === true && bucket === "cutout" && region.skin.cut === 0))) continue;
-      if (made && bucket === "opaque" && region.built === undefined) region.built = madeGeometry(region);
-      const built = made && bucket === "opaque" ? region.built : null;
+      if (made && bucket === "opaque" && region.built === undefined) region.built = madeGeometry(region, bucket);
+      if (made === true && bucket === "cutout" && region.cut === undefined) region.cut = madeGeometry(region, bucket);
+      const built = made && bucket === "opaque" ? region.built : made === true && bucket === "cutout" ? region.cut : null;
       const mesh = this.spare[bucket].pop() ?? this.make(bucket, material);
       mesh.geometry = built?.sheet.shell ?? geometry;
       mesh.position.set(region.x, 0, region.z);
@@ -246,9 +252,9 @@ class View implements TerrainView {
     this.placed.set(region.key, { region, meshes });
   }
 
-  refreshSolid(region: Region): void {
-    const solid = this.placed.get(region.key)?.meshes.find(({ bucket }) => bucket === "opaque");
-    if (solid && !solid.built) solid.mesh.geometry = region.sheets.opaque!.shell;
+  refresh(region: Region, name: "opaque" | "cutout"): void {
+    const part = this.placed.get(region.key)?.meshes.find(({ bucket }) => bucket === name);
+    if (part && !part.built) part.mesh.geometry = region.sheets[name]!.shell;
   }
 
   drop(key: string): void {

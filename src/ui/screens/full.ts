@@ -1,4 +1,5 @@
 import type { CreatureKind, HurtBy, StyleId } from "../../contract";
+import type { Nav } from "../../input/actions";
 import { h } from "../dom";
 import { scenery } from "./scenery";
 import { icon } from "../icons";
@@ -99,14 +100,23 @@ export class LoadingPage implements Page {
   readonly el = h("div", { class: "oc-loading" });
   progress = 0; stage: "building" | "world" | "look" | "gate" | "party" | "back" | "failed" | "lost" | "download" | "graphics" | "slow" = "building";
   press: (() => void) | null = null;
-  private words = h("p", { role: "status" }); private shown = "";
+  back: (() => void) | null = null;
+  private words = h("p", { role: "status", id: "oc-load-status" }); private shown = "";
+  nav(nav: Nav): boolean {
+    if (nav !== "back" || !this.back) return false;
+    this.back(); return true;
+  }
   render(): void {
     this.shown = "";
     const failed = this.stage === "failed" || this.stage === "lost" || this.stage === "download" || this.stage === "graphics";
-    const retry = failed || this.stage === "slow";
     this.words.setAttribute("role", failed ? "alert" : "status");
     this.el.replaceChildren(wordmark(), failed ? "" : h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }, h("i")), this.words);
-    if (this.press) this.el.append(h("button", { class: `oc-btn ${retry ? "is-main" : ""}`, type: "button", "data-first": "", on: { click: () => this.press?.() } }, retry ? null : icon("back", 20), t(retry ? "load.retry" : "common.back")));
+    if (this.press || this.back) {
+      const actions = h("div", { class: "oc-load-actions" });
+      if (this.press) actions.append(h("button", { class: "oc-btn is-main", type: "button", "data-first": "", "aria-describedby": "oc-load-status", on: { click: () => this.press?.() } }, t("load.retry")));
+      if (this.back) actions.append(h("button", { class: "oc-btn", type: "button", "data-first": this.press ? null : "", "aria-describedby": "oc-load-status", on: { click: () => this.back?.() } }, icon("back", 20), t("common.back")));
+      this.el.append(actions);
+    }
     this.update();
   }
   update(): void {
@@ -114,8 +124,10 @@ export class LoadingPage implements Page {
     if (key === this.shown) return;
     this.shown = key;
     this.el.style.setProperty("--n", String(n / 100));
-    const label = t(this.stage === "lost" ? "look.lost" : this.stage === "slow" ? "load.look" : `load.${this.stage}`);
-    this.words.textContent = label;
+    const label = t(this.stage === "lost" ? "look.lost" : `load.${this.stage}`);
+    const noActions = !this.press && !this.back;
+    this.words.textContent = noActions && (this.stage === "failed" || this.stage === "slow" || this.stage === "download")
+      ? `${label} ${t("load.reopen")}` : label;
     const bar = this.el.querySelector(".bar");
     bar?.setAttribute("aria-valuenow", String(n));
     bar?.setAttribute("aria-label", label);

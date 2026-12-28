@@ -94,6 +94,26 @@ describe("a crowd on the WebGL backend", () => {
     for (const row of [33, 44, 55]) expect(read("voxel", row)).toEqual({ rows: [row], dead: false });
     expect(read("toon", 66)).toEqual({ rows: [66], dead: false });
   });
+  it("can give back the buffers of a sleeping style repeatedly while another keeps moving", () => {
+    const { crowd, roots, read } = stage(7);
+    crowd.fill("voxel", model(30)); crowd.fill("toon", model(30));
+    const mesh = roots.voxel.children[0] as THREE.Mesh;
+    for (const row of [11, 22, 33]) {
+      expect(read("voxel", row)).toEqual({ rows: [row], dead: false });
+      const drawn = mesh.geometry;
+      let freed = 0;
+      drawn.addEventListener("dispose", () => { freed++; });
+      crowd.trim("voxel");
+      const waiting = mesh.geometry;
+      crowd.trim("voxel");
+      expect(freed).toBe(1);
+      expect(waiting).not.toBe(drawn);
+      expect(mesh.geometry).toBe(waiting);
+      expect(waiting.getAttribute("position").array).toBe(drawn.getAttribute("position").array);
+      expect(read("toon", row + 3)).toEqual({ rows: [row + 3], dead: false });
+      expect(read("voxel", row + 3)).toEqual({ rows: [row + 3], dead: false });
+    }
+  });
   it("keeps the thing in hand moving after another thing was taken in hand", () => {
     const { crowd, read } = stage(7);
     crowd.fill("voxel", model(30)); crowd.fill("toon", model(30)); read("toon", 100); read("voxel", 100);

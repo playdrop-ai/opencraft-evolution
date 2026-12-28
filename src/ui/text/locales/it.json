@@ -375,6 +375,8 @@
     "load.building": "Preparativi",
     "load.world": "Creo il terreno",
     "load.look": "Preparo lo stile",
+    "load.slow": "Il caricamento della grafica richiede più tempo del solito.",
+    "load.reopen": "Chiudi e riapri il gioco per riprovare.",
     "load.gate": "Apro il cancello",
     "load.party": "Aspetto il tuo gruppo",
     "load.back": "Ritorno al tuo mondo",

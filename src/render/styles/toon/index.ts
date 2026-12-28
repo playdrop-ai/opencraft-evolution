@@ -195,6 +195,7 @@ class ToonStyle implements StyleRenderer {
     this.light.sleep();
   }
   trim(): void {
+    this.scan.water.trim();
     // Both arrays are painted once in RAM. Dispose only the GPU copies between visits.
     for (const t of [this.paint.marks, this.paint.pictures]) { t.dispose(); t.needsUpdate = true; }
   }

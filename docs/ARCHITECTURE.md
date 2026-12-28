@@ -43,11 +43,21 @@
 | `src/app` | Start, session, what joins the parts |
 | `tools`, `tests` | [Tools](../tools/README.md) and tests |
 
-**First play.** The title can accept a press while the renderer downloads. The first screen needs the simulation, controls
+**First play.** On PlayDrop web, `public/prepare-host.js` lets the SDK find its runtime while the title downloads.
+It skips native hosts, standalone games and pages with a preinstalled SDK. The platform adapter joins an in-flight
+script and is the only caller of `init()`. An early network failure uses the adapter's normal retry.
+The title can accept a press while the renderer downloads. The first screen needs the simulation, controls
 and local previews. Three and the avatar layer load through `src/app/graphics.ts` at the same time as cloud preferences.
 Both must arrive before the renderer picks an initial style and quality. Pixel travels with the renderer because it also
 serves as the fallback. Voxel, Toon and Real load on demand. The first terrain worker loads while the device opens.
 Only the world that claims it sends the seed and edits. Later worlds each start a fresh worker.
+
+**Retrying a script.** WebKit can remember a failed import until navigation. The build records the cold
+dependencies of the renderer, styles, avatars and icon painter in meta tags. `src/retry-module.ts`
+warms these hashed files in the HTTP cache on WebKit before importing them. A retry bypasses the
+cached error for that one file. Loaders share successful dependencies. Keep immutable cache headers on hashed assets.
+A host with caching disabled may transfer the files twice. Keep the module URLs identical across retries,
+styles and the avatar kit so they all use the same instance of Three.
 
 Run `node tools/rehearse.mjs slow` after `npm run package` to measure a cold start in Chrome at 1.6 Mbit/s and
 150 ms latency. It checks the uncompressed transfer through the interactive title against a 1.5 MB budget, presses
@@ -86,26 +96,38 @@ are mouths of caves). The coarse land of `core/far-tile.ts` stands on it. `node 
 
 The menu can be ready while graphics are still loading. The first style is prepared alongside the player's saves.
 A failed WebGPU startup gets one fresh WebGL 2 canvas with Pixel. The original choice stays in the save.
+A failed renderer download gets an automatic retry. On PlayDrop the next retry stays in the same frame so the
+world, pending press and SDK session survive. If that fails too, the game protects the local save and sends a
+terminal error so the host can relaunch it. The platform adapter owns reloads. Once SDK initialization
+has begun, the game never reloads that document. A late script also checks for pending navigation before
+calling `init()`. A download still pending after 20 seconds can finish while a save is in flight. A successful
+download or a cancelled join cancels the stale retry. Back remains available while joining a party.
 Other styles load on demand. A desktop wipes between two live styles. Phones keep a frozen frame for the outgoing style.
 
-Use `node tools/memory.mjs` to check estimated device allocations in Chrome. Add `--webgl` for WebGL 2 or `--tour`
-to walk and switch a second time. Values below are in MiB for seed 7 with all four styles loaded on High.
-They exclude the browser and driver. Measurements on other devices will vary.
+Run `node tools/memory.mjs --size 1920x1080 --tour` in Chrome. Add `--webgl` to exercise WebGL 2.
+The tour warms all four looks on High, visits each, walks and revisits each one. Values below are the
+largest settled readings per look on seed 7 in decimal MB. The last column includes transitions.
+The game estimates GPU allocations and excludes driver and browser overhead. Other worlds, devices
+and settings can give different numbers.
 
-| Resolution and backend | Pixel | Voxel | Toon | Real |
-| --- | ---: | ---: | ---: | ---: |
-| 1280×720 WebGPU | 222 | 230 | 268 | 310 |
-| 1280×720 WebGL 2 | 207 | 212 | 253 | 259 |
-| 1920×1080 WebGPU | 227 | 220 | 274 | 507 |
+| Canvas and backend | Pixel | Voxel | Toon | Real | Peak during tour |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1280×720 WebGPU | 155.6 | 165.9 | 196.1 | 222.0 | 349.9 |
+| 1280×720 WebGL 2 | 141.3 | 147.9 | 187.0 | 213.0 | 355.8 |
+| 1920×1080 WebGPU | 202.3 | 197.0 | 242.9 | 314.8 | 457.5 |
+| 1920×1080 WebGL 2 | 186.0 | 172.3 | 231.7 | 292.9 | 455.2 |
 
-At 1080p Real still exceeds the target. The full 1024-pixel photo layers alone take about 157 MiB.
-The high and half-size sets briefly overlap during a change. A switch can peak near 650 MiB at 1080p or
-430 MiB at 720p. Medium uses the smaller photographs even at 1080p.
+The default settled budgets are 300 MB for Pixel, Voxel and Toon and 320 MB for Real. A desktop
+transition needs both looks for a few frames. Two seconds after Real leaves the screen it trims
+the extra sky map, terrain sheets and close-up photo arrays. Desktop builds that support block
+compression keep the loaded base maps in CPU memory and release their GPU arrays. This allows
+a complete first frame when the player switches back offline.
 
-After two seconds off screen, Real releases the large texture arrays, two spare cloud maps and the GPU buffers for
-the terrain sheets. On large desktops the 512-pixel mip levels stay compressed in RAM so a return trip works offline.
-In view, the land uses separate geometry for sparse construction. Distant regions keep only the daylight faces until
-the eye or a shadow needs cave walls. The light tracer follows region changes even for an edit made by another player.
+Real draws sparse construction separately from the land. A distant region keeps only sunlit faces
+until a view or a shadow needs its cave walls. `ground/shadow-window.ts` culls blocks outside the
+near sun camera using a conservative margin for motion and changes in sun angle. The light tracer
+also follows edits made by other players. In `post.ts`, mist uses a half-resolution area of the
+next history buffer before that buffer receives the new temporal frame. This saves 4.15 MB at 1080p.
 
 A phone sees 64 blocks (medium) or 65 (high): Real in the spruce woods of Highcold, creatures included, needs all 350k
 triangles for that. A style that warms behind another one works at an eighth of its size, shadow maps included.
@@ -127,6 +149,12 @@ the answer in `all()`. Mix by `step` instead (`mix(x, y, step(b, a))`), or choos
 that way (`tests/render/real-tracer.test.ts`).
 **A part of a target.** `renderTarget.scissorTest` is not read, only the canvas has one. To draw a tile, set
 `renderTarget.viewport`, as the maps of the clouds do (`styles/real/clouds.ts`).
+**WebKit shader memory.** WebKit 26.5 limits WebGPU mutable function locals to 8192 bytes.
+Three generates more than that for some Real terrain and character fragments. `core/wgsl-locals.ts`
+keeps typed temporary values with a single assignment in a `let` at that same point in the program.
+It leaves writes, escaping values and other stages alone. After an engine update, run
+`node tools/rehearse.mjs --webkit looks` against a fresh package. Check the four switches on both backends.
+
 **Whole numbers on WebGL 2.** `min`, `max` and sums of `uint` with plain numbers do not compile there, and the pass stays
 black. Count in floats and turn the end into a `uint` (`tests/render/real-passes.test.ts`).
 
@@ -169,9 +197,17 @@ some 24 people. Oneself comes first in it, then whoever is nearest, so in a crow
 **A file that does not come** (`src/actors/again.ts`) is asked for again after 2, 5 and 15 seconds, and at every change of look. Until
 then animals and people wear the simple bodies of Pixel, which need no file, or the body of another level that is there.
 
-**Pictures of bodies and coats lie whole on the card only close by** (`src/actors/pictures.ts`). Everybody else wears a copy a quarter
-as wide, and so does every look that is not on screen; the whole one is unpacked from the page's memory when somebody comes near and goes
-five seconds after the last one left.
+**Character and animal textures.** `src/actors/pictures.ts` gives distant characters maps at a quarter
+of the original width. It restores the full set up close, one character at a time, and returns to the
+small copies after 300 frames away. Fixed pixel art keeps its original size. On desktop WebGPU,
+a worker can compress 2048 px WebP colour maps and 1024 px surface maps into BC7 or ASTC blocks.
+It filters in linear light and preserves the mask. A pair takes about 7 MB on the GPU. The worker's
+compressed mip levels stay in CPU memory for return visits until the character is released.
+
+When compression is available but the worker fails, the game uses half-width bitmaps within the
+same budget. If the first decode exceeds 2.5 seconds, a nearby character gets one more chance
+after four seconds. That attempt has a five-second limit. Other characters waiting for their first
+upgrade go first. WebGL 2 and mobile use ordinary bitmaps.
 
 **The aimed block** wears one thin line along its edges in every look (`src/render/core/overlay.ts`). The cracks of digging are one
 drawing for all looks (`src/render/core/cracks.ts`); each look only decides how a crack is painted.
@@ -200,8 +236,12 @@ faint thin line runs around the place of the next block (`core/plan-marks.ts`); 
 aimed block is enough and nothing else floats in the view. Every cue goes to `core.sign(cue)`; a press that was refused shows
 the place in coral for a third of a second on every device, and the line shakes its head once.
 
-**Pictures of items** are painted by one worker (`src/art/icons-studio.ts`). `IconSource.missing(key)` orders one there;
-only `iconFor` paints on the page, when a picture has to be shown that is not there yet.
+**Pictures of items** go through one queue (`src/art/icons-queue.ts`) that sends visible requests first.
+The title loads the queue and icon keys. The painter runs in a worker. If the browser blocks workers,
+the queue loads the same painter on demand and yields between pictures. A failed module request gets
+one automatic retry after half a second. A failed picture leaves the previous style visible when possible
+and can be requested again on the next draw. Tools that need synchronous drawing use `IconStudio`
+from `src/art/icons-studio.ts`.
 They are made from the same drawings as the land (`src/art/icons/forms.ts` says whether a thing is a block of boxes or a flat card), so
 a new drawing changes land, icon, drop and hand at once. Pixel shows the texels, Voxel sets a cube for each, Real lights them.
 
@@ -311,7 +351,8 @@ Colours are `HUSH_LOW`, `HUSH_HIGH`, `HUSH_MOON`, `CAVE_AIR`, `CAVE_HUSH` in the
 **Real is a camera** (`src/render/styles/real`). `sky.ts` holds sun, sky and moon in one scale (1 unit is about 730 lux, open ground
 at noon gets 135 to 160) and the exposure of the hour; `post.ts` meters the picture, goes seven tenths of the way to middle
 grey, balances white and develops with a neutral film curve. `natural.ts` holds the measured share of light that each block gives
-back. `clouds.ts` marches the clouds into three maps of the sky, one tile a frame. The sun's shadow has two maps near the
+back. `clouds.ts` draws one tile per frame into the second of two sky maps. A transition only samples
+complete maps. The sun's shadow has two maps near the
 camera and, on a desktop with WebGPU, a third for the whole land, drawn a ninth at a time; what those miss, a short walk
 through the picture toward the sun adds. Judge any change on `tools/light-sheet.html`: grey, white and black card, chrome, skin,
 at `?hour=noon|autumn|overcast|dusk|blue|night|cave`. At noon the grey card (18 %) should read 115 to 135, the white one (80 %)
@@ -409,11 +450,19 @@ marks of the aim and every collision know nothing of it.
 `src/render/styles/real/stuff.ts` brings the photo materials of the Real look to the graphics card. `stuff-table.ts`, written by
 `tools/materials/pack.py`, names every layer with its metres, depth, mean colour and roughness. `docs/CREDITS.md` names the photos.
 
-- **Make it after `renderer.init()`**, because only then the card says which packed format it reads: BC7 on desktops, ASTC 4x4 on phones,
-  plain bytes otherwise. The package holds WebP; up to three workers unpack it and pack it for the card (`stuff-blocks.ts`).
-  WebP smears a little across borders, so every field in it carries a rim of 8 pixels, which the loader cuts off (`trim`).
-- **It never holds up play.** Until a layer is there, `tile()` gives its mean colour and roughness, flat; `cutout()` covers nothing.
-  A layer that cannot be fetched stays like that. `when(...)` resolves when layers have arrived.
+- **Initialize after `renderer.init()`.** The renderer reports support for BC7 or ASTC 4×4.
+  Without either extension, use the first 256 px mip level and RGBA throughout. Up to three workers
+  decode WebP files and pack them for the GPU. Each field has an 8 px rim to prevent colour bleed.
+- **The base covers all 54 materials.** Terrain uses 46 layers. Plant cards use eight. Until a layer
+  arrives, a tile uses its mean colour and roughness with zero relief. A missing cutout covers nothing.
+  `when(...)` reports whether every requested base layer loaded.
+- **Desktop detail.** On both WebGPU and WebGL 2, High enables a second set of arrays if BC7 or ASTC
+  is available and the longer canvas edge exceeds 1440 pixels for 1.8 seconds. `near-photos.ts`
+  chooses up to seven nearby tiles and three plant cards. A layer in use stays reserved for another
+  950 ms. The game fetches one pair at a time and publishes it only after both writes succeed.
+  An interrupted upload falls back to the base. Returning from offline works with the base alone.
+  Individual detail requests time out after eight seconds. Failed names become eligible again every
+  30 seconds. Idle workers close after three seconds.
 - **Heights are metres**: `(height - facts.z) * facts.y` above the face of the block.
 - **Boards and courses.** `rows` tells how many fit in a metre. Begin a cut-out of the map at a multiple of `1 / rows` metres down the
   picture and joints meet the edges of blocks. `upright` maps must not be turned.
@@ -433,11 +482,15 @@ marks of the aim and every collision know nothing of it.
 - **Wet, frozen and glassy things** (mud, ice, obsidian, iron) go down to a roughness of 0.05. A shader that lifts the lowest roughness makes
   them look like plastic.
 
-| | Desktop, 1024 px | Phone, 512 px |
-| --- | --- | --- |
-| In the package | 17 MB, 112 files | 6.2 MB, 112 files |
-| On the graphics card, packed | 157 MB | 39 MB |
-| On the graphics card, plain bytes | 626 MB | 157 MB |
+| Photo materials | Base set | Nearby detail |
+| --- | ---: | ---: |
+| Source resolution | 512 px | 1024 px |
+| Files in the package | 108 | 108 |
+| WebP bytes | 6,353,122 | 17,335,508 |
+| Maximum resident pairs | 54 | 10 |
+| Packed GPU arrays with mips | 37.75 MB | 27.96 MB |
+| Uncompressed GPU arrays with mips | 37.75 MB at 256 px | disabled |
 
-All textures and models together, with the animals and people of all four looks, are 29 MB for a desktop and 16 MB for a phone, 38 MB in the
-package. The limits are 30, 16 and 45, so a phone has no room left. `LESS` in `tools/materials/pack.py` sets how far the pictures are packed.
+The package holds both source sets. A phone requests only the base. A desktop fetches detail
+according to the current view, so transfer varies with the route through the world and the browser cache.
+`LESS` in `tools/materials/pack.py` controls WebP compression.

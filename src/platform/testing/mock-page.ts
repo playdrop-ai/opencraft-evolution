@@ -17,6 +17,7 @@ export class MockPage implements Page {
   storage: MockStorage | null;
   readonly vars = new Map<string, string>();
   readonly scripts: string[] = [];
+  reloads = 0;
   readonly shared: { text?: string; url: string }[] = [];
   private global: SdkGlobal | null = null;
   private readonly visibility: (() => void)[] = []; private readonly leaving: (() => void)[] = []; private readonly onlines: (() => void)[] = [];
@@ -30,6 +31,7 @@ export class MockPage implements Page {
   private readonly script: SdkGlobal | "fails" | "hangs";
 
   sdk(): SdkGlobal | null { return this.global; }
+  reload(): void { this.reloads++; }
   addScript(url: string): Promise<void> {
     this.scripts.push(url);
     if (this.script === "hangs") return new Promise(() => undefined);

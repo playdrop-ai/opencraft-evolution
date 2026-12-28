@@ -375,6 +375,8 @@
     "load.building": "Voorbereiden",
     "load.world": "Het land verrijst",
     "load.look": "Stijl voorbereiden",
+    "load.slow": "Het laden van de graphics duurt langer dan normaal.",
+    "load.reopen": "Sluit het spel en open het opnieuw om het nog eens te proberen.",
     "load.gate": "Poort openen",
     "load.party": "Wachten op je groep",
     "load.back": "Terug naar je wereld",

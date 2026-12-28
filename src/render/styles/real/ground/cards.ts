@@ -1,7 +1,7 @@
 /** The sheets of cut-outs (`stuff.ts`) as a table shaders can ask: which piece of which sheet, how large it is, and where its stem holds on. */
 import * as THREE from "three/webgpu";
 import { CARDS, CARD_CUT, type CardFacts, type Stuff } from "../stuff";
-import { float, int, ivec2, mix, texture, textureLoad, vec2, type N } from "../tsl";
+import { float, int, ivec2, mix, textureLoad, vec2, type N } from "../tsl";
 
 type Colour = readonly [number, number, number];
 /** A look of cut-outs: sheets by wish, best first, and the mean colour it must have where a stand-in is taken. */
@@ -37,9 +37,9 @@ export class CardTable {
   static on(uv: N, at: N): N { return vec2(mix(uv.x, uv.z, at.x), mix(uv.w, uv.y, at.y)); }
 
   /** Colour and coverage, for pixels. `crisp`: so many steps finer than one picture alone could bear. */
-  colour(layer: N, at: N, crisp = 0): N { const t = texture(this.stuff.cardColour, at).depth(int(layer)); return crisp ? t.bias(float(-crisp)) : t; }
+  colour(layer: N, at: N, crisp = 0): N { return this.stuff.read("cardColour", layer, at, undefined, undefined, crisp); }
   /** Normal, light let through, occlusion. */
-  surface(layer: N, at: N, crisp = 0): N { const t = texture(this.stuff.cardSurface, at).depth(int(layer)); return crisp ? t.bias(float(-crisp)) : t; }
+  surface(layer: N, at: N, crisp = 0): N { return this.stuff.read("cardSurface", layer, at, undefined, undefined, crisp); }
   dispose(): void { this.texture.dispose(); }
 }
 export { CARD_CUT };

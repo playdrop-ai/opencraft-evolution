@@ -80,6 +80,15 @@ describe("the icon studio", () => {
     const s = new IconStudio(), stop = new AbortController(), got: string[] = [], all = s.icons(["a", "b", "c", "d"], "toon", { signal: stop.signal, each: (k) => got.push(k) });
     worker().answer(); stop.abort(); await all; expect(worker().all()).toEqual(["a", "b", "c"]); expect(got).toEqual(["a"]); expect(s.pending).toBe(0);
   });
+  it("resolves pending and future requests even if the worker is closed before it answers", async () => {
+    const s = new IconStudio(), url = s.icon("dirt", "pixel"), many = s.icons(["stone", "dirt"], "pixel");
+    s.dispose();
+    expect(await url).toBe(NO_ICON);
+    await many;
+    expect(await s.icon("coal", "real")).toBe(NO_ICON);
+    expect(s.pending).toBe(0);
+    expect(s.away).toBe(false);
+  });
   it("paints on the spot for whoever cannot wait", () => {
     const s = new IconStudio(), url = s.now("dirt", "pixel"); expect(url).toMatch(/^data:page/); expect(s.now("dirt", "pixel")).toBe(url); expect(s.ready("dirt", "pixel")).toBe(url); expect(FakeWorker.all).toHaveLength(0);
   });
@@ -87,6 +96,18 @@ describe("the icon studio", () => {
     const s = new IconStudio(), both = Promise.all([s.icon("dirt", "pixel"), s.icon("sandstone", "pixel")]); worker().onerror!({});
     for (const u of await both) expect(u).toMatch(/^data:page/); expect(worker().stopped).toBe(true); expect(FakeWorker.all).toHaveLength(1);
     const alone = new IconStudio({ worker: false }); expect(await alone.icon("dirt", "voxel")).toMatch(/^data:page/); expect(FakeWorker.all).toHaveLength(1);
+  });
+  it("asks again for the same image if the previous painting failed", () => {
+    const s = new IconStudio(), img = { src: "" };
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    s.show(img, "a", "toon");
+    const w = worker(), order = w.orders.shift()!;
+    w.onmessage!({ data: { id: order.id, error: "interrupted" } });
+    expect(img.src).toBe(NO_ICON);
+    expect(s.pending).toBe(0);
+    s.show(img, "a", "toon");
+    expect(w.all()).toEqual(["a"]);
+    expect(img.src).toBe("toon:a:64");
   });
   it("does not wait forever for a thing that cannot be painted", async () => {
     const says = vi.spyOn(console, "error").mockImplementation(() => undefined), s = new IconStudio(); const lost = s.icon("nonsense", "toon"), next = s.icon("b", "toon"), w = worker(), o = w.orders.shift()!;

@@ -62,14 +62,21 @@ export class Troupe {
     for (const part of PARTS) {
       const t = this.troops.get(`${body}|${part}`); if (!t) continue;
       const old = t.mesh.geometry, mail = part.startsWith("mail"), from: SuitMesh = mail ? model.suit : model.mesh, index = part === "near" || part === "mail" ? from.index : part === "arm" || part === "mailArm" ? from.arm : from.far;
-      t.mesh.geometry = this.geometry((part === "arm" && model.mesh.own) || from.attributes, index, t.rows); t.sent = -1; old.dispose();
+      t.mesh.geometry = this.geometry((part === "arm" && model.mesh.own?.attributes) || from.attributes, index, t.rows); t.sent = -1; old.dispose();
     }
   }
   wears(body: RenderBody): PersonModel | undefined { return this.shown.get(body); }
   begin(): void { for (const t of this.troops.values()) t.count = 0; }
-  add(body: RenderBody, part: Part, row: number): boolean {
+  add(body: RenderBody, part: Part, row: number, hand?: "R" | "L"): boolean {
     const t = this.troops.get(`${body}|${part}`);
     if (!t || t.count >= t.rows.length) return false;
+    if (part === "arm") {
+      const own = this.shown.get(body)?.mesh.own;
+      if (own) {
+        const start = hand === "L" ? own.rightCount : 0;
+        t.mesh.geometry.setDrawRange(start, (hand === "R" ? own.rightCount : own.index.count) - start);
+      }
+    }
     if (t.rows[t.count] !== row) { t.rows[t.count] = row; t.state++; }
     t.count++;
     return true;

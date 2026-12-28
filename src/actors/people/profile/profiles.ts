@@ -1,4 +1,5 @@
 import { isSkin, type Skin } from "../../../content/avatars";
+import { importAvatar } from "../../../retry-module";
 import type { Moves } from "../kit";
 import { modelOf, type PersonModel } from "../model";
 import type { HostedKit, KitLibrary } from "./kit";
@@ -57,7 +58,7 @@ export class Profiles {
     const current = () => this.entries.get(skin + level) === entry;
     const ready = this.kit ??= this.library!.load().then((lib) => lib.createAvatarKit({ renderer: "webgl" }));
     const kit = await ready.catch((error) => { if (this.kit === ready) this.kit = null; throw error; });
-    const { fitProfile } = await import("./fit");
+    const { fitProfile } = await importAvatar("fit", () => import("./fit"));
     if (!current()) return;
     const avatar = await kit.createCharacter({ kind: "skin", skin, level, fallback: false, remoteTimeoutMs: 20_000 });
     try {

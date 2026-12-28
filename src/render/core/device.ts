@@ -7,6 +7,7 @@ import type { RenderCaps } from "../types";
 import { Ledger } from "./ledger";
 import { isMobile } from "./quality";
 import { careForWebGL, type GLBackend } from "./webgl-care";
+import { fitWebKitShaders } from "./wgsl-locals";
 
 export interface DeviceOptions {
   canvas: HTMLCanvasElement;
@@ -131,6 +132,7 @@ export async function openDevice(options: DeviceOptions): Promise<Device> {
   const backend = renderer.backend as any;
   const webgpu = backend.isWebGPUBackend === true;
   keepPipelines(renderer);
+  if (webgpu && navigator.vendor === "Apple Computer, Inc.") fitWebKitShaders(backend);
   if (!webgpu) { options.canvas.addEventListener("webglcontextlost", askBack); memory = Ledger.ofWebGL(backend.gl); memory.vertexArrays = careForWebGL(backend as GLBackend); }
   let pipelines = 0;
   const count = (owner: Record<string, (...a: unknown[]) => unknown>, name: string) => {
@@ -144,6 +146,7 @@ export async function openDevice(options: DeviceOptions): Promise<Device> {
     pipelines: () => pipelines, memory: memory ?? new Ledger(),
     caps: {
       backend: webgpu ? "webgpu" : "webgl2", compute: webgpu, hdr, mobile,
+      actorPacking: !webgpu || mobile ? undefined : backend.device.features.has("texture-compression-bc") ? "bc7" : backend.device.features.has("texture-compression-astc") ? "astc" : undefined,
       maxTextureSize: webgpu ? backend.device.limits.maxTextureDimension2D : backend.gl.getParameter(backend.gl.MAX_TEXTURE_SIZE),
     },
     dispose(again = false) {

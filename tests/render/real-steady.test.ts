@@ -49,6 +49,43 @@ describe("steadying", () => {
   });
 });
 
+it("borrows only the next history for mist and restores its viewport, even after a failed draw or resize", () => {
+  const writes: { target: THREE.RenderTarget; viewport: number[] }[] = [];
+  let interrupt = false;
+  const renderer = {
+    hasFeature: () => true,
+    setRenderTarget(target: THREE.RenderTarget) { writes.push({ target, viewport: target.viewport.toArray() }); },
+    render() { if (interrupt) throw new Error("draw interrupted"); },
+  };
+  const ctx = { quality: profileFor("high", false), caps: { backend: "webgpu", hdr: true }, nodes, renderer };
+  const pipeline = new Post(ctx as never, new View(), sky, new Air(sky, nodes as never), {} as never, null);
+  const out = { target: new THREE.RenderTarget(1920, 1080), clip: null };
+  try {
+    expect(pipeline.misty).toBe(true);
+    let previous = pipeline.behind;
+    pipeline.finish(out, 1 / 60);
+    for (const [w, h] of [[1920, 1080], [1567, 919], [711, 383]]) {
+      pipeline.resize(w, h);
+      const next = pipeline.behind;
+      expect(next).not.toBe(previous);
+      writes.length = 0; interrupt = true;
+      expect(() => pipeline.beforeFluids(true)).toThrow("draw interrupted");
+      expect(next.viewport.toArray()).toEqual([0, 0, w, h]);
+      writes.length = 0; interrupt = false;
+      pipeline.beforeFluids(true);
+      expect(writes[0].target).toBe(next);
+      expect(writes[0].viewport).toEqual([0, 0, w >> 1, h >> 1]);
+      expect([writes[1].target.width, writes[1].target.height]).toEqual([w >> 1, h >> 1]);
+      expect(writes.at(-1)!.target).toBe(next);
+      expect(writes.at(-1)!.viewport).toEqual([0, 0, w, h]);
+      pipeline.finish(out, 1 / 60);
+      expect(writes.some((q) => q.target === previous)).toBe(false);
+      expect(pipeline.behind).toBe(previous);
+      previous = next;
+    }
+  } finally { pipeline.dispose(); out.target.dispose(); }
+});
+
 describe("a body on the move", () => {
   const actor = toGeometry({
     position: new Float32Array(9), normal: new Int16Array(12), bind: new Uint8Array(12),

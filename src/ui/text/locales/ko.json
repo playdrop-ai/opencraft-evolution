@@ -375,6 +375,8 @@
     "load.building": "준비 중",
     "load.world": "땅 만드는 중",
     "load.look": "스타일 준비 중",
+    "load.slow": "그래픽을 불러오는 데 평소보다 오래 걸리고 있어요.",
+    "load.reopen": "게임을 닫았다가 다시 열어 주세요.",
     "load.gate": "문 여는 중",
     "load.party": "파티를 기다리는 중",
     "load.back": "내 세계로 돌아가는 중",

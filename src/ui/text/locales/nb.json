@@ -375,6 +375,8 @@
     "load.building": "Gjør klart",
     "load.world": "Former landskapet",
     "load.look": "Gjør klar stilen",
+    "load.slow": "Det tar lengre tid enn vanlig å laste inn grafikken.",
+    "load.reopen": "Lukk spillet og åpne det igjen for å prøve på nytt.",
     "load.gate": "Åpner porten",
     "load.party": "Venter på gruppa",
     "load.back": "På vei tilbake til verdenen din",

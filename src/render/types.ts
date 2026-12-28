@@ -26,6 +26,8 @@ export interface RenderCaps {
   hdr: boolean;
   mobile: boolean;
   maxTextureSize: number;
+  /** When available, the device can sample compressed character maps at their original resolution. */
+  actorPacking?: "bc7" | "astc";
 }
 
 /** Numbers behind a quality tier. Core picks the tier; styles read this and must not invent their own caps. */
@@ -199,6 +201,8 @@ export interface SceneLayer {
   attach(style: StyleRenderer, root: THREE.Group, ctx: RenderContext): void;
   /** Called every frame for each style that draws this frame, before it renders. */
   update(style: StyleId, frame: FrameView): void;
+  /** Called after the style has stayed off screen. A later update can draw again without attaching. */
+  trim?(style: StyleId): void;
   detach?(style: StyleId): void;
 }
 

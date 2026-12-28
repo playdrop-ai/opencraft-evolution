@@ -7,6 +7,8 @@ what it does and which options it knows. Run them from the project folder, after
 | --- | --- | --- |
 | `node tools/package.mjs` | Packs the finished game for PlayDrop and checks the limits. `npm run package` does the builds first | |
 | `node tools/rehearse.mjs` | Plays the finished package from `dist/package`, page and room server, inside a pretend PlayDrop | Chrome, a package |
+| `node tools/rehearse.mjs --webkit` | Checks the matching player avatar and both cameras for every look on WebGPU and WebGL 2, plus retries and icons. Install the matching runtime with `node node_modules/playwright-core/cli.js install webkit` | Playwright WebKit, a package |
+| `node tools/rehearse.mjs --webkit room party invite` | Exercises joining, reconnecting, saved worlds and returning keyboard focus after a host declines an invitation. A local Colyseus header probe only passes if that page receives room data. | Playwright WebKit, a package |
 | `node tools/play.mjs` | Presses the real buttons in the real game, alone and with friends, and says what worked | Chrome |
 | `node tools/parity.mjs` | Plays the same minute in every look and compares the results | Chrome, macOS |
 | `node tools/memory.mjs` | Says how much memory of the graphics card each look holds once all are warm, and fails above the budget. `--webgl` for the other backend, `--size 1920x1080` | Chrome |

@@ -155,7 +155,7 @@ export function shadeGround(d: ShadeDeps, p: SheetPixel, near: boolean, steps: n
       const s = spot(m1, A), sign = select(dot(A.right.cross(A.up), N0).greaterThan(0), float(1), float(-1)), face = N0, facing = max(dot(look, face), 0.001).toVar();
       const strong = row(m1, ROW.tint).w.mul(row(m1, ROW.more).z), depth = min(s.numbers.z, 0.09).mul(strong).mul(smoothstep(d.reach, d.reach.mul(0.4), dist)).mul(smoothstep(0.06, 0.32, facing)).mul(s.rate).mul(wB.mul(2).oneMinus()).toVar(); void sign;
       If(depth.greaterThan(0.002), () => {
-        const o = select(part.greaterThan(0.5), s2, s1).mul(s.free).toVar(), zero = row(m1, ROW.lies).x.toVar(), heightAt = (m: N): N => texture(maps.colour, s.uv.add(o).add(m.mul(s.numbers.y))).depth(s.layer).grad(s.dx, s.dy).w;
+        const o = select(part.greaterThan(0.5), s2, s1).mul(s.free).toVar(), zero = row(m1, ROW.lies).x.toVar(), heightAt = (m: N): N => maps.read("colour", s.layer, s.uv.add(o).add(m.mul(s.numbers.y)), [s.dx, s.dy]).w;
         // uv runs right and down in the picture, `up` points up.
         const along = vec2(dot(look, A.right), dot(look, A.up).negate()).div(max(facing, 0.12)).mul(depth).negate().toVar(), count = mix(float(steps), float(steps * 0.5), facing).ceil().toVar(), dStep = float(1).div(count).toVar();
         const ray = float(1).toVar(), last = float(1).toVar(), h = heightAt(along.mul(zero.sub(1))).toVar(), was = h.toVar();
@@ -177,7 +177,7 @@ export function shadeGround(d: ShadeDeps, p: SheetPixel, near: boolean, steps: n
       const tint = row(m, ROW.tint).toVar(), dull = row(m, ROW.ways).x, there = row(m, ROW.more).z.toVar(), plain = row(m, ROW.mean).toVar(), color = vec4(0).toVar(), relief = vec4(0).toVar(), tilt = vec3(0).toVar();
       const one = (q: Plane, w: N, moved: boolean): void => {
         const s = spot(m, q), uv = moved ? s.uv.add(move.mul(s.numbers.y).mul(s.rate)) : s.uv, u1 = uv.add(s1.mul(s.free)), u2 = uv.add(s2.mul(s.free));
-        const c1: N = texture(maps.colour, u1).depth(s.layer).grad(s.dx, s.dy).toVar(), c2: N = texture(maps.colour, u2).depth(s.layer).grad(s.dx, s.dy).toVar(), r1: N = texture(maps.surface, u1).depth(s.layer).grad(s.dx, s.dy), r2: N = texture(maps.surface, u2).depth(s.layer).grad(s.dx, s.dy);
+        const c1: N = maps.read("colour", s.layer, u1, [s.dx, s.dy]).toVar(), c2: N = maps.read("colour", s.layer, u2, [s.dx, s.dy]).toVar(), r1: N = maps.read("surface", s.layer, u1, [s.dx, s.dy]), r2: N = maps.read("surface", s.layer, u2, [s.dx, s.dy]);
         const by = smoothstep(0.3, 0.7, part.add(c2.w.sub(c1.w).mul(0.45).mul(part.mul(part.oneMinus()).mul(4)))).mul(s.rate).toVar(), r = mix(r1, r2, by).toVar(), n = r.xy.mul(2).sub(1);
         const c = mix(c1, c2, by).toVar(); c.xyz.mulAssign(s.tint); color.addAssign(c.mul(w)); relief.addAssign(r.mul(w)); tilt.addAssign(q.right.mul(n.x).add(q.up.mul(n.y)).mul(w));
       };
@@ -225,7 +225,7 @@ export function shadeGround(d: ShadeDeps, p: SheetPixel, near: boolean, steps: n
     });
     // A picture of three metres is soft at arm's length. Rock looks like itself at every size, so it is laid once more, six times smaller.
     if (near) If(dist.lessThan(7).and(row(m1, ROW.ways).w.greaterThan(0.5)), () => {
-      const t = spot(m1, A), grain = 6.3, f = smoothstep(7, 1.8, dist).mul(blend.oneMinus()).toVar(), u = t.uv.mul(grain).add(move.mul(t.numbers.y).mul(grain)).add(0.37).toVar(), c: N = texture(maps.colour, u).depth(t.layer).grad(t.dx.mul(grain), t.dy.mul(grain)), r: N = texture(maps.surface, u).depth(t.layer).grad(t.dx.mul(grain), t.dy.mul(grain)).toVar();
+      const t = spot(m1, A), grain = 6.3, f = smoothstep(7, 1.8, dist).mul(blend.oneMinus()).toVar(), u = t.uv.mul(grain).add(move.mul(t.numbers.y).mul(grain)).add(0.37).toVar(), c: N = maps.read("colour", t.layer, u, [t.dx.mul(grain), t.dy.mul(grain)]), r: N = maps.read("surface", t.layer, u, [t.dx.mul(grain), t.dy.mul(grain)]).toVar();
       const light = vec3(0.2126, 0.7152, 0.0722), n = r.xy.mul(2).sub(1); g.color.mulAssign(mix(float(1), clamp(dot(c.xyz.mul(t.tint), light).div(dot(row(m1, ROW.mean).xyz, light)), 0.4, 1.8), f.mul(0.7))); g.tilt.addAssign(A.right.mul(n.x).add(A.up.mul(n.y)).mul(f.mul(0.75))); g.open.mulAssign(mix(float(1), r.w, f.mul(0.6)));
     });
     const { color, rough, height } = g, open = mix(float(1), g.open, calm.mul(0.5).add(0.5)).toVar(), metal = float(0).toVar(), glow = vec3(0).toVar(), turf = select(m1.equal(own), blend.oneMinus(), select(m2.equal(own), blend, float(0))).mul(float(grassy)).toVar();

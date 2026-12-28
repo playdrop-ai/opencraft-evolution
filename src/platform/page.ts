@@ -11,6 +11,7 @@ export interface Page {
   /** The SDK global, if a script already put it there. */
   sdk(): SdkGlobal | null;
   addScript(url: string): Promise<void>;
+  reload(): void;
   setVar(name: string, value: string): void;
   onVisibility(fn: () => void): void;
   /** The page is going away: the last chance to write something down. */
@@ -34,11 +35,16 @@ export function browserPage(w: Window & typeof globalThis = window): Page {
     get language() { return nav.language; },
     get hidden() { return doc.hidden; },
     sdk: () => { const s = (w as unknown as { playdrop?: SdkGlobal }).playdrop; return s && typeof s.init === "function" ? s : null; },
+    reload: () => w.location.reload(),
     addScript: (url) => new Promise((resolve, reject) => {
-      const el = doc.createElement("script");
-      el.src = url;
-      el.onload = () => resolve();
+      const early = doc.getElementById("oc-loading-sdk");
+      const join = early instanceof w.HTMLScriptElement && early.src === url;
+      const el = join ? early : doc.createElement("script");
+      el.onload = () => { el.removeAttribute("id"); resolve(); };
       el.onerror = () => { el.remove(); reject(new Error("sdk_script_failed")); };
+      if (join) return;
+      el.id = "oc-loading-sdk";
+      el.src = url;
       doc.head.append(el);
     }),
     setVar: (name, value) => doc.documentElement.style.setProperty(name, value),

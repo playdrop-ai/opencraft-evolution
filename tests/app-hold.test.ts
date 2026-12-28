@@ -29,7 +29,7 @@ function app(o: { shared?: boolean } = {}) {
   Object.assign(ui, { hub, screen: "", asking: null, before: null, ctx: { cue() {} }, el: new StandIn(), stage: { dir: "ltr" }, inWorld: true, host: {} });
   ui.questions = new Questions((q) => ui.showQuestion(q));
   const host = { paused: false, who: { skin: null } }, seen: string[] = [], a = Object.create(App.prototype);
-  Object.assign(a, { hub, ui, reload() {}, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host }, session: { shared: !!o.shared }, looks: { now: "voxel", initialStyle: () => "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
+  Object.assign(a, { hub, ui, reload() {}, parties: { clear() {} }, dark: false, mirror: { renew() {} }, direct: true, directStage: "play", platform: { host, canReloadPage: true }, session: { shared: !!o.shared }, looks: { now: "voxel", initialStyle: () => "voxel", lost() {}, shown: (id: string) => seen.push(id) } });
   ui.host = a.host();                                     // the real answers of the app to the interface
   return { a, hub, surface, ui, host, seen, frame: () => a.setHands(), pause: (on: boolean) => { host.paused = on; a.setHands(); } };
 }
@@ -219,6 +219,76 @@ describe("a cover over the game", () => {
   });
 });
 
+describe("saving before retrying graphics", () => {
+  function pending() {
+    const { a } = app(), restart = vi.fn();
+    let finish!: () => void;
+    const saving = new Promise<void>((resolve) => { finish = resolve; });
+    const beforeReload = vi.fn(() => saving);
+    Object.assign(a.platform, { canReloadPage: false, sdk: {}, saves: { beforeReload }, restart });
+    Object.assign(a, { directStage: "loading", loadStarted: 1 });
+    a.restart("game_asset_download_failed", 1);
+    return { a, beforeReload, restart, finish: async () => { finish(); await saving; } };
+  }
+  it.each(["loaded", "retry", "host", "back", "new"])("cancels the stale retry after a change during the save (%s)", async (change) => {
+    const { a, finish, restart } = pending();
+    if (change === "loaded") a.core = {};
+    if (change === "retry") a.retryDownload = () => {};
+    if (change === "host") a.platform.sdk = null;
+    if (change === "back") a.directStage = "title";
+    if (change === "new") a.loadStarted++;
+    await finish();
+    expect(restart).not.toHaveBeenCalled();
+    expect(a.restarting).toBeNull();
+  });
+  it("offers Back while entering a party, including when graphics need attention", () => {
+    const { a, ui } = app();
+    Object.assign(a, {
+      directStage: "loading", course: { place: "knocking" }, giveUp: vi.fn(), stalled: vi.fn(), retry: vi.fn(),
+      loadStarted: performance.now() - 21_000, lookDone: 0,
+    });
+    ui.loading = vi.fn();
+    a.sew();
+    expect(ui.loading).toHaveBeenLastCalledWith(.05, "slow", a.stalled, a.giveUp);
+    a.platform.canReloadPage = false; a.sew();
+    expect(ui.loading).toHaveBeenLastCalledWith(.05, "slow", null, a.giveUp);
+    a.retryDownload = () => {}; a.sew();
+    expect(ui.loading).toHaveBeenLastCalledWith(1, "download", a.retry, a.giveUp);
+    a.retryDownload = null; a.core = {}; a.sew();
+    expect(ui.loading).toHaveBeenLastCalledWith(.4, "world", null, a.giveUp);
+  });
+  it("retires a local retry as soon as a late host starts taking over", () => {
+    const { a, ui } = app(), off = vi.fn(), fail = vi.fn();
+    let init!: () => void;
+    Object.assign(a.platform, { hosted: true, fail, onInit: { on(f: () => void) { init = f; return off; } } });
+    Object.assign(a, { looks: { dispose() {} }, course: { failed() {} } });
+    ui.loading = vi.fn();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try { a.failed(new Error("no graphics")); } finally { quiet.mockRestore(); }
+    expect(ui.loading).toHaveBeenLastCalledWith(1, "failed", expect.any(Function));
+    init();
+    expect(ui.loading).toHaveBeenLastCalledWith(1, "failed");
+    expect(off).toHaveBeenCalledTimes(1);
+    expect(fail).toHaveBeenCalledTimes(1);
+  });
+  it("prioritizes a fatal failure and saves only once", async () => {
+    const { a, beforeReload, finish, restart } = pending();
+    a.core = {};
+    a.restart("game_render_failed: device_lost");
+    a.restart("game_asset_download_failed", 1);
+    expect(restart).not.toHaveBeenCalled();
+    await finish();
+    expect(beforeReload).toHaveBeenCalledTimes(1);
+    expect(restart).toHaveBeenCalledTimes(1);
+    expect(restart).toHaveBeenCalledWith("game_render_failed: device_lost");
+  });
+  it("keeps the retry when the same download is still stalled", async () => {
+    const { finish, restart } = pending();
+    await finish();
+    expect(restart).toHaveBeenCalledWith("game_asset_download_failed");
+  });
+});
+
 describe("graphics that go away", () => {
   /** What the app hands to the renderer when it opens it. */
   async function opened(o: { shared?: boolean } = {}) {
@@ -295,7 +365,7 @@ describe("graphics that go away", () => {
     // A browser that refuses graphics for a while does so after the reload as well, and that is still no fault of the device.
     for (const [before, says] of [["lost", "lost"], ["nothing", "failed"]]) {
       if (before === "nothing") memory.clear();
-      const next = await opened(); Object.assign(next.a, { dead: false, core: null, platform: { fail() {} }, looks: { dispose() {} }, course: { failed() {} }, openCore: async () => { throw new Error("refused"); }, bootFailed() {} }); shown.length = 0;
+      const next = await opened(); Object.assign(next.a, { dead: false, core: null, platform: { canReloadPage: true, fail() {} }, looks: { dispose() {} }, course: { failed() {} }, openCore: async () => { throw new Error("refused"); }, bootFailed() {} }); shown.length = 0;
       next.ui.loading = k.ui.loading; await next.a.boot(); expect(shown).toEqual([[says, "function"]]);
     }
     quiet.mockRestore(); vi.unstubAllGlobals();

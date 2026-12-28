@@ -10,10 +10,10 @@ import { forgetSkins, skinOf } from "./icons/skins";
 import { unturned } from "./shown";
 import { pictureOfThing } from "./styles/toon-things";
 import { tileOf } from "./tiles";
+import { DEFAULT_ICON_SIZE } from "./icons-keys";
 import { itemTile } from "./tiles/items";
 
-/** Four times the size of a drawing, so that Pixel shows every texel as a clean square. */
-export const DEFAULT_ICON_SIZE = 64;
+export { DEFAULT_ICON_SIZE };
 export const forgetPatches = forgetSkins;
 
 /** RGBA bytes, first row up. An unknown key gives an empty picture. */

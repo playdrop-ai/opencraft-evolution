@@ -375,6 +375,8 @@
     "load.building": "Preparando",
     "load.world": "Creando el terreno",
     "load.look": "Preparando el estilo",
+    "load.slow": "Los gráficos tardan más de lo habitual en cargarse.",
+    "load.reopen": "Cierra el juego y vuelve a abrirlo para intentarlo de nuevo.",
     "load.gate": "Abriendo la puerta",
     "load.party": "Esperando a tu grupo",
     "load.back": "Volviendo a tu mundo",

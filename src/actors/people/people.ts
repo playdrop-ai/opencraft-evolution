@@ -10,7 +10,7 @@ import type { MaterialFactory } from "../draw/materials";
 import type { Header, PosePalette } from "../draw/palette";
 import type { HandFeel } from "../draw/stage";
 import { Again } from "../again";
-import { Closeness, type Pictures } from "../pictures";
+import { Closeness, type Pictures, type Packing } from "../pictures";
 import { bodyOf, LEVEL, Wardrobe, type BodyId, type RenderBody } from "./cast";
 import type { PersonModel } from "./model";
 import { Mover } from "./motion";
@@ -90,7 +90,7 @@ export class People {
     for (const a of actors) if (a.kind === "maker") this.wardrobe.profiles.show(a.avatar?.playdrop, LEVEL[style], this.wardrobe.moves);
   }
 
-  begin(actors: readonly ActorView[] = []): void {
+  begin(actors: readonly ActorView[] = [], packing?: Packing): void {
     if (this.front && this.tick % 60 === 0) {
       for (const a of actors) if (a.kind === "maker") this.wardrobe.profiles.keep(a.avatar?.playdrop, LEVEL[this.front]);
     }
@@ -101,7 +101,7 @@ export class People {
     });
     if (this.wardrobe.whole) return;
     const all = new Map<Pictures, [RenderBody, PersonModel]>(); for (const one of this.wardrobe.all()) all.set(one[1].pictures, one);
-    this.closeness.tend(all.keys(), (p) => { const [body, model] = all.get(p)!; for (const t of this.troupes.values()) if (t.wears(body) === model) t.dress(body, model); });
+    this.closeness.tend(all.keys(), (p) => { const [body, model] = all.get(p)!; for (const t of this.troupes.values()) if (t.wears(body) === model) t.dress(body, model); }, packing);
   }
   show(style: StyleId): void { this.troupes.get(style)?.show(); }
 
@@ -178,7 +178,8 @@ export class People {
     if (row < 0) { last.ready = false; return hands; }
     if (o.seen < this.tick - 1) last.ready = false; o.seen = this.tick;
     this.palette.header(row, head); this.palette.wear(row, code); this.palette.skin(row, model.bones.length, last, (out, from) => arms.write(out, from));
-    troupe.add(body, "arm", row); if (code) troupe.add(body, MAIL.arm, row);
+    troupe.add(body, "arm", row, !hands.L ? "R" : !hands.R ? "L" : undefined);
+    if (code) troupe.add(body, MAIL.arm, row);
     return hands;
   }
   has(id: number): boolean { return this.persons.has(id); }

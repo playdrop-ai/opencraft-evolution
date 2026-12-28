@@ -1,6 +1,6 @@
 /** Paints item pictures away from the page: one key and look in, one image address out. */
 import { forgetPatches, renderIcon } from "./icons-paint";
-import type { IconAnswer, IconOrder } from "./icons-studio";
+import type { IconAnswer, IconOrder } from "./icons-queue";
 
 /** Base64 of any length; a call takes only so many arguments at a time. */
 export function toBase64(bytes: Uint8Array): string {

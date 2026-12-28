@@ -3,14 +3,14 @@ import * as THREE from "three/webgpu";
 import { suitMesh, type SuitMesh } from "../armor";
 import type { BodySockets, RestSkeleton } from "./kit-types";
 import type { KitModule } from "./kit";
-import { ownArms } from "./arms";
+import { ownArms, type OwnMesh } from "./arms";
 import type { BodyFile, FileAttribute, FileMesh, Vec3 } from "./file";
 import { Pictures } from "../pictures";
 
 /** A bone that turns with the kit's joints (`joint`), or a link of a finger that bends by itself. */
 export interface Bone { name: string; joint: number; parent: number; /** Place at rest. */ at: Vec3; finger: Finger | null }
 export interface Finger { side: 1 | -1; thumb: boolean; /** 0 at the knuckle, 2 at the tip. */ link: number; /** 0 index … 3 little. */ nth: number; /** What it bends about, at rest. */ axis: Vec3 }
-export interface Mesh { index: THREE.BufferAttribute; /** Few triangles, for far away and for shadows. */ far: THREE.BufferAttribute; /** Both arms alone, for one's own eyes. */ arm: THREE.BufferAttribute; attributes: Record<string, THREE.BufferAttribute>; /** Corners of `arm`, where they are not those of the body. */ own?: Record<string, THREE.BufferAttribute> }
+export interface Mesh { index: THREE.BufferAttribute; /** Few triangles, for far away and for shadows. */ far: THREE.BufferAttribute; /** Both arms alone, for one's own eyes. */ arm: THREE.BufferAttribute; attributes: Record<string, THREE.BufferAttribute>; /** Corners of `arm`, where they are not those of the body. */ own?: OwnMesh }
 
 export interface PersonModel {
   /** Height at rest. Hosted profiles have different proportions even at the same scale. */
@@ -84,7 +84,7 @@ export async function modelOf(file: BodyFile, { module: { JOINTS, RestSkeleton }
     attributes: { position: attributeOf(a.POSITION), normal: attributeOf(a.NORMAL), uv: attributeOf(a.TEXCOORD_0), color: attributeOf(a.COLOR_0), bones: attributeOf(a.JOINTS_0, true), pull: attributeOf(a.WEIGHTS_0) },
   };
   // Kit profiles already include high-detail hands and sleeves.
-  if (file.level === 5 && !file.extras.profile) { const own = ownArms(mesh, mine, light); if (own) { mesh.arm = own.index; mesh.own = own.attributes; } }
+  if (file.level === 5 && !file.extras.profile) { const own = ownArms(mesh, mine, light); if (own) { mesh.arm = own.index; mesh.own = own; } }
   const { paint, surface } = file.pictures, pictures = await Pictures.of([{ blob: paint, color: true, crisp }, ...(surface ? [{ blob: surface, color: false, crisp }] : [])], whole);
   const model: PersonModel = {
     level: file.level, eyeHeight: eye[1], mesh, suit: null as unknown as SuitMesh, bones: mine, skeleton, sockets, pictures, size: [near.index.length / 3, far.index.length / 3], dispose: () => pictures.dispose(),

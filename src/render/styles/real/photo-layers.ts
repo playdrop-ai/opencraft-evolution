@@ -2,9 +2,11 @@
 import * as THREE from "three/webgpu";
 import { isMobile } from "../../core/quality";
 import { CARDS, TILES, type CardName, type TileName } from "./stuff-table";
-import { sizeOf, type Blocks } from "./stuff-blocks";
+import { sizeOf, type Blocks } from "../../texture-blocks";
 import { makeLayer, type LayerData, type LayerJob } from "./stuff-work";
 export interface StuffOptions {
+  /** Use a small set of 1K layers for nearby surfaces in addition to all 512 maps. */
+  streamDetail?: boolean;
   /** Texels along a layer. Left out: 512 on phones, else 1024. */
   size?: 512 | 1024;
   anisotropy?: number;
@@ -35,11 +37,14 @@ function readable(renderer: THREE.WebGPURenderer): Blocks {
 }
 const FORMAT = { none: THREE.RGBAFormat, bc7: THREE.RGBA_BPTC_Format, astc: THREE.RGBA_ASTC_4x4_Format } as const;
 
-/** Without a block compression extension, four bytes per texel make a 1024px array alone cost 660 MB.
- * Keep the original file layout and skip its largest mip on upload in that case. */
+/** Without block compression, a texel costs four bytes. Skip the largest 512px mip on upload
+ * to keep the same memory budget as the compressed base set. */
 export function texturePlan(request: 512 | 1024, blocks: Blocks): { file: 512 | 1024; size: 256 | 512 | 1024 } {
   return blocks === "none" ? { file: 512, size: 256 } : { file: request, size: request };
 }
+
+/** Once a write starts a failed upload may leave a mismatched colour and surface pair. */
+export class PhotoUploadError extends Error {}
 
 export class PhotoLayers {
   readonly size: 256 | 512 | 1024;
@@ -52,8 +57,8 @@ export class PhotoLayers {
   readonly cardColour: THREE.CompressedArrayTexture;
   readonly cardSurface: THREE.CompressedArrayTexture;
 
-  // High desktop maps alone occupy 157 MiB. Keep only the already compressed levels from 512 down
-  // (39 MiB in RAM) for a complete first frame back, even when the network drops while playing.
+  // On desktop, retain the packed base levels (about 38 MB) in CPU memory. After trimming GPU
+  // arrays, a style switch can restore every loaded material even if the network dropped.
   private readonly small = new Map<string, Pick<LayerData, "colour" | "surface">>();
   private dormant = false;
   private readonly arrived = new Set<string>();
@@ -65,7 +70,11 @@ export class PhotoLayers {
   private readonly cancelled = new AbortController();
   private loading: Promise<string[]> | null = null;
 
-  constructor(private readonly renderer: THREE.WebGPURenderer, private readonly options: StuffOptions, private readonly ready?: (layer: number) => void) {
+  private fetchOne?: (job: LayerJob) => Promise<LayerData>;
+
+  constructor(private readonly renderer: THREE.WebGPURenderer, private readonly options: StuffOptions,
+    private readonly ready?: (layer: number) => void,
+    private readonly capacity = { tiles: TILE_NAMES.length, cards: CARD_NAMES.length }) {
     this.blocks = options.blocks ?? readable(renderer);
     const plan = texturePlan(options.size ?? (isMobile() ? 512 : 1024), this.blocks);
     this.size = plan.size; this.sourceSize = plan.file;
@@ -79,12 +88,40 @@ export class PhotoLayers {
       t.source.dataReady = false; t.needsUpdate = true;
       return t;
     };
-    this.colour = make("colour", TILE_NAMES.length, true, THREE.RepeatWrapping); this.surface = make("surface", TILE_NAMES.length, false, THREE.RepeatWrapping);
-    this.cardColour = make("card-colour", CARD_NAMES.length, true, THREE.ClampToEdgeWrapping); this.cardSurface = make("card-surface", CARD_NAMES.length, false, THREE.ClampToEdgeWrapping);
+    this.colour = make("colour", capacity.tiles, true, THREE.RepeatWrapping); this.surface = make("surface", capacity.tiles, false, THREE.RepeatWrapping);
+    this.cardColour = make("card-colour", capacity.cards, true, THREE.ClampToEdgeWrapping); this.cardSurface = make("card-surface", capacity.cards, false, THREE.ClampToEdgeWrapping);
   }
 
   has(name: TileName | CardName): boolean { return this.arrived.has(name); }
-  get bytes(): number { return this.dormant ? 0 : weigh(this.size, this.blocks) * 2 * (TILE_NAMES.length + CARD_NAMES.length); }
+  get bytes(): number { return this.dormant ? 0 : weigh(this.size, this.blocks) * 2 * (this.capacity.tiles + this.capacity.cards); }
+
+  /** Load just one nearby material. The owner publishes the new slot only once both arrays are written. */
+  async fill(name: TileName | CardName, slot: number): Promise<void> {
+    const card = name in CARDS;
+    if (this.closed || slot < 0 || slot >= (card ? this.capacity.cards : this.capacity.tiles)) throw new Error("Invalid photo slot");
+    const ask = this.fetchOne ??= this.unpacker();
+    if (ask === makeLayer) throw new Error("No photo worker");
+    let data: LayerData;
+    try {
+      data = await ask({ id: slot, colour: `${this.from}${name}.c.webp`, surface: `${this.from}${name}.s.webp`, size: this.sourceSize, card, blocks: this.blocks });
+    } catch (error) {
+      this.idle();
+      throw error;
+    }
+    await breath();
+    if (this.closed) return;
+    try {
+      for (const map of card ? [this.cardColour, this.cardSurface] : [this.colour, this.surface]) this.renderer.initTexture(map);
+      this.writeLayer(name, data, slot);
+    } catch (cause) { throw new PhotoUploadError("Failed to upload a nearby material", { cause }); }
+  }
+
+  /** The single nearby worker holds large decoded images. Let it go once the queue settles. */
+  idle(): void {
+    if (!this.fetchOne) return;
+    this.fetchOne = undefined;
+    this.rest();
+  }
 
   /** Resolves as soon as the named layers are there: true, or false if one of them cannot come. */
   async when(...names: (TileName | CardName)[]): Promise<boolean> {
@@ -109,7 +146,10 @@ export class PhotoLayers {
           await breath();
           if (this.closed) return;
           const layer = this.writeLayer(name, data);
-          if (this.size === 1024) this.small.set(name, { colour: data.colour.slice(1), surface: data.surface.slice(1) });
+          if (this.size === 1024 || (this.options.streamDetail && this.blocks !== "none")) {
+            const skip = this.size === 1024 ? 1 : 0;
+            this.small.set(name, { colour: data.colour.slice(skip), surface: data.surface.slice(skip) });
+          }
           this.ready?.(card ? TILE_NAMES.length + layer : layer);
           this.arrived.add(name);
         } catch (error) {
@@ -131,24 +171,35 @@ export class PhotoLayers {
     let worker: Worker | null = null;
     try { worker = new Worker(new URL("./stuff-worker.ts", import.meta.url), { type: "module", name: "stuff" }); } catch { return makeLayer; }
     this.workers.push(worker);
-    return (job) => new Promise((done, fail) => {
+    let ended = false;
+    return (job) => ended ? makeLayer(job) : new Promise((done, fail) => {
       const signal = this.cancelled.signal;
-      const cancel = (): void => fail(new Error("photo load cancelled"));
+      const detach = () => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", cancel);
+        worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      };
+      const stop = (message: string) => {
+        detach(); ended = true;
+        worker.terminate();
+        fail(new Error(message));
+      };
+      const cancel = () => stop("photo load cancelled");
+      const timer = setTimeout(() => stop("photo load timed out"), this.fetchOne ? 8000 : 30000);
       if (signal.aborted) return cancel();
       signal.addEventListener("abort", cancel, { once: true });
-      const detach = (): void => signal.removeEventListener("abort", cancel);
       worker.onmessage = (e: MessageEvent<LayerData & { error?: string }>) => {
         detach();
         if (e.data.error) fail(new Error(e.data.error)); else done(e.data);
       };
-      worker.onerror = (e) => { detach(); fail(new Error(e.message || "the worker ended")); };
-      worker.onmessageerror = () => { detach(); fail(new Error("unreadable photo")); };
-      worker.postMessage(job);
+      worker.onerror = (e) => stop(e.message || "the worker ended");
+      worker.onmessageerror = () => stop("unreadable photo");
+      try { worker.postMessage(job); } catch { stop("photo request failed"); }
     });
   }
 
-  private writeLayer(name: string, data: Pick<LayerData, "colour" | "surface">): number {
-    const card = name in CARDS, layer = card ? CARDS[name as CardName].layer : TILES[name as TileName].layer;
+  private writeLayer(name: string, data: Pick<LayerData, "colour" | "surface">, slot?: number): number {
+    const card = name in CARDS, layer = slot ?? (card ? CARDS[name as CardName].layer : TILES[name as TileName].layer);
     this.put(card ? this.cardColour : this.colour, layer, data.colour);
     this.put(card ? this.cardSurface : this.surface, layer, data.surface);
     return layer;
@@ -199,7 +250,15 @@ export class PhotoLayers {
     this.closed = true; this.cancelled.abort(); this.rest();
     for (const tells of this.waiting.values()) for (const tell of tells) tell(false);
     this.waiting.clear(); this.small.clear();
-    for (const t of [this.colour, this.surface, this.cardColour, this.cardSurface]) t.dispose();
+    for (const t of [this.colour, this.surface, this.cardColour, this.cardSurface]) {
+      t.dispose();
+      // A late pipeline can briefly bind the texture it first compiled against.
+      // Keep that binding a valid compressed array without allocating all its layers again.
+      if (this.options.streamDetail) {
+        t.image = { width: 4, height: 4, depth: 1 };
+        t.mipmaps = t.mipmaps?.slice(-3);
+      }
+    }
   }
 }
 

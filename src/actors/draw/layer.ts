@@ -50,7 +50,7 @@ export interface ActorLayerOptions {
   /** How many different items can be on show at once. Each takes one draw. */
   shelves?: number;
 }
-type Context = Pick<RenderContext, "nodes" | "lightAt"> & Partial<Pick<RenderContext, "world">> & { /** The shape of the picture decides where first-person hands go. */ camera?: { readonly aspect: number }; } & { quality: Pick<RenderContext["quality"], "tier" | "viewDistance" | "mobile" | "shadowDistance"> };
+type Context = Pick<RenderContext, "nodes" | "lightAt"> & Partial<Pick<RenderContext, "world" | "caps">> & { /** The shape of the picture decides where first-person hands go. */ camera?: { readonly aspect: number }; } & { quality: Pick<RenderContext["quality"], "tier" | "viewDistance" | "mobile" | "shadowDistance"> };
 /** The file a mesh comes out of: one for all animals of a look, or its own. */
 const lineOf = (id: string): string => (isBaked(id.split("|")[0]) ? `herd|${id.split("|")[2]}` : id);
 interface Shelf { key: string; detail: Detail; crowd: Crowd; used: number }
@@ -185,6 +185,10 @@ export class ActorLayer implements SceneLayer {
     for (const s of this.shelves()) s.crowd.show(style);
     this.people.show(style); this.blaze.show(style); this.lines.show(style, frame); this.collars.show(style);
   }
+  trim(style: StyleId): void {
+    for (const s of this.shelves()) s.crowd.trim(style);
+  }
+
   detach(style: StyleId): void {
     this.people.detach(style); this.blaze.detach(style); this.lines.detach(style); this.collars.detach(style);
     for (const s of this.shelves()) s.crowd.detach(style);
@@ -265,8 +269,8 @@ export class ActorLayer implements SceneLayer {
     this.fetching.length = 0;
     this.palette.begin();
     for (const s of this.shelves()) s.crowd.begin();
-    this.people.begin(frame.actors); this.blaze.begin(); this.lines.begin(); this.collars.begin();
-    if (this.coats?.own && !this.people.wardrobe.whole) this.closeness.tend([this.coats.own], (p) => this.coats?.show(p));
+    this.people.begin(frame.actors, ctx.caps?.actorPacking); this.blaze.begin(); this.lines.begin(); this.collars.begin();
+    if (this.coats?.own && !this.people.wardrobe.whole) this.closeness.tend([this.coats.own], (p) => this.coats?.show(p), ctx.caps?.actorPacking);
     // A crowd casts shadows only when one of it stands where the shadow map looks.
     for (const s of this.items) s.crowd.casts = false;
     for (const set of this.crowds.values()) for (const s of set) s.crowd.casts = this.options.reach !== undefined;

@@ -29,6 +29,7 @@ describe("without PlayDrop", () => {
     expect(settled(p.settled)).toBeDefined();
     await p.settled;
     expect(p.hosted).toBe(false);
+    expect(p.canReloadPage).toBe(true);
     expect(p.host).toMatchObject({ phase: "play", paused: false, audioAllowed: true, language: "en-GB", corners: null, who: { signedIn: false } });
     expect(p.saves.status.state).toBe("device");
     expect(p.canSignIn).toBe(false);
@@ -98,8 +99,21 @@ describe("starting on PlayDrop", () => {
     platform.ready();
     expect(sdk.count("ready")).toBe(1);
   });
+  it.each([
+    ["game_boot_failed: renderer_init:not_supported", "game_boot_failed: renderer_init:not_supported"],
+    ["game_render_failed: device_lost", "game_render_failed: device_lost"],
+    ["game_asset_download_failed", "game_boot_failed: asset_download"],
+  ])("asks the host to replace a failed frame once after ready (%s)", async (cause, signal) => {
+    const { sdk, platform } = hosted();
+    await pass(vi, 0);
+    platform.ready(); platform.fail(cause); platform.fail(cause); platform.ready();
+    expect(sdk.calls.filter((c) => c.name === "error").map((c) => c.detail)).toEqual([signal]);
+    expect([sdk.count("ready"), sdk.count("init")]).toEqual([1, 1]);
+  });
   it("reports a game that cannot start instead of saying ready", async () => {
     const { sdk, platform } = hosted({ initDelay: 1000 });
+    await pass(vi, 1);
+    expect(platform.canReloadPage).toBe(false);
     platform.fail("no_3d");
     await pass(vi, 15_000);
     expect(sdk.calls.filter((c) => c.name === "error").map((c) => c.detail)).toEqual(["no_3d"]);
@@ -129,6 +143,34 @@ describe("a host that fails", () => {
     expect(p.pad()).toBeNull();
     page.show(false);
     expect(p.host.paused).toBe(true);
+  });
+  it("never initializes a late script in a frame already leaving", async () => {
+    const sdk = new MockPlaydrop({}), page = new MockPage({ script: sdk }), add = page.addScript.bind(page);
+    let release!: () => void;
+    const waiting = new Promise<void>((resolve) => { release = resolve; });
+    page.addScript = async (url) => { await waiting; await add(url); };
+    const platform = startPlatform({ page });
+    await pass(vi, CUT_OFF + 1);
+    expect(platform.canReloadPage).toBe(true);
+    platform.restart("game_asset_download_failed"); platform.restart("game_asset_download_failed");
+    expect(platform.canReloadPage).toBe(false);
+    release(); await pass(vi, 300);
+    expect([page.reloads, sdk.count("init"), sdk.count("ready")]).toEqual([1, 0, 0]);
+  });
+  it.each([
+    { initError: "host_init_timeout" },
+    { initDelay: Infinity },
+    { initDelay: CUT_OFF + 2500 },
+  ])("does not reload after an unanswered init ($initDelay, $initError)", async (options) => {
+    const { sdk, page, platform } = hosted(options), init = vi.fn();
+    platform.onInit.on(init);
+    await pass(vi, CUT_OFF + 1);
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(platform.canReloadPage).toBe(false);
+    platform.restart("game_asset_download_failed"); platform.restart("game_asset_download_failed");
+    await pass(vi, 3500);
+    expect([page.reloads, sdk.count("init"), sdk.count("ready")]).toEqual([0, 1, 0]);
+    expect(sdk.count("error")).toBe(Number(options.initDelay === CUT_OFF + 2500));
   });
   it("tries the script a second time", async () => {
     const page = new MockPage({ script: "fails" });

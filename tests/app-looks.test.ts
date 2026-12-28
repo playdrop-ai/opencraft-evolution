@@ -71,10 +71,10 @@ it("remembers a choice of the initial look that overtakes a restored one during 
 
 it("gives the interface pictures that never make the page wait", () => {
   const { looks, ui } = made(); expect(ui.useIcons).toHaveBeenCalledWith(looks.showIcon);
-  const show = vi.spyOn(looks.studio, "show").mockImplementation(() => undefined), now = vi.spyOn(looks.studio, "now"), img = {} as HTMLImageElement;
+  const show = vi.spyOn(looks.studio, "show").mockImplementation(() => undefined), img = {} as HTMLImageElement;
   looks.showIcon(img, "stone"); expect(show.mock.calls[0].slice(0, 3)).toEqual([img, "stone", "voxel"]);
   // The look of the moment, not the one from the start.
-  looks.shown("pixel"); looks.showIcon(img, "stone", true); expect(show.mock.calls[1][2]).toBe("pixel"); expect(show.mock.calls[1][3]).toBeGreaterThan(show.mock.calls[0][3] as number); expect(now).not.toHaveBeenCalled();
+  looks.shown("pixel"); looks.showIcon(img, "stone", true); expect(show.mock.calls[1][2]).toBe("pixel"); expect(show.mock.calls[1][3]).toBeGreaterThan(show.mock.calls[0][3] as number); expect(looks.studio).not.toHaveProperty("now");
 });
 
 it("remembers a look only when the player picked it", () => {

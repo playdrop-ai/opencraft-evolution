@@ -2,7 +2,6 @@
 import * as THREE from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActorView, StyleId } from "../../src/contract";
-import { ActorLayer } from "../../src/actors/draw/layer";
 import { itemModel } from "../../src/actors/items";
 import { placeIn } from "../../src/actors/people/hold";
 import { Forge } from "../../src/actors/mesh/forge";
@@ -26,6 +25,25 @@ describe("people on the stage", () => {
     s.layer.update("pixel", view(1, [me, friend, zombie]));
     expect(s.seen("pixel").map((m) => `${m.part}:${m.copies}`).sort()).toEqual(["player-arm:1", "second-mail:1", "second-near:1", "second-shade:1", "zombie-near:1", "zombie-shade:1"].sort());
     expect(files.asked.filter((f) => f.endsWith(".glb")).sort()).toEqual(["player1.glb", "second1.glb", "skeleton1.glb", "zombie1.glb"]);
+  });
+  it.each([false, true])("skips the hidden hand in Real, then restores both for the shield (mobile %s)", async (mobile) => {
+    const s = stage(mobile);
+    try {
+      s.add("real"); await s.layer.people.ready("real");
+      const draw = (time: number, offhand: string | null) => {
+        s.layer.update("real", view(time, [{ ...me, offhand }], { held: "iron_pickaxe" }));
+        return (s.roots.get("real")!.getObjectByName("people-real-player-arm") as THREE.Mesh).geometry;
+      };
+      const arm = draw(1, null), right = arm.drawRange.count, indices = arm.getIndex()!;
+      expect(right).toBeGreaterThan(indices.count * 0.4);
+      expect(right).toBeLessThan(indices.count * 0.6);
+      const position = arm.getAttribute("position");
+      for (let i = 0; i < indices.count; i++) {
+        if ((position.getX(indices.getX(i)) < 0) !== (i < right)) throw Error("arm crosses the hand range");
+      }
+      expect(draw(1.1, "shield").drawRange).toEqual({ start: 0, count: indices.count });
+      expect(draw(1.2, null).drawRange).toEqual({ start: 0, count: right });
+    } finally { s.layer.dispose(); }
   });
   it("wears the body of the look before until its own has come, then takes its own", async () => {
     const s = stage(); s.add("pixel"); await s.layer.people.ready("pixel"); s.layer.update("pixel", view(1, [me, friend]));
@@ -107,7 +125,11 @@ describe("people on the stage", () => {
   });
   it("lights a fire on those who burn, at most twelve, and none on the others", async () => {
     const s = stage(); s.add("voxel"); await s.layer.people.ready("voxel");
-    const fire = () => { let n = 0; const root = (s as unknown as { layer: ActorLayer }).layer; const m = (root as unknown as { blaze: { looks: Map<string, { mesh: THREE.Mesh }> } }).blaze.looks.get("voxel")!.mesh; if (m.visible) n = (m.geometry as THREE.InstancedBufferGeometry).instanceCount; return n; };
+    const mesh = s.roots.get("voxel")!.getObjectByName("fire-voxel") as THREE.Mesh<THREE.InstancedBufferGeometry>;
+    const fire = () => mesh.visible ? mesh.geometry.instanceCount : 0;
+    const normal = mesh.geometry.getAttribute("normal");
+    expect(normal.count).toBe(mesh.geometry.getAttribute("position").count);
+    for (let i = 0; i < normal.count; i++) expect(normal.getZ(i)).toBe(1);
     s.layer.update("voxel", view(1, [me, zombie])); expect(fire()).toBe(0);
     s.layer.update("voxel", view(1.02, [me, { ...zombie, burning: true } as ActorView])); expect(fire()).toBe(1);
     s.layer.update("voxel", view(1.04, [me, ...Array.from({ length: 15 }, (_, i) => ({ ...zombie, id: 20 + i, x: i - 7, burning: true }) as ActorView)])); expect(fire()).toBe(12);

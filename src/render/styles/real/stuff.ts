@@ -1,9 +1,9 @@
 /**
- * The photo materials of Real: four picture arrays on the graphics card, one layer for each material, and the numbers that
- * belong to them. They lie there in blocks (BC7 or ASTC, see stuff-blocks.ts), a byte a texel, where the card can read them. The layers come one after the other while the game runs. A layer that is not there yet shows its mean
- * colour and lies flat, so nothing has to wait for it.
+ * Real keeps a complete base set of four texture arrays. Desktop builds can add a rotating set of
+ * nearby tiles and plant cards. Both use BC7 or ASTC when supported (see texture-blocks.ts).
+ * The layers arrive during play. A missing layer shows its mean colour and lies flat.
  *
- *   const stuff = new Stuff(renderer);                     // after renderer.init(); makes the arrays, loads nothing
+ *   const stuff = new Stuff(renderer, { size: 512, streamDetail: !mobile }); // after renderer.init()
  *   void stuff.load({ first: ["grass_top", "dirt"] });     // brings the pictures
  *   const s = stuff.tile(stuff.layer("stone"), at);        // in a shader: { albedo, height, normal, rough, ao }
  *
@@ -14,7 +14,8 @@ import * as THREE from "three/webgpu";
 import { CARDS, TILES, type CardFacts, type CardName, type TileFacts, type TileName } from "./stuff-table";
 import { CARD_CUT } from "./stuff-work";
 import { CARD_NAMES, TILE_NAMES, PhotoLayers, type LoadOptions, type StuffOptions } from "./photo-layers";
-import { clamp, float, int, mix, sqrt, texture, uniform, uniformArray, vec3, type N } from "./tsl";
+import { NearPhotos, type MapKey } from "./near-photos";
+import { Fn, If, clamp, dFdx, dFdy, float, int, mix, sqrt, texture, uniform, uniformArray, vec3, vec4, type N } from "./tsl";
 
 export { texturePlan, type LoadOptions, type StuffOptions } from "./photo-layers";
 export { CARDS, CARD_CUT, TILES };
@@ -32,6 +33,7 @@ export class Stuff {
   readonly colour: N; readonly surface: N; readonly cardColour: N; readonly cardSurface: N;
   readonly texels: N;
   private layers: PhotoLayers;
+  readonly detail?: NearPhotos;
   private replacement: PhotoLayers | null = null;
   private wanted: number;
   private since = 0;
@@ -43,9 +45,10 @@ export class Stuff {
   private readonly numberNode: N;
 
   constructor(private readonly renderer: THREE.WebGPURenderer, private readonly options: StuffOptions = {}) {
-    this.layers = new PhotoLayers(renderer, options, (layer) => { this.numbers[layer * 2].w = 1; });
+    this.layers = new PhotoLayers(renderer, options.streamDetail ? { ...options, size: 512 } : options, (layer) => { this.numbers[layer * 2].w = 1; });
+    if (options.streamDetail && this.layers.blocks !== "none") this.detail = new NearPhotos(renderer, { ...options, blocks: this.layers.blocks });
     this.wanted = this.layers.size;
-    this.texels = uniform(this.wanted * this.wanted);
+    this.texels = uniform(this.detail ? 1024 * 1024 : this.wanted * this.wanted);
     for (const map of MAPS) this[map] = texture(this.layers[map]);
     for (const n of TILE_NAMES) { const f: TileFacts = TILES[n]; this.numbers.push(new THREE.Vector4(1 / f.metres, f.depth, f.zero, 0), new THREE.Vector4(...f.mean, f.rough)); }
     for (const n of CARD_NAMES) { const f: CardFacts = CARDS[n]; this.numbers.push(new THREE.Vector4(f.cover, 0, 0, 0), new THREE.Vector4(...f.mean, f.rough)); }
@@ -58,17 +61,18 @@ export class Stuff {
     if (this.resting && !this.closed) this.trim();
     return missing;
   }
-  get size(): number { return this.layers.size; }
+  get size(): number { return this.detail?.full ? 1024 : this.layers.size; }
   get blocks(): PhotoLayers["blocks"] { return this.layers.blocks; }
-  get bytes(): number { return this.layers.bytes + (this.replacement?.bytes ?? 0); }
+  get bytes(): number { return this.layers.bytes + (this.detail?.bytes ?? 0) + (this.replacement?.bytes ?? 0); }
   when(...names: (TileName | CardName)[]): Promise<boolean> { return this.layers.when(...names); }
   has(name: TileName | CardName): boolean { return this.layers.has(name); }
 
-  /** Wait for the window to settle. Keep drawing from the old maps until every replacement layer is ready. */
+  /** Desktop streams close-ups over the base. Tools without streaming can replace the entire set. */
   fit(large: boolean, now: number): void {
     this.resting = false;
     if (this.closed || !this.loaded || this.blocks === "none") return;
     this.layers.wake();
+    if (this.detail) { this.detail.fit(large, now); return; }
     const size = large ? 1024 : 512;
     if (size !== this.wanted) {
       this.cancel();
@@ -101,14 +105,14 @@ export class Stuff {
     const old = this.layers;
     this.layers = next;
     for (const map of MAPS) this[map].value = next[map];
-    this.texels.value = next.size * next.size;
+    if (!this.detail) this.texels.value = next.size * next.size;
     old.dispose();
   }
 
   /** A returning player gets the complete smaller set immediately. Full size follows after the window settles. */
   trim(): void {
     this.resting = true;
-    this.cancel();
+    this.cancel(); this.detail?.trim();
     if (!this.loaded || this.closed) return;
     const next = this.layers.standby();
     if (next) this.use(next);
@@ -116,7 +120,7 @@ export class Stuff {
   }
 
   private cancel(): void { this.replacement?.dispose(); this.replacement = null; }
-  dispose(): void { this.closed = true; this.cancel(); this.layers.dispose(); }
+  dispose(): void { this.closed = true; this.cancel(); this.layers.dispose(); this.detail?.dispose(); }
 
   /** The number of a layer, for vertex data and shaders. */
   layer(name: TileName): number { return TILES[name].layer; }
@@ -126,16 +130,36 @@ export class Stuff {
   /** In a shader: mean colour and roughness, for far things and for light that is handed on. */
   mean(layer: N): N { return this.numberNode.element(int(layer).mul(2).add(1)); }
 
+  /** Select one resolution before sampling. Derivatives must be evaluated outside the material-dependent branch. */
+  read(key: MapKey, layer: N, at: N, grad?: readonly [N, N], level?: N, crisp = 0): N {
+    const detail = this.detail;
+    if (!detail) {
+      const t = texture(this[key], at).depth(int(layer));
+      return grad ? t.grad(grad[0], grad[1]) : level !== undefined ? t.level(level) : crisp ? t.bias(float(-crisp)) : t;
+    }
+    return Fn(() => {
+      const idx = int(layer), index = key.startsWith("card") ? idx.add(TILE_NAMES.length) : idx;
+      const slot = detail.lookup.element(index).toVar(), result = vec4(0).toVar();
+      const steps = grad ?? (level === undefined ? [dFdx(at).mul(2 ** -crisp).toVar(), dFdy(at).mul(2 ** -crisp).toVar()] : undefined);
+      const sample = (map: N, which: N, higher: boolean) => {
+        const t = texture(map, at).depth(int(which));
+        return steps ? t.grad(steps[0], steps[1]) : t.level(higher ? level : float(level).sub(1));
+      };
+      If(slot.greaterThanEqual(0), () => { result.assign(sample(detail.maps[key], slot, true)); })
+        .Else(() => { result.assign(sample(this[key], idx, false)); });
+      return result;
+    })();
+  }
+
   /** Height alone, 0..1, for displacement and parallax. */
   height(layer: N, at: N, level?: N): N {
-    const t = texture(this.colour, at).depth(int(layer)), f = this.facts(layer);
-    return mix(f.z, (level === undefined ? t : t.level(level)).a, f.w);
+    const f = this.facts(layer);
+    return mix(f.z, this.read("colour", layer, at, undefined, level).a, f.w);
   }
 
   /** One place of a tile. `grad`: the change of `at` from pixel to pixel, where a cut-out jumps between neighbours. */
   tile(layer: N, at: N, grad?: readonly [N, N]): TileSample {
-    const read = (map: N): N => { const t = texture(map, at).depth(int(layer)); return (grad ? t.grad(grad[0], grad[1]) : t).toVar(); };
-    const c = read(this.colour), s = read(this.surface), f = this.facts(layer).toVar(), m = this.mean(layer).toVar(), n = s.xy.mul(2).sub(1).mul(f.w).toVar();
+    const c = this.read("colour", layer, at, grad).toVar(), s = this.read("surface", layer, at, grad).toVar(), f = this.facts(layer).toVar(), m = this.mean(layer).toVar(), n = s.xy.mul(2).sub(1).mul(f.w).toVar();
     return {
       albedo: mix(m.xyz, c.rgb, f.w), height: mix(f.z, c.a, f.w), normal: vec3(n, sqrt(clamp(float(1).sub(n.dot(n)), 0.02, 1))),
       rough: mix(m.w, s.z, f.w), ao: mix(1, s.w, f.w),
@@ -144,8 +168,7 @@ export class Stuff {
 
   /** One place of a sheet of cut-outs. `at` is a place in the sheet, inside a cell of CARDS[name].cells. Before the sheet is there it covers nothing. */
   cutout(card: N, at: N, grad?: readonly [N, N]): CardSample {
-    const read = (map: N): N => { const t = texture(map, at).depth(int(card)); return (grad ? t.grad(grad[0], grad[1]) : t).toVar(); };
-    const c = read(this.cardColour), s = read(this.cardSurface), n = s.xy.mul(2).sub(1).toVar();
+    const c = this.read("cardColour", card, at, grad).toVar(), s = this.read("cardSurface", card, at, grad).toVar(), n = s.xy.mul(2).sub(1).toVar();
     return { albedo: c.rgb, alpha: c.a.mul(this.facts(int(card).add(TILE_NAMES.length)).w), normal: vec3(n, sqrt(clamp(float(1).sub(n.dot(n)), 0.02, 1))), thin: s.z, ao: s.w };
   }
 }

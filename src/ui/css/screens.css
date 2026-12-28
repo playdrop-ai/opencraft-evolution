@@ -165,6 +165,9 @@
 }
 
 .oc-loading { display: grid; justify-items: center; gap: 20px; color: #f6f3ec; text-align: center; } .oc-loading .oc-wordmark svg { width: min(440px, 76vw, 90vh); } .oc-loading .bar { width: min(320px, 68vw); height: 8px; margin-top: 6px; background: rgba(255, 255, 255, .13); border-radius: 4px; overflow: hidden; } .oc-loading .bar i { display: block; height: 100%; width: calc(var(--n, 0) * 100%); background: #f4bd4f; transition: width .2s; } .oc-ui[data-style="pixel"] .oc-loading .bar { border-radius: 0; box-shadow: 0 0 0 2px #17151b, 0 0 0 4px #8c877c; }
+.oc-loading p { max-width: min(80vw, 36rem); text-wrap: balance; }
+.oc-load-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 92vw; }
+@media (max-height: 450px) { .oc-loading { gap: 10px; } }
 .oc-ui[data-screen]:not([data-screen=""]) .oc-call { visibility: hidden; }
 /*
  * Pages have no use for pickups, but friends who come and go and short answers such as "saved" must be seen on every one.

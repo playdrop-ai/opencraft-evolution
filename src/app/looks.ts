@@ -3,8 +3,8 @@
  * pictures that change along with the world. The simulation is never told.
  */
 import { STYLES, type StyleId } from "../contract";
-import { ICON_KEYS } from "../art/icons";
-import { ICON_RANK, IconStudio } from "../art/icons-studio";
+import { ICON_KEYS } from "../art/icons-keys";
+import { ICON_RANK, IconQueue } from "../art/icons-queue";
 import type { RenderCore } from "../render/core";
 import type { StyleStatus } from "../render/types";
 import type { GameUI } from "../ui";
@@ -12,7 +12,7 @@ import type { ShowIcon } from "../ui/pictures";
 
 export class Looks {
   /** All looks share it, so nothing is painted twice. */
-  readonly studio = new IconStudio();
+  readonly studio = new IconQueue();
   private core: RenderCore | null = null;
   private ui: GameUI | null = null;
   private primed = false;
@@ -49,8 +49,6 @@ export class Looks {
 
   /** Never makes the page wait: the picture is painted by a worker and arrives a moment later. */
   readonly showIcon: ShowIcon = showing(this.studio, () => this.now);
-  /** The address of a picture, painted on the spot. For whoever cannot wait; the interface uses `showIcon`. */
-  readonly iconFor = (key: string): string => this.studio.now(key, this.now);
 
   /** The player asks for a look. A cold one starts by itself once it is warm: the interface asks again then. One that failed is built anew. */
   pick(id: StyleId): void {
@@ -111,4 +109,4 @@ export class Looks {
 }
 
 /** Puts item pictures into <img>s in the look `now` names. A picture that only had to come soon moves up once it is in view. */
-export const showing = (studio: IconStudio, now: () => StyleId): ShowIcon => (img, item, soon) => studio.show(img, item, now(), soon ? ICON_RANK.soon : ICON_RANK.seen);
+export const showing = (studio: IconQueue, now: () => StyleId): ShowIcon => (img, item, soon) => studio.show(img, item, now(), soon ? ICON_RANK.soon : ICON_RANK.seen);

@@ -1,5 +1,6 @@
 /** Pixel is also the fallback. Ship it with the renderer to avoid another network round trip on first play. */
 import { STYLES, type StyleId } from "../../contract";
+import { importModule } from "../../retry-module";
 import type { StyleFactory, StyleLoader } from "../types";
 import { createPixelStyle } from "../styles/pixel";
 
@@ -13,7 +14,7 @@ export function styleLoaders(): Partial<Record<StyleId, StyleLoader>> {
     if (!load) continue;
     const name = `create${id[0].toUpperCase()}${id.slice(1)}Style`;
     out[id] = async () => {
-      const make = (await load())[name];
+      const make = (await importModule(id, load))[name];
       if (typeof make !== "function") throw new Error(`styles/${id}/index.ts must export ${name}`);
       return make as StyleFactory;
     };

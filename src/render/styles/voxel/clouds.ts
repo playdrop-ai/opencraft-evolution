@@ -5,6 +5,7 @@
  * wants its great bank, and leans to and fro with it.
  */
 import * as THREE from "three/webgpu";
+import { restGeometry } from "../../core/rest-geometry";
 import type { FrameNodes, N } from "../../types";
 import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, float, max, min, mix, rgb, smoothstep, varying, vec2, vec3, vec4 } from "../../core/tsl";
 import { keyLight, moonlit, sunlit } from "../../core/evening";
@@ -30,7 +31,7 @@ function cloudMesh(data: CloudData): THREE.BufferGeometry {
 }
 
 /** Two meshes over one geometry: one for the picture and one for the small picture of the bare sky. */
-export function voxelClouds(n: FrameNodes, webgpu: boolean, data?: CloudData): { meshes: [THREE.Mesh, THREE.Mesh]; dispose(): void } {
+export function voxelClouds(n: FrameNodes, webgpu: boolean, data?: CloudData): { meshes: [THREE.Mesh, THREE.Mesh]; trim(): void; dispose(): void } {
   const m = new THREE.NodeMaterial();
   m.name = "voxel-clouds"; m.side = THREE.DoubleSide;
   // The ring is built with the great bank at compass angle 0 and turned to where the rule has it now.
@@ -71,5 +72,10 @@ export function voxelClouds(n: FrameNodes, webgpu: boolean, data?: CloudData): {
 
   const g = data ? cloudMesh(data) : cloudGeometry();
   const mesh = () => { const o = new THREE.Mesh(g, m); o.name = "clouds"; o.frustumCulled = false; o.renderOrder = 9; return o; };
-  return { meshes: [mesh(), mesh()], dispose() { g.dispose(); m.dispose(); } };
+  const meshes: [THREE.Mesh, THREE.Mesh] = [mesh(), mesh()];
+  return {
+    meshes,
+    trim() { meshes[0].geometry = meshes[1].geometry = restGeometry(meshes[0].geometry); },
+    dispose() { meshes[0].geometry.dispose(); m.dispose(); },
+  };
 }

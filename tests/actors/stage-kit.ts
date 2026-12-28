@@ -11,6 +11,6 @@ export const stage = (mobile = false) => {
   const seen = (id: StyleId) => roots.get(id)!.children.filter((m) => m.visible && m.name.startsWith("people-")).map((m) => ({ part: m.name.replace(`people-${id}-`, ""), copies: ((m as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).instanceCount, corners: (m as THREE.Mesh).geometry.getAttribute("position").count }));
   /** Corners of all animals that show. */
   const herd = (id: StyleId) => roots.get(id)!.children.filter((m) => m.visible && m.name === `actors-${id}`).reduce((n, m) => n + (m as THREE.Mesh).geometry.getAttribute("position").count, 0);
-  return { layer, add, seen, herd };
+  return { layer, add, seen, herd, roots };
 };
 export const view = (time: number, actors: ActorView[], more: Partial<FrameView> = {}): FrameView => ({ time, dt: 1 / 60, dayPhase: 0.25, daylight: 1, hush: 0, camera: { x: 0, y: 1.62, z: 0, yaw: 0, pitch: 0, fov: 70 }, actors, drops: [], held: null, firstPerson: true, ...more } as unknown as FrameView);

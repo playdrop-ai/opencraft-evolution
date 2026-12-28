@@ -375,6 +375,8 @@
     "load.building": "Bersiap",
     "load.world": "Membentuk daratan",
     "load.look": "Menyiapkan gaya",
+    "load.slow": "Memuat grafis membutuhkan waktu lebih lama dari biasanya.",
+    "load.reopen": "Tutup lalu buka kembali game untuk mencoba lagi.",
     "load.gate": "Membuka gerbang",
     "load.party": "Menunggu grupmu",
     "load.back": "Kembali ke duniamu",
