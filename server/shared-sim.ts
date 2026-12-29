@@ -8,7 +8,7 @@ import type { ToolDef } from "../src/content/items";
 import type { NoticeId } from "../src/content/story";
 import { DAY_TICKS, MOST, SLOT, SLOW_TICK, stateId, type BlockState, type Command, type CreatureKind, type HurtBy, type PlayerInput, type SimEvent, type Vec3 } from "../src/contract";
 import { FIRST_OTHER } from "../src/net/limits";
-import type { LampSite } from "../src/net/messages";
+import type { FarEvent, LampSite } from "../src/net/messages";
 import { isSent, type SentCue } from "../src/net/signs";
 import { Sim, landAround, rescue, type Mode, type SimCue } from "../src/sim";
 import { duskEdge } from "../src/sim/clock";
@@ -35,14 +35,16 @@ import type { Land } from "./land";
 import type { Member } from "./member";
 
 /** `to` hears it alone; without `to` everybody does, except `not`. */
-export interface Told { event: SimEvent; to?: Member; not?: Member }
+export interface Told { event: FarEvent; to?: Member; not?: Member }
 /** A line for one maker. `next`: after the one they are reading. */
 export interface Said { id: NoticeId; next: boolean; to: Member }
 /** A small sign for whoever is near, except `not`, whose own end has given it already. */
 export interface Signed { cue: SentCue; not?: Member }
 
-/** Slow ticks of creature positions kept for judging strikes, and how far back a client may look, in ticks. */
-const PAST = 12, LOOK_BACK = 24;
+// The attack view trails the room by the round trip plus playout and input
+// batching. Retain three quarters of a second for melee. Other interactions
+// keep their shorter window. Terrain and the attacking maker stay current.
+const LOOK_BACK = 24, MELEE_BACK = 45, PAST = 1 + Math.ceil(MELEE_BACK / SLOW_TICK);
 /** Told to everybody, the maker who did it included: only the room knows them. */
 const ALWAYS: ReadonlySet<SimEvent["type"]> = new Set(["hit", "defeated", "dusk", "dawn", "waylampLit", "tamed", "born", "exploded"] as const);
 /** Told to everybody but the maker whose hands did it, because their own end has said it already. */
@@ -182,7 +184,11 @@ export class SharedSim extends Sim {
 
   /** Aims at creatures where this client saw them, within reason, so a strike that looked true is true. */
   private hands(m: Member, p: Maker, input: PlayerInput, seen: number): void {
-    const frame = (input.primary || input.secondary || p.stroke?.left === 1) && this.tick - seen <= LOOK_BACK ? this.past.reduce<{ tick: number; at: Map<number, Vec3> } | null>((a, b) => (!a || Math.abs(b.tick - seen) < Math.abs(a.tick - seen) ? b : a), null) : null;
+    const melee = !input.secondary && (input.primary || p.stroke?.left === 1);
+    const age = this.tick - seen;
+    const frame = (melee || input.secondary) && age >= 0 && age <= (melee ? MELEE_BACK : LOOK_BACK)
+      ? this.past.reduce<(typeof this.past)[number] | null>((a, b) => !a || Math.abs(b.tick - seen) < Math.abs(a.tick - seen) ? b : a, null)
+      : null;
     if (!frame) { useHands(this, p, input); this.oneRider(m); return; }
     const back: [Creature, number, number, number][] = [];
     for (const c of this.creatures) {
@@ -298,6 +304,16 @@ export class SharedSim extends Sim {
     }
     return best;
   }
+  /** Member id each blow with the whole body is meant for. Only while it lasts, half a second at most, and it goes with the creature. */
+  private readonly aimed = new WeakMap<Creature, number>();
+  /**
+   * Whom a wild creature has to do with. A blow that began goes on at the one it began at: somebody who steps in behind it at the last moment is
+   * nearer, and would turn it into a miss for both. Whoever left, fainted or cannot be hurt any more lets go of it.
+   */
+  private foe(here: readonly Member[], c: Creature): Member {
+    const id = this.aimed.get(c), m = id === undefined ? undefined : here.find((o) => o.id === id);
+    return m && m.maker.health > 0 && m.maker.shield < 60 ? m : this.nearest(here, c.x, c.z, c.y);
+  }
 
   private moveCreatures(here: readonly Member[]): void {
     const gone = new Set<number>(), carried = new Set([...this.members].map((m) => m.maker.ride));
@@ -305,7 +321,7 @@ export class SharedSim extends Sim {
       if (carried.has(c.id)) { c.age += SDT; continue; }
       if (!this.creatures.includes(c)) continue;
       // A tame one has to do with its owner alone. While they are away it waits where it is.
-      const owner = c.friend ? here.find((o) => o.userId === c.owner) : undefined, m = owner ?? this.nearest(here, c.x, c.z, c.y), d = len2(c.x - m.maker.x, c.z - m.maker.z);
+      const owner = c.friend ? here.find((o) => o.userId === c.owner) : undefined, m = owner ?? this.foe(here, c), d = len2(c.x - m.maker.x, c.z - m.maker.z);
       // A wild one that breaks the rules goes. A tame one is somebody's, so it only stands still.
       const fine = this.attempt(c.kind, () => this.as(m, m.id, () => {
         if (!stays(this, c, d)) { gone.add(c.id); return; }
@@ -316,6 +332,7 @@ export class SharedSim extends Sim {
         if (c.friend && !owner) c.sit = sit;
       }));
       if (!fine && !kept(c)) gone.add(c.id);
+      if (c.mood === "maul" || c.mood === "spent") this.aimed.set(c, m.id); else this.aimed.delete(c);
     }
     if (gone.size) this.dismiss((c) => gone.has(c.id));
   }
@@ -378,7 +395,11 @@ export class SharedSim extends Sim {
   override emit(e: SimEvent): void {
     const m = this.who ?? undefined, own = this.acting ? m : undefined;
     // Hands run as the solo maker. Only the client that struck gets a confirmation.
-    if (e.type === "hit" && e.striker !== undefined) e = { ...e, striker: this.known(e.striker) };
+    if (e.type === "hit" && e.striker !== undefined) {
+      // This is the tick of this input, before the room batches the events.
+      this.told.push({ event: { ...e, striker: this.known(e.striker), contactTick: this.tick } });
+      return;
+    }
     if (ALWAYS.has(e.type)) { this.told.push({ event: e }); return; }
     if (e.type === "hurt") { this.told.push({ event: m ? { ...e, target: m.id } : e }); return; }
     if (OWN.has(e.type)) { if (m && !(e.type === "toolBroke" && own)) this.told.push({ event: e, to: m }); return; }
@@ -525,6 +546,10 @@ export class SharedSim extends Sim {
   }
   /** Whose friends are whose is written down by account, so it holds in the next room as well. */
   override whose(): string { return this.who?.userId ?? ""; }
+  /** Only the ephemeral maker id travels to the other screens. */
+  strikeTarget(c: Creature): number | undefined {
+    return c.action === "strike" && c.kind === "zombie" ? this.aimed.get(c) : undefined;
+  }
   /** The maker here whose friend it is, or 0. */
   ownerOf(c: Creature): number { if (c.friend) for (const m of this.members) if (m.userId === c.owner) return m.id; return 0; }
   override riderOf(c: Creature): number | undefined { for (const m of this.members) if (m.maker.ride === c.id) return m.id; return undefined; }

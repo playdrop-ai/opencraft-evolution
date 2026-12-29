@@ -468,7 +468,10 @@ export class Post {
       const inside = step(0, old.x).mul(step(old.x, 1)).mul(step(0, old.y)).mul(step(old.y, 1)).mul(this.fresh.oneMinus());
       // How many pictures the last one holds here, below zero on a body. Where a body has just gone away it holds nothing of what
       // now comes into view, so that begins anew. A young average takes in more of each picture, and is soon as good as an old one.
-      const age = select(held.lessThan(0).and(body.not()), float(0), abs(held)).mul(inside).toVar();
+      // Reject both transitions. A newly arrived blade has no share in the
+      // bright sand behind it, just as the sand has none in a departed blade.
+      const sameSurface = select(body, held.lessThan(0), held.greaterThanEqual(0));
+      const age = select(sameSurface, abs(held), float(0)).mul(inside).toVar();
       const past = toYco(press(this.sharp("old", old, this.oldSize))).toVar(), speed = length(old.sub(at).mul(view.size)).toVar();
       const middle = (): N => low.add(high).mul(0.5), beyond = (): N => { const away = past.sub(middle()).div(high.sub(low).mul(0.5).add(0.001)).abs().toVar(); return max(max(away.x, away.y), max(away.z, 1)); }, over = beyond().toVar(), spare = vec3(0).toVar();
       // One look in many reaches the flame where a lamp's shadow begins, and where fewer than one in nine do most windows hold none. The last pictures knew better, but were
@@ -484,7 +487,11 @@ export class Post {
       const centre = middle().toVar(); past.assign(centre.add(past.sub(centre).div(over)).add(spare));
       // Each look at the last picture between its pixels costs sharpness, and blades and waves hide each other anew. So whatever
       // moves by two pixels or more takes in more of the new picture, or grass and water go soft with every step.
-      const keep = min(mix(float(REST), float(MOVE), clamp(speed.mul(0.5), 0, 1)), age.div(age.add(1))).toVar();
+      // Thin moving geometry crosses many pixels between samples. Keep the
+      // steady pose sharp but shorten the trail through fast cuts and impacts.
+      const motion = mix(float(REST), float(MOVE), clamp(speed.mul(0.5), 0, 1));
+      const retain = select(body, mix(motion, float(0.18), smoothstep(4, 18, speed)), motion);
+      const keep = min(retain, age.div(age.add(1))).toVar();
       // What is kept is worth no more pictures than its share says: after a stop the average fills up again at once.
       return vec4(max(release(fromYco(mix(toYco(mid), past, keep))), vec3(0)), keep.oneMinus().reciprocal().mul(select(here.or(body.and(held.lessThan(0))), float(-1), float(1))));
     })());

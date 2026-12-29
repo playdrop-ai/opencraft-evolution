@@ -67,7 +67,7 @@ await check("today's game has everything the rig touches in it, and whatever is 
   alike(unlisted("this.sim.player.wheels = 1; app.core.steam?.(); sim.creatures.filter(x); // app.old\nthis.sim.tick"), ["session.sim.player.wheels", "core.steam"]);
   // Whatever the pages of the rig take from the game by name is still handed out.
   const { build } = await import("esbuild");
-  await build({ absWorkingDir: REPO, entryPoints: ["stage", "sound"].map((n) => fileURLToPath(new URL(`./page/${n}.js`, import.meta.url))), bundle: true, write: false, format: "esm", splitting: true, outdir: "x", logLevel: "silent", external: ["*.woff2", "three", "three/*"] });
+  await build({ absWorkingDir: REPO, entryPoints: ["stage", "sound"].map((n) => fileURLToPath(new URL(`./page/${n}.js`, import.meta.url))), bundle: true, write: false, format: "esm", splitting: true, outdir: "x", logLevel: "silent", external: ["*.woff2", "*.bin?url", "three", "three/*"] });
 });
 await check("every easing starts at 0, ends at 1 and never goes back", () => {
   for (const [name, f] of Object.entries(EASE)) { near(f(0), 0, 1e-3, name); near(f(1), 1, 1e-3, name); for (let i = 1; i <= 500; i++) assert.ok(f(i / 500) >= f((i - 1) / 500) - 1e-9, name); }
@@ -104,6 +104,38 @@ await check("a cut puts every picture on its frame", () => {
 await check("mistakes in a shot list are all named at once", () => {
   assert.throws(() => layOut({ shots: { s: shot }, cut: [{ shot: "s", frames: 101 }, { shot: "nobody" }, { shot: "s", looks: [{ at: 0, style: "sepia" }] }] }), (e) => /needs 101/.test(e.message) && /no such shot/.test(e.message) && /sepia/.test(e.message));
   assert.throws(() => readShot("x", { seconds: 0.51, camera: { path: [] }, styles: ["pixel", "oil"], tempo: 2 }), (e) => /whole number/.test(e.message) && /oil/.test(e.message) && /tempo/.test(e.message));
+});
+
+await check("a tracking exposure contains only its own three renders, in linear light", async () => {
+  const { Shutter } = await import("./page/shutter.js");
+  const shot = new Shutter(), sample = (id, v, k) => shot.expose(id, new Uint8Array([v, v, v, 255]), k);
+  sample("a", 255, 1); sample("b", 0, 1); sample("a", 0, 2); sample("b", 0, 2);
+  assert.deepEqual([...sample("a", 0, 3)], [156, 156, 156, 255]);
+  assert.deepEqual([...sample("b", 0, 3)], [0, 0, 0, 255]);
+  sample("a", 31, 1); sample("a", 31, 2);
+  assert.deepEqual([...sample("a", 31, 3)], [31, 31, 31, 255]);
+});
+
+await check("Horizon has a complete cast, continuous fight and no jump cues", async () => {
+  for (const file of ["horizon", "horizon-wide", "horizon-phone", "horizon-tall"]) {
+    const { default: film } = await import(`./films/${file}.mjs`);
+    const { ride, chase } = film.shots;
+    assert.deepEqual(chase.profiles, { Josh: "josh", Nat: "nat" });
+    assert.equal(readShot("ride", ride).shutter, 3);
+    assert.throws(() => readShot("ride", { ...ride, depth: true }), /three samples/);
+    assert.throws(() => readShot("chase", { ...chase, profiles: { Josh: "josh" } }), /cover exactly/);
+    for (const [name, raw] of Object.entries(film.shots)) {
+      const s = readShot(name, raw);
+      for (const actor of s.players ?? [s.maker]) assert.ok(!actor?.do?.some(m => m.jump), name);
+    }
+    const i = film.cut.findIndex(c => c.shot === "clash");
+    const first = film.cut[i], next = film.cut[i + 1];
+    assert.equal(next.shot, "duel");
+    assert.equal(first.from + first.frames, next.from);
+    assert.deepEqual(film.shots.clash.maker, film.shots.duel.maker);
+    assert.deepEqual(film.shots.clash.creatures, film.shots.duel.creatures);
+    assert.ok(next.from < 65 && next.from + next.frames > 65);
+  }
 });
 
 await check("actors and blocks that would be missing from the picture are named", () => {

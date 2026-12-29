@@ -205,7 +205,8 @@ export class AudioDirector {
         if (!this.self || e.target === this.self.id) { this.play("hit", { at, weight: 5, gap: 0.05, as: "your hit" }); this.play("hurt", { weight: 6, gap: 0.2 }); this.duck(-4, 0.25, 0.8); break; }
         // Friends have keys of their own, each one of them: one blow of a storm may meet all of you at once, and nobody's pain is lost in that of another.
         if (who?.kind === "maker" || !who) { this.play("hit", { at, db: -UNDER, weight: 0, gap: 0.05, as: `hit of friend ${e.target}` }); this.play("hurt", { at, db: -UNDER, weight: 0, gap: 0.2, as: `hurt of friend ${e.target}` }); break; }
-        const friend = this.striker(at), met = friend === null && this.clock - this.tookAt < 0.06; if (friend === null) this.gaveAt = this.clock;
+        const friend = e.striker === undefined ? this.striker(at) : e.striker === this.self.id ? null : e.striker;
+        const met = friend === null && this.clock - this.tookAt < 0.06; if (friend === null) this.gaveAt = this.clock;
         if (!met) this.play("hit", { at, db: friend === null ? 0 : -UNDER, weight: friend === null ? 4 : 0, gap: 0.05, as: `hit ${e.target}` }); this.cry(who.kind, "hurt", { ...at, young: who.young });
         break;
       }

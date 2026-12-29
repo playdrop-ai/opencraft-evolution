@@ -35,7 +35,16 @@ describe("our dangers", () => {
       const reach = Math.max(...[0.2, 0.4, 0.6, 0.8, 1, 1.2].map((t) => shape(kind, "strike", t).hi[2])); expect(reach, kind).toBeGreaterThan(shape(kind, "idle", 1).hi[2] + 0.12);
     }
   });
-  it.each(["hushling", "dimming"] as const)("%s falls into a heap at the end and does not sink", (kind) => {
+  it("draws the Dimming into the light without leaving a flat hovering mantle", () => {
+    for (const style of STYLES) {
+      const initial = shape("dimming", "idle", 1, style);
+      const middle = shape("dimming", "die", 0.85, style);
+      expect(middle.wide / middle.tall, style).toBeLessThan(1.5);
+      expect(middle.tall, style).toBeLessThan(initial.tall * 0.7);
+      expect(shape("dimming", "die", 1.55, style).wide, style).toBeLessThan(initial.wide * 0.1);
+    }
+  });
+  it.each(["hushling", "dimming"] as const)("%s loses height without sinking through the ground", (kind) => {
     for (const look of STYLES) { const s = shape(kind, "die", 2.6, look); expect(s.tall, look).toBeLessThan(shape(kind, "idle", 1, look).tall * 0.55); expect(s.lo[1], look).toBeGreaterThan(-0.2); }
   });
   it("the flames of the Emberwisp go out and leave the coal", () => { expect(shape("emberwisp", "die", 1.2, "toon").tall).toBeLessThan(shape("emberwisp", "idle", 1, "toon").tall * 0.5); });

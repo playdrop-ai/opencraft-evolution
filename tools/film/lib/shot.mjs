@@ -18,11 +18,11 @@ export function stow(p, { belt = [], count = 50, worn = [] } = {}) {
   for (const [i, item] of belt.entries()) if (item) p.slots[i] = { item, count };
   for (const [i, item] of worn.entries()) if (item) p.slots[36 + i] = { item, count: 1 };
 }
-const KNOWN = new Set([...Object.keys(SHOT_DEFAULTS), "seconds", "frames", "camera", "speed", "maker", "creatures", "blocks", "scene", "quality", "players", "depth", "seedOfChance", "about", "super", "device", "screens", "hands", "css", "title", "needs", "freshSky"]);
+const KNOWN = new Set([...Object.keys(SHOT_DEFAULTS), "seconds", "frames", "camera", "speed", "maker", "creatures", "blocks", "scene", "quality", "players", "depth", "seedOfChance", "about", "super", "device", "screens", "hands", "css", "title", "needs", "freshSky", "profiles", "shutter"]);
 
 /** Words of the things in front of the camera; page/actors.js says what each of them does. */
 const BLOCK_WORDS = new Set(["at", "put", "fill", "block", "v", "over", "order", "hollow", "heard"]);
-const CREATURE_WORDS = new Set(["kind", "at", "yaw", "friend", "dye", "freeOnHit", "route", "times", "action", "until"]);
+const CREATURE_WORDS = new Set(["kind", "at", "yaw", "friend", "dye", "remaining", "freeOnHit", "route", "times", "action", "until"]);
 const MOMENT_WORDS = new Set(["at", "for", "move", "route", "look", "aim", "turn", "slot", "dig", "place", "jump", "sprint", "crouch", "tread", "fly", "command", "say", "ping"]);
 const number = Number.isFinite, isPoint = (p) => Array.isArray(p) && p.length === 3 && number(p[0]) && (p[1] === null || number(p[1])) && number(p[2]);
 const isSpot = (p) => Array.isArray(p) && p.length === 2 && p.every(number);
@@ -40,6 +40,7 @@ function checkCast(shot, bad) {
   (shot.creatures ?? []).forEach((c, i) => {
     const what = `creatures[${i}] (${c.kind ?? "?"})`;
     words(what, c, CREATURE_WORDS);
+    if (c.remaining !== undefined && (!(Number.isFinite(c.remaining) && c.remaining > 0) || shot.players)) bad(what + ": remaining must be positive health in a solo shot");
     if (!c.kind) bad(`${what} needs a \`kind\``);
     if (!c.at === !c.route || (c.at && !isPoint(c.at)) || (c.route && !(Array.isArray(c.route) && c.route.every(isPoint)))) bad(`${what} needs either \`at: [x, y, z]\` or a \`route\` of such points`);
     if (c.dye !== undefined && !(Number.isInteger(c.dye) && c.dye >= 0 && c.dye < 4)) bad(`${what}: \`dye\` is the number of one of its coats, 0 to 3`);
@@ -84,6 +85,8 @@ export function readShot(name, raw) {
   if (raw.seconds !== undefined && Math.abs(raw.seconds * FPS - shot.frames) > 1e-6) bad(`${raw.seconds} seconds are not a whole number of frames at ${FPS} a second`);
   for (const s of shot.styles) if (!STYLES.includes(s)) bad(`unknown style "${s}"`);
   const attempt = (what, run) => { try { return run(); } catch (error) { bad(`${what}: ${error.message}`); return null; } };
+  if (shot.shutter !== undefined && (shot.shutter !== 3 || shot.depth || shot.players || shot.ui || shot.title))
+    bad("shutter needs three samples of a solo colour shot without a title or UI");
   if (shot.players) {
     shot.players = shot.players.map((p) => ({ styles: p.style ? [p.style] : STYLES, ...p }));
     const names = shot.players.map((p) => p.name);
@@ -95,6 +98,10 @@ export function readShot(name, raw) {
     }
     if (typeof shot.time !== "number") bad("a shared world has one time of day: give time as a number");
     for (const word of ["maker", "camera", "speed", "scene", "lead"]) if (raw[word] !== undefined) bad(`"${word}" belongs to a world of one's own. In a shared one it stands with the players, or not at all`);
+  }
+  if (shot.profiles) {
+    const cast = shot.players?.map((p) => p.name) ?? ["maker"];
+    if (!cast.every((id) => /^[a-z]+$/.test(shot.profiles[id] ?? "")) || Object.keys(shot.profiles).some((id) => !cast.includes(id))) bad("profiles must cover exactly the named players, or maker in a solo shot");
   }
   const cameras = shot.players ? shot.players.map((p, i) => [`player ${i + 1}`, p]) : [["camera", shot]];
   for (const [who, c] of cameras) {

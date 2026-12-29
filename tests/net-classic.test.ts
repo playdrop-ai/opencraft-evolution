@@ -54,7 +54,7 @@ it.each([2, 3])("sends one mining contact even with %i inputs in the step of the
 
 it("resolves a single tap on the sixth input even across a short and empty room step", () => {
   const { sim, all: [ann] } = room(100);
-  const mob = sim.addCreature("zombie", 100.5, G, -2);
+  const mob = sim.addCreature("zombie", 100.5, G, -1.07);
   ann.maker.slots[0] = { item: "iron_sword", count: 1 };
   step(sim, [[ann, []]], still({ primary: true }));
   for (let i = 0; i < 2; ++i) sim.play(ann, still(), [], i, 0);
@@ -69,7 +69,7 @@ it("resolves a single tap on the sixth input even across a short and empty room 
 
 it("confirms the impact for the player who swung, even if a second player acts before resolution", () => {
   const { sim, all: [ann, bo] } = room(100, 104);
-  const mob = sim.addCreature("zombie", 104.5, G, -2);
+  const mob = sim.addCreature("zombie", 104.5, G, -1.07);
   bo.maker.slots[0] = { item: "iron_sword", count: 1 };
   step(sim, [[bo, []]], still({ primary: true }));
   expect(sim.told.some(t => t.event.type === "hit")).toBe(false);

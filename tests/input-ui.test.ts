@@ -107,8 +107,8 @@ describe("simulation to interface", () => {
     expect(open("furnace", { furnace: { input: null, fuel: coal, output: null, burn: 0.5, cook: 0.25 } })).toEqual({ station: "furnace", slots: [null, coal, null], burn: 0.5, cook: 0.25 }); expect(open("bed")).toBeNull();
   });
   it("taps a wild animal with a blade but keeps using food, shears and pets", () => {
-    const look = (item: string, pet = false) => {
-      const sim = quietSim(), c = sim.addCreature(pet ? "wolf" : "sheep", .5, FLOOR + 1, -1.6);
+    const look = (item: string, pet = false, z = -1.05) => {
+      const sim = quietSim(), c = sim.addCreature(pet ? "wolf" : "sheep", .5, FLOOR + 1, z);
       c.friend = pet;
       give(sim, 0, item);
       run(sim, 1, aimAt(sim, c.x, c.y + .45, c.z));
@@ -116,6 +116,9 @@ describe("simulation to interface", () => {
     };
     expect(look("iron_sword")).toBe("creature");
     expect(look("wood_axe")).toBe("creature");
+    expect(look("wood_axe", false, -1.6)).not.toBe("creature");
+    expect(look("wheat", false, -1.6)).toBe("friend");
+    expect(look("iron_sword", true, -1.6)).toBe("friend");
     expect(look("wheat")).toBe("friend");
     expect(look("shears")).toBe("friend");
     expect(look("iron_sword", true)).toBe("friend");
@@ -128,9 +131,11 @@ describe("simulation to interface", () => {
       run(sim, 1, aimAt(sim, c.x, c.y + .4, c.z));
       return source({ melee: sim.meleeAim, view: sim.view(1), world: w });
     };
-    expect(hudFromSim(aim("spider", -2.5)).aim).toBe("creature");
+    expect(hudFromSim(aim("spider", -.98)).aim).toBe("creature");
+    // A tap still attacks on approach, but the red crosshair waits for contact range.
+    expect(hudFromSim(aim("spider", -2.5))).toMatchObject({ aim: "none", swing: true });
     expect(hudFromSim(aim("sheep", -2.5)).aim).toBe("friend");
-    const over = hudFromSim({ ...aim("spider", -2.5), camera: { ...cam, x: 0.62, z: 3.9 }, shoulder: { eye: cam } });
+    const over = hudFromSim({ ...aim("spider", -.98), camera: { ...cam, x: 0.62, z: 3.9 }, shoulder: { eye: cam } });
     expect(over.aim).toBe("creature");
     expect(over.reticle!.x).toBeLessThan(0);
     expect(hudFromSim(aim("spider", -9)).aim).toBe("none");

@@ -6,7 +6,7 @@ import { brightness, lampGuarded, nearestLamp, nearWaylamp } from "../hush";
 import { isDimmed, isLamp, setDimmed } from "../variants";
 import { approach, len2, len3, sin, cos, yawTo, turn } from "../num";
 import type { Sim } from "../sim";
-import { act, blow, face, fall, far, feel, fly, flyTo, goTo, groundBelow, holds, inLight, makerSeen, runFrom, sees, wander, type Behaviour, type Creature } from "./brain";
+import { act, blow, face, fall, far, feel, fly, flyTo, goTo, groundBelow, holds, inLight, makerSeen, maul, runFrom, sees, wander, type Behaviour, type Creature } from "./brain";
 
 /** Veils and sparks fade once day has come, unless they are deep underground. */
 export function fades(sim: Sim, c: Creature): boolean {
@@ -46,8 +46,8 @@ export const zombie: Behaviour = {
   think(sim, c, d) {
     const p = sim.player, def = CREATURES.zombie;
     if (!hunts(sim, c, d, SIGHT)) { wander(sim, c, def.walk, 9, { wade: true, drawn: scent(sim, c, d) }); return; }
-    if (blow(sim, c, p, d)) { face(sim, c, p.x, p.z, "strike"); return; }
-    if (d > holds("zombie") || Math.abs(p.y - c.y) > 1.6) goTo(sim, c, p.x, p.y, p.z, def.run, true); else face(sim, c, p.x, p.z, c.cool > def.pause - 0.35 ? "strike" : "idle");
+    if (maul(sim, c, p, d, def.run)) return;
+    if (d > holds("zombie") || Math.abs(p.y - c.y) > 1.6) goTo(sim, c, p.x, p.y, p.z, def.run, true); else face(sim, c, p.x, p.z);
   },
   struck: roused,
 };

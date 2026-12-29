@@ -1,5 +1,5 @@
 /** Shared body and mind parts for every creature. Each kind adds its own `think` on top, at 20 Hz. */
-import type { ActionId, CreatureKind, Vec3 } from "../../contract";
+import { ZOMBIE_WINDUP, type ActionId, type CreatureKind, type Vec3 } from "../../contract";
 import { blockDef } from "../../content/blocks";
 import { CREATURES } from "../../content/creatures";
 import type { Sim } from "../sim";
@@ -211,13 +211,45 @@ export function openReach(sim: Sim, c: Creature, p: Vec3, high: number): boolean
   }
   return true;
 }
-/** A blow at the maker, if one is due and in reach, and never through a wall or a closed door. Wolves of theirs take note of who it was. */
+/** Whether a blow would arrive: near enough, about as high, and never through a wall or a closed door. */
+function reaches(sim: Sim, c: Creature, p: Maker, d: number, most: number): boolean {
+  if (d > most || p.y > c.y + CREATURES[c.kind].height + 0.4 || p.y + BODY.height < c.y - 0.4) return false;
+  return openReach(sim, c, p, BODY.eye) || openReach(sim, c, p, BODY.height / 2);
+}
+/** A blow at the maker, if one is due and in reach. Wolves of theirs take note of who it was. */
 export function blow(sim: Sim, c: Creature, p: Maker, d: number, push = 6): boolean {
   const def = CREATURES[c.kind];
-  if (c.cool > 0 || d > holds(c.kind) + 0.12 || p.y > c.y + def.height + 0.4 || p.y + BODY.height < c.y - 0.4) return false;
-  if (!openReach(sim, c, p, BODY.eye) && !openReach(sim, c, p, BODY.height / 2)) return false;
+  if (c.cool > 0 || !reaches(sim, c, p, d, holds(c.kind) + 0.12)) return false;
   c.cool = def.pause; act(sim, c, "strike"); c.actionTick = sim.tick;
   if (harm(sim, p, def.harm, "hit", c.x, c.z, push, c.kind)) sim.defend(p, c);
+  return true;
+}
+/** Seconds before the end of that from which it turns after nobody, and seconds it stays bent over the blow. */
+const BOUND = 0.15, SPENT = 0.2;
+/** Metres it comes nearer than its arm's length for a blow, and how far beside a body its hands still find it. */
+const LUNGE = 0.2, WIDE = 0.25;
+const mauls = (c: Creature): boolean => c.mood === "maul" || c.mood === "spent";
+/**
+ * A blow with the whole body behind it: the arms go up, it comes on, and what stands before it when they are down is hurt. Whoever is out of
+ * the way by then, behind a wall or behind a raised shield, is not. The pause begins with the arms, so blows follow each other as fast as ever.
+ * True for as long as it is at it. All it has to remember is in `mood`, `clock` and the place it goes for, which every save knows.
+ */
+export function maul(sim: Sim, c: Creature, p: Maker, d: number, speed: number, push = 6): boolean {
+  const def = CREATURES[c.kind];
+  if (c.mood === "spent" && c.clock < SDT / 2) feel(c, "idle", 0);
+  if (!mauls(c)) {
+    if (c.cool > 0 || Math.abs(wrap(yawTo(p.x - c.x, p.z - c.z) - c.yaw)) > 0.6 || !reaches(sim, c, p, d, holds(c.kind) + 0.12)) return false;
+    c.cool = def.pause; feel(c, "maul", ZOMBIE_WINDUP); act(sim, c, "strike"); c.actionTick = sim.tick;
+  }
+  const comes = c.mood === "maul";
+  if (comes && c.clock > BOUND + SDT / 2) { c.tx = p.x; c.tz = p.z; }
+  // Slower the nearer it is, so that it ends before them and not in them.
+  walk(sim, c, yawTo(c.tx - c.x, c.tz - c.z), comes ? clamp((far(c, p.x, p.z) - holds(c.kind) + LUNGE) / (2 * SDT), 0, speed) : 0, { wade: true, turn: 9 });
+  if (!comes || c.clock >= SDT / 2) return true;
+  feel(c, "spent", SPENT);
+  const dx = p.x - c.x, dz = p.z - c.z, s = sin(c.yaw), k = cos(c.yaw);
+  const before = dx * s + dz * k < 0 && Math.abs(dx * k - dz * s) < BODY.half + WIDE;
+  if (before && reaches(sim, c, p, len2(dx, dz), holds(c.kind)) && harm(sim, p, def.harm, "hit", c.x, c.z, push, c.kind)) sim.defend(p, c);
   return true;
 }
 /** Room that whoever attacks leaves between two bodies: an arm's length, so that everybody sees in full what hits them. */
@@ -236,7 +268,7 @@ export function elbow(sim: Sim, c: Creature): void {
     ax += (l > 0.01 ? dx / l : side) * k; az += (l > 0.01 ? dz / l : 0) * k;
   };
   for (const o of sim.creatures) if (o !== c && !CREATURES[o.kind].flies) from(o.x, o.y, o.z, half + girth(o), c.id > o.id ? 1 : -1);
-  if (p.health > 0 && !p.ride) { const x = ax, z = az; from(p.x, p.y, p.z, foe ? holds(c.kind) - 0.05 : half + BODY.half, 1); if (foe && (x !== ax || z !== az)) fast = YIELDS; }
+  if (p.health > 0 && !p.ride) { const x = ax, z = az; from(p.x, p.y, p.z, foe ? holds(c.kind) - 0.05 - (mauls(c) ? LUNGE : 0) : half + BODY.half, 1); if (foe && (x !== ax || z !== az)) fast = YIELDS; }
   if (!ax && !az) return;
   const l = Math.max(1, len2(ax, az)), b = { x: c.x, y: c.y, z: c.z, half, height: boxOf(c).height };
   moveBody(sim.world, b, ax / l * fast * SDT, 0, az / l * fast * SDT, 0, false);

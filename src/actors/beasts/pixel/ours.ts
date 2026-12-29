@@ -1,6 +1,6 @@
 /** Emberwisp, Hushling and the Dimming as painted boxes. What burns or is torn comes on flat plates with holes. */
 import { clamp01, ease, pulse, spell } from "../../rig/pose";
-import { gust, spit } from "../../dangers/blows";
+import { drawnIn, gust, spit } from "../../dangers/blows";
 import { coat, draw, speck, where, type Box, type BoxModel, type Paint } from "./box";
 
 // --- emberwisp: a coal with a hot stare, in four plates of fire that change their picture ---
@@ -86,7 +86,10 @@ export const dimming: BoxModel = {
   ],
   move(p, b) {
     const { t, action } = b, on = (a: typeof action) => action === a, go = clamp01(b.speed / 2.2), dead = on("die") || on("rest") ? ease(t / 2.4) : 0, { up, slap } = gust(b), reel = on("hurt") ? pulse(t, 0.06, 0.8, 0.6) : 0, over = on("special") ? ease(t / 0.9) : 0, breath = Math.sin(t * 1.15);
-    p.shift(D.body, 0, (1.5 + 1.5 * breath) * (1 - dead) - 5 * over - 33 * dead, 5 * slap - 6 * reel); p.stretch(D.body, 1 + 0.35 * dead, 1 - 0.75 * dead, 1 + 0.35 * dead); p.turn(D.body, 0.06 + 0.1 * go - 0.14 * up + 0.34 * slap - 0.3 * reel + 0.28 * over, 0, 0.03 * Math.sin(t * 0.62));
+    const vanish = dead ? drawnIn(t) : 0, span = 1 - 0.99 * vanish;
+    p.shift(D.body, 0, (1.5 + 1.5 * breath) * (1 - dead) - 5 * over - 19 * vanish, 5 * slap - 6 * reel);
+    p.stretch(D.body, span, span, span);
+    p.turn(D.body, 0.06 + 0.1 * go - 0.14 * up + 0.34 * slap - 0.3 * reel + 0.28 * over, 2.8 * vanish, 0.03 * Math.sin(t * 0.62));
     p.turn(D.head, 0.12 + 0.05 * breath + 0.2 * over - 0.2 * reel, 0.14 * Math.sin(t * 0.5), 0.3 * spell(t, 9.5, 5, 2.6, 0.25) * (on("idle") ? 1 : 0)); p.turn(D.low, 0.1 * go + 0.04 * Math.sin(t * 0.8 - 1) - 0.2 * slap - 0.18 * over, 0, 0); p.turn(D.hem, 0.14 * go + 0.05 * Math.sin(t * 0.8 - 1.8), 0, 0);
     for (const [a, f, s] of [[D.armLeft, D.foreLeft, 1], [D.armRight, D.foreRight, -1]] as const) { const high = s < 0 ? up : up * 0.4, hit = s < 0 ? slap : slap * 0.4; p.turn(a, 0.1 + Math.sin(b.stride * 1.4 + s) * 0.3 * go + Math.sin(t * 0.9 + s) * 0.05 - 2 * high - 0.8 * hit - 0.7 * over, 0, s * (0.12 + 0.5 * over * (1 - ease((t - 0.7) / 0.8)))); p.turn(f, -0.55 - 0.4 * high + 0.3 * hit - 0.3 * over); }
     for (const [f, s] of [[D.feelLeft, 1], [D.feelRight, -1]] as const) p.turn(f, 0.08 * Math.sin(t * 1.3) - 0.3 * slap, s * 0.35, s * 0.06 * Math.sin(t * 1.1));

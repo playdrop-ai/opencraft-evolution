@@ -6,7 +6,7 @@
 
 OpenCraft Evolution is an open source block sandbox. Build a cabin before night falls, dig down to a river of lava or fly
 over a town your friends built. Press **F1–F4** or tap the brush to see the same world in Pixel, Voxel, Toon and Real.
-Your friends can each choose a different look. Start in first person and press **N** or use **Looks** to see your PlayDrop avatar.
+Your friends can each choose a different look. Start in first person and press **N** or use **Looks** to see your PlayDrop avatar. PlayDrop uses your equipped skin when supported. Guest players start as Josh or Nat. The standalone game and players waiting for the Avatar Kit use the two built-in builders.
 
 The game runs on desktop and mobile. You can play solo without signing in. There are no ads or purchases.
 
@@ -150,7 +150,7 @@ The package includes the [store art](tools/listing/art.md), screenshots, transla
 The checked-in catalogue defaults to private. To prepare a public copy after building, run
 `node tools/package.mjs --public`. Add `--trailer /path/to/opencraft.mp4` for landscape,
 `--trailer-portrait /path/to/phone.mp4` for portrait, or both.
-The [film rig](tools/film/README.md) records the game. [Reproduce all four trailers](tools/film/AFTERLIGHT.md) from gameplay. Rendered video stays outside Git.
+The [film rig](tools/film/README.md) records the game. [Record the four trailers](tools/film/HORIZON.md) with the separately supplied PlayDrop cast. Rendered video stays outside Git.
 
 ### Local multiplayer
 

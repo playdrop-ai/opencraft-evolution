@@ -16,7 +16,7 @@ export const TOUCHED = {
     "core.camera": ["far"], "core.caps": ["backend", "hdr"], "core.quality": ["tier", "mobile"],
     "core.resolution": ["sample", "scale"], "core.breather": ["breathe"], "core.around": ["reset"], "core.compositor": ["set", "quad"], "core.device": ["renderer"],
     "core.styles": ["render", "draw", "prepare", "slots", "active", "lastFrame", "qualityChanged", "get"], "core.styles.slots.pixel": ["target?"],
-    land: ["world", "take", "stream", "settled", "regions"], "land.world": ["work", "get", "top", "setBlock", "raycast", "hash", "progress"], actors: ["dye", "orders", "ready"],
+    land: ["world", "take", "stream", "settled", "regions"], "land.world": ["work", "get", "top", "setBlock", "raycast", "hash", "progress"], actors: ["dye", "orders", "ready", "people"],
     session: ["sim", "pace", "shared", "advance", "view", "command"], "session.pace": ["advance", "alpha"],
     "session.sim": ["tick", "dayTick", "step", "drain", "view", "player", "creatures", "waylamps", "world", "addCreature", "setBlock", "hash", "pace", "paces", "cue", "newId"],
     "session.sim.player": [...BODY, "id", "ride", "flying", "peak", "slots", "slot", "health", "food", "air", "ground", "action", "actionTick", "stride", "gesture", "gestureEnd"],

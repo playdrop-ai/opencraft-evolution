@@ -10,7 +10,8 @@ function scene() {
   const w = new FakeWorld(), sim = quietSim(w), p = sim.player;
   sim.dayTick = 14000;
   give(sim, 0, "iron_sword");
-  const c = sim.addCreature("zombie", .5, FLOOR + 1, -2);
+  // Its near surface is 1.48 m from the hand's aiming ray.
+  const c = sim.addCreature("zombie", .5, FLOOR + 1, -1.28);
   c.ground = true;
   return { w, sim, p, c };
 }

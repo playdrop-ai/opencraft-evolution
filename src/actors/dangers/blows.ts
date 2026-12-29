@@ -4,6 +4,9 @@
  */
 import { ease, pulse, type Beat } from "../rig/pose";
 
+/** A lit Waylamp draws the Dimming into a spark. */
+export const drawnIn = (time: number): number => ease((time - 0.12) / 1.42);
+
 /** Fire drawn in, 0..1, and then thrown out. */
 export function spit(b: Beat): { draw: number; out: number } {
   if (b.action === "special" || b.action === "strike" || b.action === "shoot") return { draw: pulse(b.t, 0.35, 0.8, 0.14), out: ease((b.t - 0.68) / 0.12) };

@@ -211,6 +211,9 @@ describe("living", () => {
     };
     await until("the end of it", () => !sim.creatures.some((k) => k.id === c.id), 12000);
     await until("both to see it gone", () => [b, o].every((x) => !x.sim.creatures.some((k) => k.id === c.id)));
+    // Bot plans run just before step. The final hit and defeat can be emitted
+    // in the same step that retires the actor, before the next plan can drain it.
+    heard.push(...o.sim.drain());
     // At 100 ms round trip, the response used to arrive during the return.
     // The blade should still be crossing the target when the hit is shown.
     expect(received.length).toBeGreaterThan(0);
@@ -220,7 +223,7 @@ describe("living", () => {
     }
     expect(own.some(e => e.type === "hit" && e.target === c.id && e.striker === b.sim.player.id)).toBe(true);
     expect(heard.some(e => e.type === "hit" && e.target === c.id && e.striker === 0)).toBe(true);
-    expect(heard.some((e) => e.type === "defeated")).toBe(true);
+    expect(heard.some((e) => e.type === "defeated" && e.target === c.id)).toBe(true);
   }, 300_000);
 
   it("tells everyone when a Waylamp is lit again", async () => {

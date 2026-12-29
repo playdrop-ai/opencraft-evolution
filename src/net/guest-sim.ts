@@ -28,7 +28,8 @@ import { quantize, type InputTick } from "./inputs";
 import type { Ledger } from "./ledger";
 import type { BoxState, Crack, CrewMember, FarEvent, LampSite, PackState, Profile, Saying, Welcome } from "./messages";
 import { itemNumber, itemOf, motionBits, setMotionBits, type Picture, type SelfState, type ThingState } from "./picture";
-import { Playout, Track, blank, type Shown } from "./playout";
+import { Blow, Playout, Track, blank, type Shown } from "./playout";
+import { HandMarks } from "./hand-marks";
 import type { SharedCue, SignBatch } from "./signs";
 
 /** Where the maker stood after one input tick, and what its hands did to its motion in that tick. */
@@ -85,7 +86,7 @@ export class GuestSim extends Sim {
   /** True while the connection is down: the maker stands still, because nothing it does would count. */
   frozen = false;
   /** Input ticks waiting to be sent. */
-  outgoing: InputTick[] = [];
+  outgoing: (InputTick & { strikeSeen?: number })[] = [];
   /** Called after every tick, so whoever owns the connection can send. */
   onTick: (() => void) | null = null;
   crew: readonly CrewMember[] = [];
@@ -102,6 +103,8 @@ export class GuestSim extends Sim {
   private readonly ghosts = new Map<number, Creature>();
   private readonly piles = new Map<number, Drop>();
   private readonly shown = new Map<number, Shown>();
+  /** The newest blow of every zombie that has struck in sight. */
+  private readonly blows = new Map<number, Blow>();
   private readonly everyone: ActorView[] = [];
   private readonly friends: ActorView[] = [];
   private pack: number[] | null = null; private box: (BoxState & { at: number }) | null = null; private bagSeq = 0;
@@ -121,7 +124,13 @@ export class GuestSim extends Sim {
   /** Where on its way each friend sets down the next foot, and when a crack a friend makes was last a stroke. */
   private readonly treads = new Map<number, number>();
   private readonly strokes = new Map<string, number>();
-  private blade: { start: number; item: string; target: number; reply: number } | null = null;
+  private readonly handMarks = new HandMarks();
+  private readonly impacts: {
+    at: number;
+    hit: Extract<SimEvent, { type: "hit" }>;
+    end?: Extract<SimEvent, { type: "defeated" }>;
+  }[] = [];
+  private blade: { start: number; seq: number; item: string; target: number; reply: number; point?: Vec3 } | null = null;
   /** Whether drainCues() gives the steps of friends, and the warm air that catches them. They carry `by` and the place. */
   friendSteps = true;
   /** What is left of a correction, so the picture glides to the right place instead of jumping. */
@@ -147,9 +156,10 @@ export class GuestSim extends Sim {
     this.pack = w.pack.slots; this.box = null; this.bagSeq = this.lampSeq = this.mealSeq = this.castSeq = 0; this.containers.clear(); this.furnaces.clear(); this.open = null;
     this.lampsKnown = []; this.allLamps = []; this.takeLamps(w.lamps);
     this.blade = null;
+    this.impacts.length = 0;
     this.coming = []; this.treads.clear(); this.strokes.clear(); this.spoken.clear(); this.caught.clear();
     this.known = w.profile; this.adopt(w.profile);                            // after the lamps, which the guide looks at
-    this.tracks.clear(); this.ghosts.clear(); this.piles.clear(); this.shown.clear(); this.creatures = []; this.drops = []; this.shots = [];
+    this.tracks.clear(); this.ghosts.clear(); this.piles.clear(); this.shown.clear(); this.blows.clear(); this.creatures = []; this.drops = []; this.shots = [];
     this.playout.reset();
     // The room says which tick it heard last from this maker, and the next one follows it. A page that kept its own count
     // would be far ahead of a fresh room, or behind an older page of the same person, and neither would be listened to.
@@ -170,12 +180,14 @@ export class GuestSim extends Sim {
     const p = this.player;
     this.tick++;
     this.playout.advance(1, this.clock());
+    if (this.impacts.length) this.giveImpacts();
     p.px = p.x; p.py = p.y; p.pz = p.z; p.pyaw = p.yaw; p.ppitch = p.pitch; p.pease = p.ease; this.pace(p);
     const mount = p.ride ? this.ghosts.get(p.ride) : undefined;
     if (mount) this.pace(mount);
     if (!this.frozen && this.ready(commands)) this.act(input, this.early.length ? this.early.splice(0, ORDERS) : commands);
     this.dayTick = (this.dayTick + 1) % DAY_TICKS;
     if (this.tick % SLOW_TICK === 0) this.slow();
+    if (this.blows.size) this.showBlows();
     // Something was counted here just now, by the hands or by the guide. It stands until the room has played this tick.
     const count = this.count();
     if (count !== this.counted) { this.counted = count; this.countSeq = this.seq; this.countSure = 0; }
@@ -198,7 +210,8 @@ export class GuestSim extends Sim {
   private act(raw: PlayerInput, commands: readonly Command[]): void {
     const p = this.player, seq = ++this.seq, input = quantize(raw, seq), orders = commands.slice(0, ORDERS), bag = this.bagMark(), awake = this.awake();
     this.ledger.seq = seq;
-    this.outgoing.push({ input, commands: orders });
+    const pending: (typeof this.outgoing)[number] = { input, commands: orders };
+    this.outgoing.push(pending);
     p.yaw = input.yaw; p.pitch = input.pitch;
     if (input.slot !== p.slot) { p.slot = clamp(input.slot, 0, SLOT.pack - 1); p.meal = null; p.draw = 0; }
     const line = p.fishing;
@@ -211,12 +224,20 @@ export class GuestSim extends Sim {
       if (!p.ride) ride = 0;                                                  // climbing off is part of moving
       grapple = p.grapple;
       // Hands follow the room's rules on the picture this end sees; whatever they change is a guess until it answers.
+      const landing = p.stroke?.left === 1 ? p.stroke.target : undefined;
       useHands(this, p, input);
       // Take the aim at the start of the swing. The creature can move on
       // this client before the room resolves the attack against its history.
       const swing = p.stroke;
+      // The target may have moved ahead of the delayed world. Record
+      // the tick we aimed at now, before another input enters the batch.
+      const aimed = landing ?? (swing?.left === STRIKE_TICKS ? swing.target : undefined);
+      if (aimed !== undefined) {
+        const { at, latest } = this.playout, shown = this.blows.get(aimed)?.approach(at, latest);
+        if (shown !== undefined && shown > at) pending.strikeSeen = shown;
+      }
       if (swing?.left === STRIKE_TICKS && swing.item && this.meleeAim?.armed) {
-        this.blade = { start: this.tick, item: swing.item, target: swing.target, reply: Infinity };
+        this.blade = { start: this.tick, seq, item: swing.item, target: swing.target, reply: Infinity };
       }
       hooked = p.grapple !== grapple;
     }
@@ -314,6 +335,12 @@ export class GuestSim extends Sim {
       if (t.id === this.you) continue;
       const have = this.tracks.get(t.id);
       if (have) have.add(pic.tick, t); else this.tracks.set(t.id, new Track(pic.tick, t));
+      if (t.kind !== "zombie" || t.action !== "strike") continue;
+      let blow = this.blows.get(t.id);
+      if (!blow) this.blows.set(t.id, (blow = new Blow()));
+      // The room has already selected a target, even if someone else is
+      // closer by the time this snapshot arrives.
+      blow.begins(t.since, t.strikeTarget === this.you, this.playout.at, pic.tick);
     }
     for (const id of pic.gone) { const t = this.tracks.get(id); if (t) t.goneAt = pic.tick; }
     // The room keeps the time of day. Small differences are eased away, large ones (a night slept through) are not.
@@ -425,30 +452,66 @@ export class GuestSim extends Sim {
     super.cue({ type: "digStroke", block, amount: e.amount, x: e.x + 0.5, y: e.y + 0.5, z: e.z + 0.5, by: e.by } as SharedCue);
   }
 
+  private hitNow(e: Extract<SimEvent, { type: "hit" }>): void {
+    const c = this.ghosts.get(e.target);
+    if (c && e.amount > 0) c.hurt = 1;
+    this.emit(e);
+  }
+
+  /** Other players are shown in the recent past. A hit, its flash and a
+   * possible death all belong to the same frame as the edge of the blade. */
+  private giveImpacts(): void {
+    let keep = 0;
+    for (const row of this.impacts) {
+      if (row.at > this.playout.at) { this.impacts[keep++] = row; continue; }
+      this.hitNow(row.hit);
+      if (row.end) this.emit(row.end);
+    }
+    this.impacts.length = keep;
+  }
+
   takeEvents(list: readonly FarEvent[]): void {
     for (const e of list) {
-      if (e.type === "digProgress") this.strokeOf(e as Crack);
+      if (e.type === "digProgress") {
+        const track = this.tracks.get((e as Crack).by);
+        this.strokeOf(e as Crack);
+        if (track && e.amount > 0) this.handMarks.dug(track, this.playout.latest, e, this.world);
+      }
       if (e.type === "pickup" || e.type === "fainted" || e.type === "dawn") this.more = true;
       if (e.type === "pickup") { this.gained(e.item, e.count); continue; }     // counts it, finds its cards and tells the HUD
       if (e.type === "fainted") { this.stats.faints++; this.player.meal = null; if (e.lost) this.player.fallen = { x: e.x, y: e.y, z: e.z, minutes: DROP.fell / 60 }; }
       if (e.type === "hurt" && e.target === this.you) this.struck();
       if (e.type === "dawn") this.stats.dawns++;
       if (e.type === "hit") {
-        const c = this.ghosts.get(e.target);
-        if (c && e.amount > 0) c.hurt = 1;
-        if (e.striker !== undefined) {
+        const { contactTick, ...hit } = e;
+        if (hit.striker === undefined) {
+          this.hitNow(hit.target === this.you ? { ...hit, target: this.player.id } : hit);
+        } else if (hit.striker === this.you) {
           const b = this.blade;
-          if (b && e.striker === this.you && e.target === b.target && this.tick - b.start >= STRIKE_TICKS && b.reply === Infinity) b.reply = (this.tick + 1 - b.start) / TICK_HZ;
-          this.emit({ ...e, striker: e.striker === this.you ? this.player.id : 0 });
-          continue;
+          if (b && hit.target === b.target && this.tick - b.start >= STRIKE_TICKS && b.reply === Infinity) {
+            b.reply = (this.tick + 1 - b.start) / TICK_HZ;
+            b.point = hit;
+          }
+          this.hitNow({ ...hit, striker: this.player.id });
+        } else {
+          const track = this.tracks.get(hit.striker), at = contactTick ?? this.playout.latest;
+          if (track?.last.kind === "maker") this.handMarks.hit(track, at, hit);
+          const far = { ...hit, striker: 0 };
+          if (track && at > this.playout.at && this.impacts.length < MOST_EVENTS) this.impacts.push({ at, hit: far });
+          else this.hitNow(far);
         }
+        continue;
       }
-      this.emit((e.type === "hit" || e.type === "hurt") && e.target === this.you ? { ...e, target: this.player.id } : e);
+      if (e.type === "defeated") {
+        const strike = this.impacts.findLast(row => row.hit.target === e.target);
+        if (strike) { strike.end = e; continue; }
+      }
+      this.emit(e.type === "hurt" && e.target === this.you ? { ...e, target: this.player.id } : e);
     }
     if (this.more) this.counted = this.count();                              // the room's own news is nothing it still has to answer
   }
 
-  /** The room says that something hurt: whatever the hands were at is over there, so it is here as well. */
+  /** Mirror the room's interrupted use and preserve simultaneous strikes. */
   private struck(): void {
     const p = this.player;
     p.hurt = 1; p.meal = null; p.draw = 0; p.fishing = p.grapple = null;
@@ -459,6 +522,9 @@ export class GuestSim extends Sim {
   private reconcile(s: SelfState): void {
     if (s.ack < this.base) return;                                            // about the time before this connection
     this.answered = s.ack;
+    // The room tells of a hit before it answers the tick of the contact. An answer without one is a miss, and nothing holds the blade any longer.
+    const b = this.blade;
+    if (b && b.reply === Infinity && s.ack >= b.seq + STRIKE_TICKS) b.reply = (this.tick + 1 - b.start) / TICK_HZ;
     const p = this.player;
     while (this.past.length && this.past[0].seq < s.ack) this.past.shift();
     const then = this.past[0]?.seq === s.ack ? this.past.shift()! : null, waiting = this.past.length;
@@ -544,13 +610,15 @@ export class GuestSim extends Sim {
   private showOthers(): void {
     const at = this.playout.at + SLOW_TICK, creatures: Creature[] = [], drops: Drop[] = [], ride = this.player.ride;
     for (const [id, track] of this.tracks) {
-      if (track.goneAt <= at) { this.tracks.delete(id); this.ghosts.delete(id); this.piles.delete(id); this.shown.delete(id); continue; }
+      const pending = this.impacts.length > 0 && this.impacts.some(row => row.hit.target === id);
+      if (track.goneAt <= at && !pending) { this.tracks.delete(id); this.ghosts.delete(id); this.piles.delete(id); this.shown.delete(id); this.blows.delete(id); continue; }
       const kind = track.last.kind;
       if (kind === "maker" || track.from > at + 1) continue;
       let v = this.shown.get(id);
       const fresh = !v;
       if (!v) this.shown.set(id, (v = blank(track.last)));
-      track.sample(at, v, this.playout.latest);
+      const blow = kind === "zombie" ? this.blows.get(id) : undefined;
+      track.sample(blow?.approach(at, this.playout.latest) ?? at, v, this.playout.latest);
       const s = v.state;
       if (kind === "thing") {
         let d = this.piles.get(id);
@@ -578,11 +646,30 @@ export class GuestSim extends Sim {
       if (!fresh) this.pace(c);
       c.px = fresh ? v.x : c.x; c.py = fresh ? v.y : c.y; c.pz = fresh ? v.z : c.z; c.pyaw = fresh ? v.yaw : c.yaw; c.ppitch = fresh ? v.pitch : c.pitch;
       c.x = v.x; c.y = v.y; c.z = v.z; c.yaw = v.yaw; c.pitch = v.pitch; c.vx = v.vx; c.vy = v.vy; c.vz = v.vz; c.stride = v.stride;
-      c.action = s.action; c.actionTick = this.tick + SLOW_TICK - (at - s.since); c.hurt = Math.max(v.hurt, c.hurt - SDT * 3);
+      c.action = s.action; c.actionTick = this.tick + SLOW_TICK - (at - s.since); c.hurt = Math.max(pending ? 0 : v.hurt, c.hurt - SDT * 3);
     }
     const own = ride ? this.ghosts.get(ride) : undefined;
     if (own && !creatures.includes(own)) creatures.push(own);
     this.creatures = creatures; this.drops = drops;
+  }
+
+  /** Match a strike on this player to the room's damage clock. Observers
+   * see both bodies on the usual delayed track. */
+  private showBlows(): void {
+    const { latest } = this.playout, now = this.playout.now(this.clock());
+    for (const [id, blow] of this.blows) {
+      const c = this.ghosts.get(id), track = this.tracks.get(id), past = this.shown.get(id)?.state;
+      if (!c || !track || !past) continue;
+      const { last } = track, strikes = last.action === "strike";
+      if (strikes && blow.mine && last.since === blow.since) {
+        c.action = "strike";
+        c.actionTick = this.tick - (blow.hands(now, latest, track.goneAt) - blow.since);
+      } else if (past.action === "strike" && past.since <= blow.ahead) {
+        // Don't replay a completed or interrupted strike as the track catches up.
+        c.action = strikes ? "idle" : last.action;
+        c.actionTick = this.tick - Math.max(0, strikes ? 0 : now - last.since);
+      }
+    }
   }
 
   /** The other makers as they are drawn now: id, name, place and pose. */
@@ -592,7 +679,12 @@ export class GuestSim extends Sim {
     const v = super.view(alpha), a = clamp(alpha, 0, 1), s = this.shove, list = this.everyone, at = this.playout.at + a;
     const dx = lerp(s.px, s.x, a), dy = lerp(s.py, s.y, a), dz = lerp(s.pz, s.z, a), me = v.actors[0];
     const b = this.blade;
-    if (b && me.action === "strike" && me.held === b.item && this.player.actionTick === b.start) me.actionTime = bladeTime(me.actionTime, b.reply);
+    // A blade that met nothing here has no reply to wait for. Should the room count a hit after all, it is still
+    // heard and seen where it was, but the swing is through by then and does not go back.
+    if (b && !me.missed && me.action === "strike" && me.held === b.item && this.player.actionTick === b.start) {
+      me.actionTime = bladeTime(me.actionTime, b.reply);
+      if (b.point) me.contact = b.point;
+    }
     // Everybody sees the body that their friends see.
     me.avatar = avatarOf(this.you, this.crew.find((c) => c.id === this.you)?.skin);
     me.x += dx; me.y += dy; me.z += dz; v.eye.x += dx; v.eye.y += dy; v.eye.z += dz;
@@ -605,6 +697,8 @@ export class GuestSim extends Sim {
       if (!w) this.shown.set(id, (w = blank(track.last)));
       track.sample(at, w, this.playout.latest);
       this.friends[n] = paint(this.friends[n], w, (at - w.state.since) / 60, this.crew.find((c) => c.id === id));
+      this.friends[n].contact = this.handMarks.at(track, this.friends[n], w.state.since, this.world);
+      this.friends[n].missed = w.state.action === "strike" && !this.friends[n].contact && this.friends[n].actionTime >= STRIKE_AT;
       list.push(this.friends[n++]);
     }
     this.friends.length = n;

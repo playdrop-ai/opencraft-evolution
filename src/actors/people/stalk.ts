@@ -8,6 +8,8 @@
  */
 import type { ActionId, ActorView } from "../../contract";
 import type { ActionDef, KeyPose } from "./kit-types";
+import { falls, LANDS, STEP } from "./maul";
+import { recoverPace, slidingBack } from "./recoil";
 
 type P = [number, number, number];
 const FIELDS = ["handR", "handL", "elbowR", "elbowL", "wristR", "wristL", "spine", "head", "hips", "footR", "footL"] as const;
@@ -21,8 +23,6 @@ const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x)), 
 const THEIRS: ReadonlySet<ActionId> = new Set<ActionId>(["die", "rest", "swim", "climb", "ride", "glide", "sit", "dig", "place", "eat", "block"]);
 /** Seconds from one bearing into another. A blow has to come at once, calm may take its time. */
 const INTO: Record<Mood, number> = { maul: 0.09, aim: 0.18, prowl: 0.26 };
-/** When the hands arrive, in seconds after the blow began: that of the shared `maul`. */
-const LANDS = 0.2;
 /** How far an archer turns away from what he aims at, hips and back together, in degrees. */
 const ASIDE = { hips: -34, back: -28 };
 /** Metres a second of a shove that is felt in full. */
@@ -31,7 +31,7 @@ const SHOVE = 2.6;
 const LEGS = 30;
 
 /** A weight on a spring. `push` is what else pulls at it. Returns how hard it was pulled in all. */
-class Sway {
+export class Sway {
   x = 0; v = 0;
   constructor(private readonly pace: number, private readonly loss: number) {}
   step(dt: number, push = 0): number { const a = push - this.pace * this.pace * this.x - 2 * this.loss * this.pace * this.v; this.v += a * dt; this.x += this.v * dt; return a; }
@@ -78,7 +78,8 @@ export class Stalk {
   step(a: ActorView, dt: number, speed: number, phase: number): ActionDef | null {
     // A long step is somebody who comes into view: they are in the middle of it and nothing swings.
     const fresh = dt > 0.25; this.clock += dt; this.blow(a, fresh ? 0 : dt); if (fresh) { for (const s of [this.back, this.tilt, this.twist, this.neck, this.knees]) s.still(); this.stun = this.open = 0; }
-    this.stun = Math.max(0, this.stun - dt); this.pace = fresh ? speed : this.pace + ((this.stun > 0 ? 0 : speed) - this.pace) * (1 - Math.exp(-dt * (this.stun > 0 ? 24 : 30)));
+    this.stun = Math.max(!fresh && slidingBack(a, this.age) ? dt : 0, this.stun - dt);
+    this.pace = fresh ? speed : this.age < .8 ? recoverPace(this.pace, speed, dt, this.reels, 30) : this.pace + (speed - this.pace) * (1 - Math.exp(-30 * dt));
     if (THEIRS.has(a.action)) { this.sink = 0; return null; }
     const mood: Mood = a.action === "strike" ? "maul" : a.action === "shoot" || (a.draw ?? 0) > 0 ? "aim" : "prowl";
     if (mood !== this.mood) { this.mood = mood; this.since = 0; for (const f of FIELDS) set(this.was[f], ...this.now[f]); this.was.hipsYaw = this.now.hipsYaw; }
@@ -99,11 +100,11 @@ export class Stalk {
     set(w.handR, 0.02 + 0.03 * b, 0.2 + 0.05 * a, 0.85); set(w.handL, 0.3 + 0.04 * a, -0.16 + 0.05 * b, 0.66); set(w.elbowR, 0.8, -0.7, -0.3); set(w.elbowL, 0.95, -0.55, -0.2);
     set(w.wristR, 0, -0.9, 0.38); set(w.wristL, -0.3, -0.85, 0.3); this.fingers(0.5 + 0.1 * a, 0.46 + 0.1 * b, 0.2, 0.2);
   }
-  /** Both arms up and wide, then down with the whole back behind them and a step into it. Hands land at `LANDS`, as in every look. */
+  /** Both arms up and wide, then down with the whole back behind them and a long step into it. Hands land at `LANDS`, as in every look. */
   private maul(t: number): void {
-    const w = this.want, down = clamp(t / LANDS) ** 1.35, past = ease((t - LANDS) / 0.18), at = (p: P, up: P, low: P): void => set(p, up[0] + (low[0] - up[0]) * down, up[1] + (low[1] - up[1]) * down, up[2] + (low[2] - up[2]) * down);
-    at(w.handR, [0.2, 0.7, 0.5], [-0.06, 0.14, 0.9]); at(w.handL, [0.26, 0.58, 0.52], [-0.02, 0.06, 0.86]); at(w.wristR, [0, -0.5, 1], [0, -1, 0.15]); at(w.wristL, [0, -0.5, 1], [0, -1, 0.15]); set(w.elbowR, 0.95, -0.35, -0.2); set(w.elbowL, 0.95, -0.35, -0.2);
-    at(w.spine, [-3, -11, 2], [30, 7, 3]); at(w.head, [3, 2, -8], [-24, -2, -6]); at(w.hips, [0, -0.02, -0.05], [0, -0.1, 0.12]); at(w.footL, [0.03, 0.03, 0.05], [0.03, 0, 0.2]); set(w.footR, 0.05, 0, -0.1); w.hipsYaw = 0;
+    const w = this.want, down = falls(t), past = ease((t - LANDS) / 0.18), at = (p: P, up: P, low: P): void => set(p, up[0] + (low[0] - up[0]) * down, up[1] + (low[1] - up[1]) * down, up[2] + (low[2] - up[2]) * down);
+    at(w.handR, [0.2, 0.7, 0.5], [-0.1, 0.28, 0.97]); at(w.handL, [0.26, 0.58, 0.52], [-0.06, 0.2, 0.96]); at(w.wristR, [0, -0.5, 1], [0, -0.7, 0.7]); at(w.wristL, [0, -0.5, 1], [0, -0.7, 0.7]); set(w.elbowR, 0.95, -0.35, -0.2); set(w.elbowL, 0.95, -0.35, -0.2);
+    at(w.spine, [-6, -11, 2], [32, 4, 3]); at(w.head, [5, 2, -8], [-24, -2, -6]); at(w.hips, [0, -0.02, -0.06], [0, -STEP.down, STEP.ahead]); at(w.footL, [0.03, 0.03, 0.05], [0.03, 0, STEP.foot]); set(w.footR, 0.05, 0, -0.1); w.hipsYaw = 0;
     w.handR[1] -= 0.12 * past; w.handL[1] -= 0.12 * past; w.spine[0] += 3 * past; this.fingers(0.24 + 0.5 * down, 0.24 + 0.5 * down, 0.15 + 0.3 * down, 0.15 + 0.3 * down);
   }
   /** An archer on the way: low, one shoulder first, the bow held off the ground before him. Now and then a joint of the neck snaps over. */

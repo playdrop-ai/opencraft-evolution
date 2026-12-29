@@ -15,6 +15,7 @@
  *   conflict  another device saves first
  *   recovery  interrupted renderer downloads and a stalled cloud save
  *   looks     four looks and both cameras in one world, then force WebGL 2 and check sampler counts
+ *   profiles  optional local PlayDrop cast in the packaged game, requires OC_FILM_AVATARS (see tools/film/HORIZON.md)
  *   icons     worker-first icons and the on-demand fallback when workers are blocked
  *   adapter   an unusable first canvas and recovery on a fresh WebGL 2 canvas
  *   webgl     a browser without WebGPU refuses WebGL 2 briefly or for the whole visit
@@ -39,6 +40,7 @@ import { chromium, firefox, webkit } from "playwright-core";
 import { createServer as createVite } from "vite";
 import { keptBuild, laid, sameLand } from "./land.mjs";
 import { QUIET } from "./quiet.mjs";
+import { avatarFile } from "./film/lib/avatar-files.mjs";
 import { KEY, WAY } from "./ways.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), ".."), argv = process.argv.slice(2);
@@ -63,22 +65,34 @@ const base = `http://127.0.0.1:${port}`, rooms = `ws://127.0.0.1:${roomPort}`, p
 // ---- Servers -------------------------------------------------------------------------------------------------------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".mp4": "video/mp4", ".txt": "text/plain; charset=utf-8" };
 const RULES = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'";
+// Only the optional Avatar Kit exercise needs WebAssembly model decoding
+// and reads of embedded textures. Keep the original rules for every other page.
+const cast = wanted.includes("profiles") && process.env.OC_FILM_AVATARS;
+if (wanted.includes("profiles") && !cast) throw new Error("profiles needs OC_FILM_AVATARS. See tools/film/HORIZON.md");
+const castRules = RULES.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'").replace("connect-src 'self'", "connect-src 'self' blob:");
 const web = createServer();
 // The mock host comes from Vite, whose script opens a socket. It gets this server for that, not the one port that every Vite here would want.
 const cacheDir = await mkdtemp(join(tmpdir(), "oce-rehearse-"));
 process.once("exit", () => rmSync(cacheDir, { recursive: true, force: true }));
 const vite = await createVite({ root, logLevel: "error", appType: "mpa", cacheDir, server: { middlewareMode: true, hmr: { server: web }, watch: null } });
 web.on("request", (req, res) => {
-  const path = decodeURIComponent(new URL(req.url, base).pathname);
+  const url = new URL(req.url, base), path = decodeURIComponent(url.pathname);
+  if (cast && path.startsWith("/film-avatars/")) return void avatarFile(cast, path.slice("/film-avatars".length), res);
+  if (cast && path === "/play/profile-host.js") {
+    res.writeHead(200, { "content-type": TYPES[".js"] });
+    createReadStream(join(root, "tools/film/page/profile-host.js")).pipe(res); return;
+  }
   // The package names its files relatively, so it can stand in a folder of its own, as it does on a host.
   if (path === "/play/sdk-stand-in.js") { res.writeHead(200, { "content-type": TYPES[".js"] }); res.end("if (parent !== window && parent.mockPlaydrop) window.playdrop = parent.mockPlaydrop;"); return; }
   if (path.startsWith("/play/")) {
     const file = resolve(pack, path.slice(6) || "index.html");
     if (!file.startsWith(pack + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "content-security-policy": RULES, "cache-control": "no-store" });
+    const withKit = cast && url.searchParams.get("profiles") === "1" && path === "/play/index.html";
+    const standIn = withKit ? "profile-host.js" : "sdk-stand-in.js";
+    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "content-security-policy": withKit ? castRules : RULES, "cache-control": "no-store" });
     if (!file.endsWith("index.html")) { createReadStream(file).pipe(res); return; }
     // The one change to the package: the pretend SDK is there before the game asks for it.
-    const text = []; createReadStream(file).on("data", (d) => text.push(d)).on("end", () => res.end(Buffer.concat(text).toString("utf8").replace(/<head[^>]*>/i, (m) => `${m}<script src="./sdk-stand-in.js"></script>`)));
+    const text = []; createReadStream(file).on("data", (d) => text.push(d)).on("end", () => res.end(Buffer.concat(text).toString("utf8").replace(/<head[^>]*>/i, (m) => `${m}<script src="./${standIn}"></script>`)));
     return;
   }
   vite.middlewares(req, res, () => { res.writeHead(404); res.end(); });
@@ -125,10 +139,10 @@ class Player {
     page.on("request", (r) => { if (/^(http|ws)/.test(r.url())) this.asked.add(new URL(r.url()).host); });
   }
   /** `fields` are those of the mock host. Without them the page runs on its own. */
-  static async open(context, name, fields = null) {
+  static async open(context, name, fields = null, extra = "") {
     const p = new Player(await context.newPage(), name, !!fields);
     p.touch = await p.page.evaluate(() => navigator.maxTouchPoints > 0);
-    const page = gamePage + "&seed=7";
+    const page = gamePage + "&seed=7" + extra;
     const path = fields ? "/tools/mock-host.html?" + new URLSearchParams({ page, ...fields }) : page;
     await p.page.goto(base + path, { waitUntil: "commit" });
     return p;
@@ -696,6 +710,36 @@ const parts = {
     check("the first press reaches a world", await p.ask(() => !!window.__game.land?.world && !!window.__game.core?.running), `playing after ${at()} s`);
     await context.close();
   },
+};
+// An odd mock account defaults to Josh. It explicitly selects Nat, then
+// changes skin twice without reloading the world or leaving third person.
+if (cast) parts.profiles = async () => {
+  const context = await desk({ viewport: { width: 1330, height: 610 } });
+  try {
+    const p = await Player.open(context, "profiles", { player: 1 }, "&profiles=1");
+    await p.title(); await p.press(WAY.first); await p.playing({ direct: true });
+    await p.ask(() => { window.firstWorld = window.__game.land.world; });
+    await p.key("KeyN");
+    await p.until(() => !window.__game.rig.atEyes);
+    const fitted = async (skin, style, level) => {
+      await p.until(({ skin, style, level }) => {
+        const app = window.__game, a = app.session.sim.view(1).actors[0];
+        return app.stage === "play" && a?.avatar?.playdrop === skin && app.core.styles.active === style &&
+          !app.core.styles.switching && app.actors.people.wardrobe.profiles.get(skin, level)?.level === level;
+      }, { skin, style, level });
+      check(skin + " is fitted in " + style, await p.ask(() =>
+        window.__game.land.world === window.firstWorld && !window.__game.rig.atEyes));
+      await p.shot("profile-" + skin + "-" + style);
+    };
+    for (const [style, level] of [["pixel", 1], ["voxel", 3], ["toon", 4], ["real", 5]]) {
+      if (level !== 1) await p.ask((id) => window.__game.looks.pick(id), style);
+      await fitted("nat", style, level);
+    }
+    for (const skin of ["sol", "josh"]) {
+      await p.ask((id) => window.pickMockSkin(id), skin);
+      await fitted(skin, "real", 5);
+    }
+  } finally { await context.close(); }
 };
 // This exercise runs three renderers at once, including two graphics
 // backends on Chrome. Keep it opt-in on machines with limited graphics memory.

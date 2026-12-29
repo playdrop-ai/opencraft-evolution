@@ -16,6 +16,7 @@ import { gone } from "../lib/touched.mjs";
 import { Hands, Performer, blockCues, settle } from "./actors.js";
 import { SCENES } from "./scenes.js";
 import { Title } from "./title.js";
+import { Shutter } from "./shutter.js";
 
 const EYE = BODY.eye, NEAR = 0.05;
 /** Blocks around the camera that the sound can reach, see REACH in src/audio/space.ts. */
@@ -29,6 +30,7 @@ export class Stage {
     this.options = options;
     // No frame yet: while the scene is made ready nothing may count as the first one.
     this.frame = -Infinity; this.events = []; this.said = [];
+    this.shutter = shot.shutter === 3 ? new Shutter() : null;
     /** Milliseconds spent on each kind of work, for the report of a take. */
     this.cost = { draw: 0, read: 0, send: 0 };
     /** How much of the title is to be seen in every frame in which it is on, and who hides the rest. */
@@ -49,7 +51,12 @@ export class Stage {
   async open() {
     const { app, core, options } = this, { styles } = core, first = styles.active, lost = gone("App", app);
     if (lost.length) throw new Error(`The game has changed and no longer has what the rig needs of it: ${lost.join(", ")}. See tools/film/lib/touched.mjs`);
+    if (this.shot.profiles && options.draw.length) {
+      const { prepareProfiles } = await import("./profiles.js");
+      this.profiles = await prepareProfiles(app, this.shot.profiles, options.draw);
+    }
     clock.hold(this.shot.seedOfChance ?? 1);
+    this.profiles?.retain();
     app.clock = 0; app.last = clock.now; app.slowAt = 0;
     core.due = () => true; core.resolution.sample = () => false; core.autoTier = false;
     // In play, styles are built in the time that frames leave over. Here no frame comes until they are built.
@@ -62,7 +69,7 @@ export class Stage {
     this.present();
     let looks = [];
     /** Whether frames are drawn at all. A scout runs through a shot with closed eyes and opens them for its stills. */
-    this.show = (on) => { looks = on ? options.draw : []; };
+    this.show = (on) => { looks = on ? options.draw : []; this.drawing = on; };
     styles.render = (frame) => { styles.lastFrame = frame; this.view = frame; for (const id of looks) styles.draw(styles.slots[id], frame, null); };
     this.dress();
     await this.landed();
@@ -186,7 +193,14 @@ export class Stage {
       sim.view = (alpha) => { for (const p of this.cast) p.drawn(alpha); return view(alpha); };
     }
     const look = session.view.bind(session), hidden = new Set(shot.hidden);
-    session.view = () => { const v = look(); if (hidden.size) return { ...v, actors: v.actors.filter((a) => !hidden.has(a.name) && !(a.id === 1 && hidden.has(shot.maker.name))) }; if (shot.maker || session.shared || this.eyes) return v; return { ...v, actors: v.actors.slice(1), held: null }; };
+    session.view = () => {
+      const v = look();
+      if (!shot.maker && !session.shared && !this.eyes) return { ...v, actors: v.actors.slice(1), held: null };
+      if (!hidden.size && !this.profiles) return v;
+      const nameOf = (a) => a.id === 1 ? (session.shared ? shot.maker.name : "maker") : a.name;
+      const visible = hidden.size ? v.actors.filter((a) => !hidden.has(nameOf(a))) : v.actors;
+      return { ...v, actors: this.profiles ? visible.map((a) => this.profiles.dress(a, nameOf(a))) : visible };
+    };
 
     if (this.eyes) { app.rig.firstPerson = true; this.fov = track(shot.fov ?? 70); app.lens = () => this.fov(this.t()); app.rig.calm = true; return; }
     this.move = cameraMove({ fov: shot.fov, ...shot.camera }, seconds);
@@ -241,8 +255,25 @@ export class Stage {
     this.scenery?.frame?.(this, frame);
     this.title?.play(frame);
     world.work(1);
-    this.frame = frame;
-    const lead = Math.round(shot.lead * FPS), runs = frame > -lead || app.session.shared, speed = frame > 0 ? this.speed(this.t()) : 1;
+    const samples = this.shutter && frame > 0 ? 3 : 1;
+    let events;
+    for (let i = 1; i <= samples; i++) {
+      this.frame = frame - 1 + i / samples;
+      await this.expose(frame, samples);
+      if (samples > 1) {
+        (events ??= []).push(...this.events);
+        if (i < samples && this.drawing !== false) {
+          for (const key of this.options.keep) this.shutter.expose(key, await this.spend("read", () => this.picture(key)), i);
+        }
+      }
+    }
+    if (events) this.events = events;
+    return this.log();
+  }
+
+  async expose(frame, samples) {
+    const { app, shot } = this;
+    const lead = Math.round(shot.lead * FPS), runs = frame > -lead || app.session.shared, speed = frame > 0 ? this.speed(frame / FPS) / samples : 1;
     // Scene time in ticks. A tick is due as soon as the picture needs anything after the last one.
     const now = this.time += runs ? speed * (60 / FPS) : 0, need = Math.ceil(now - 1e-6);
     this.due = Math.max(0, need - this.made); this.made += this.due;
@@ -259,7 +290,6 @@ export class Stage {
       const { x, z } = this.view.camera, near = [Math.floor(x) - EARSHOT, Math.floor(z) - EARSHOT, Math.floor(x) + EARSHOT, Math.floor(z) + EARSHOT];
       this.beenTo = this.beenTo ? this.beenTo.map((v, i) => (i < 2 ? Math.min(v, near[i]) : Math.max(v, near[i]))) : near;
     }
-    return this.log();
   }
   /**
    * The Real style solves its sky a few rows a frame. A clock that a film turns a hundred times as fast as life outruns that: the style
@@ -365,7 +395,9 @@ export class Stage {
    */
   async send(url, frame) {
     await Promise.all(this.options.keep.map(async (key) => {
-      const body = await this.spend("read", () => this.picture(key)), answer = await this.spend("send", () => fetch(`${url}?stream=${this.options.keys?.[key] ?? key}&frame=${frame}`, { method: "POST", body: new Blob([body]) }));
+      const body = await this.spend("read", () => this.picture(key));
+      if (this.shutter && this.frame > 0) this.shutter.expose(key, body, 3);
+      const answer = await this.spend("send", () => fetch(`${url}?stream=${this.options.keys?.[key] ?? key}&frame=${frame}`, { method: "POST", body: new Blob([body]) }));
       if (!answer.ok) throw new Error(`The recorder refused ${key} ${frame}: ${await answer.text()}`);
     }));
     if (frame % 8 === 7) window.gc?.();

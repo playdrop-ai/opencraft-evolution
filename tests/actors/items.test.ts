@@ -70,6 +70,17 @@ describe("items", () => {
 });
 
 describe("things on the ground", () => {
+  it("keeps the feather visible as it floats over the drop", () => {
+    for (let id = 1; id <= 12; id++) {
+      const d = { id, item: "feather", x: 0, y: 0, z: 0, age: 0 };
+      const m = newDrop(d, { x: Math.sin(id), z: Math.cos(id) });
+      for (let n = 0; n < 150; n++) {
+        d.age = n / 30;
+        const normal = rotQ(placeDrop(d, m, d.age, itemModel(d.item)).spin, [0, 0, 1]);
+        expect(normal[0] * Math.sin(id) + normal[2] * Math.cos(id)).toBeGreaterThan(0.5);
+      }
+    }
+  });
   it("stand with the head up and never edge-on to whoever comes upon them", () => {
     for (const item of ["stone_pickaxe", "wood_axe", "iron_shovel", "gold_hoe", "diamond_sword", "bow", "stick", "arrow"]) for (let id = 1; id < 12; id++) {
       const drop = { id, item, count: 1, x: 3, y: 2, z: -4, age: 0 }, eye = { x: 3 + Math.sin(id) * 5, z: -4 + Math.cos(id) * 5 }, at = placeDrop(drop as never, newDrop(drop as never, eye), id, itemModel(item));

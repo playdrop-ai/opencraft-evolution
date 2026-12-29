@@ -1,6 +1,6 @@
 /** How our three dangers move. None of them walks: one burns its way along, two are carried by the air. */
 import { clamp01, ease, pulse, spell, type Beat, type Pose } from "../rig/pose";
-import { gust, spit } from "./blows";
+import { drawnIn, gust, spit } from "./blows";
 import { DIM, EMBER, HUSH } from "./rigs";
 
 const sides = ["L", "R"] as const;
@@ -62,6 +62,12 @@ export function loom(p: Pose, v: Beat): void {
     p.turn(b[`elbow${q}`], w * 0.8 - 0.5 * high + 0.35 * hit - 0.35 * over + 0.2 * shut - 0.15 * go, 0, -s * 0.35 * shut); p.turn(b[`hand${q}`], Math.sin(t * 1.3 + i) * 0.1 - 0.5 * high + 0.45 * hit + 0.3 * shut, 0, 0); p.turn(b[`claw${q}`], 0.1 + Math.sin(t * 1.7 + i * 2) * 0.12 - 0.35 * high + 0.6 * hit + 0.5 * shut + 0.15 * gulp, 0, 0);
     p.turn(b[`feel${q}`], Math.sin(t * 1.3 + i) * 0.07 - 0.3 * slap - 0.4 * reel + 0.6 * dead, s * 0.08 * Math.sin(t * 0.9), s * (Math.sin(t * 1.1 + i * 0.8) * 0.06 - 0.14 * over - 0.35 * dead)); p.turn(b[`tip${q}`], Math.sin(t * 1.3 + i - 0.8) * 0.1 - 0.2 * reel, 0, s * Math.sin(t * 1.1 + i * 0.8 - 0.7) * 0.1);
   });
-  // At the end it folds up on itself and the mask lies on top of the heap.
-  if (dead) { p.shift(b.body, 0, -2.25 * dead, 0.15 * dead); p.stretch(b.body, 1 + 0.4 * dead, 1 - 0.76 * dead, 1 + 0.4 * dead); }
+  // A Dimming dies in midair. Its mantle draws in around the mask as
+  // the last brazier catches. Shrink all axes so it never flattens in flight.
+  if (dead) {
+    const drawIn = drawnIn(t), span = 1 - 0.99 * drawIn;
+    p.shift(b.root, 0, 1.51 * drawIn, 0.14 * drawIn);
+    p.turn(b.body, -0.27 * Math.sin(drawIn * Math.PI), 2.8 * drawIn, 0.14 * Math.sin(drawIn * Math.PI));
+    p.stretch(b.root, span);
+  }
 }

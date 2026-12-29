@@ -18,6 +18,7 @@ import { beastMesh, coatPictures, forgetFile } from "../beasts/load";
 import { beastNodes, CoatPictures, shellsOf } from "../beasts/nodes";
 import { isBeast, WOLF_JAW } from "../beasts";
 import type { BeastModel } from "../beasts/beast";
+import type { Pace } from "../beasts/pace";
 import { dangerNodes } from "../dangers/nodes";
 import { ACTORS, BODY_KEYS, bodyKey, isBaked, isDanger, isPerson, type ActorModel, type BodyKey } from "../models";
 import { cubeOf, type Detail, type LookMesh } from "../mesh/build";
@@ -346,35 +347,39 @@ export class ActorLayer implements SceneLayer {
   /** Somebody with hands. They ride on the back of the mount as it is posed now, and slide there from where they stood. */
   private person(a: ActorView, d: number, frame: FrameView, ahead: number, zoom = 1): void {
     if (d > (this.options.reach ?? Math.min(this.ctx!.quality.viewDistance, 90)) || ahead < -18) return;
-    const { seat, off, look } = this.way(a, frame);
+    const { seat, off, look, gallop } = this.way(a, frame);
     const lamp = a.burning ? new THREE.Vector4(a.x, a.y + HEART, a.z, 0.5 + 0.7 * (1 - frame.daylight)) : null, fire = a.burning ? this.blaze.add(a.x, a.y, a.z, a.id) : 0;
     if (lamp) this.lit.push(lamp);
     this.headOf(a);
     // Whoever burns is lit by their own fire, and the Real look reads from its lamp where on the body a point is: a lamp a frame old would shift that.
     this.head.flutter = fire; if (fire && lamp && this.styles.has("real")) this.head.lamp.copy(lamp);
-    const hands = this.people.add(a, d, frame.dt, this.head, { seat, off, look, zoom });
+    const hands = this.people.add(a, d, frame.dt, this.head, { seat, off, look, zoom, gallop });
     if (fire && hands) this.blaze.pose(hands.mover, hands.stand, a.kind === "skeleton", a.kind === "maker");
     this.stats.actors++;
     if (hands && zoom === 1) this.carry(a, a.held, hands, a.id * 4 + 8, frame);
   }
   private headOf(a: ActorView): void {
     this.lightAt(a.x, a.y + 1, a.z);
-    this.head.tint = a.tint ?? 0.5; this.head.hurt = a.hurt; this.head.dye = WHITE; this.head.phase = (a.id * 2.39996) % 31.4; this.head.flutter = 0;
+    this.head.tint = a.tint ?? 0.5;
+    // Keep the avatar's face and clothes legible through the initial flinch.
+    this.head.hurt = a.kind === "maker" ? 0.68 * a.hurt * a.hurt : a.hurt;
+    this.head.dye = WHITE; this.head.phase = (a.id * 2.39996) % 31.4; this.head.flutter = 0;
   }
   /** Where somebody sits, how far they still are from their place, and how far they look aside from the way they ride. */
-  private way(a: ActorView, frame: FrameView): { seat?: Spot; off: Spot | null; look: number } {
+  private way(a: ActorView, frame: FrameView): { seat?: Spot; off: Spot | null; look: number; gallop?: Pace } {
     const under = this.seats.get(a.id), m = under === undefined ? undefined : frame.actors.find((o) => o.id === under);
-    let seat: Spot | undefined, look = 0, off: Spot | null = null;
+    let seat: Spot | undefined, look = 0, off: Spot | null = null, gallop: Pace | undefined;
     if (m) {
       const below = modelOf(m), its = this.stand(m, this.bodyFor(m, below), frame), on = seated(a, its.yaw, its.pose, below, its.at), [x, y, z] = on.at.place;
       seat = { x, y, z, yaw: its.yaw + Math.PI }; look = on.look;
+      if (m.kind === "horse") gallop = its.beat.pace;
     }
     if (a.kind === "maker") {
       let s = this.slides.get(a.id); if (!s) this.slides.set(a.id, (s = new Slide()));
       const now = s.step(frame.time, m?.id ?? 0, seat ? [seat.x, seat.y - HIPS, seat.z] : [a.x, a.y, a.z], seat ? seat.yaw - Math.PI : a.yaw, true, leapOf(a, frame.actors, modelOf));
       if (now.k < 1) off = { x: now.off[0], y: now.off[1], z: now.off[2], yaw: now.yaw };
     }
-    return { seat, off, look };
+    return { seat, off, look, gallop };
   }
   /** What somebody has in their hands: friends on the shelves everything lies on, oneself on two shelves of one's own. */
   private carry(a: ActorView, held: string | null, hands: { R: Hand | null; L: Hand | null }, seed: number, frame: FrameView, mine: Own | null = null): void {

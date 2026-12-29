@@ -520,7 +520,8 @@ export class Together {
     while (n < out.length && n < MAX_BATCH && (orders += out[n].commands.length) <= MAX_ORDERS) n++;
     const ticks = out.splice(0, Math.max(1, n));
     this.sentTo = ticks[ticks.length - 1].input.tick;
-    this.link!.sendBytes(UP.inputs, encodeInputs({ first: ticks[0].input.tick, seen: Math.max(0, Math.round(this.sim.playout.at)), ticks }));
+    const shown = ticks.findLast(t => t.strikeSeen !== undefined)?.strikeSeen ?? this.sim.playout.at;
+    this.link!.sendBytes(UP.inputs, encodeInputs({ first: ticks[0].input.tick, seen: Math.max(0, Math.round(shown)), ticks }));
   }
   /**
    * Somebody goes, or the browser may take this page away without another word. What still waits here is sent as it is, or the last blocks would only have

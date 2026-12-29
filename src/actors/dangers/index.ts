@@ -23,7 +23,7 @@ const danger = (d: Plan): BeastModel => {
 };
 export const emberwisp = danger({ key: "emberwisp", rig: EMBER, boxes: boxes.emberwisp, move: burn, voxel: 0.0375, scale: 0.5, size: { width: 0.6, height: 0.6, length: 0.6 }, more: { folds: 1.1, lamp: { bone: EMBER.b.coal as number, color: "#ff8a3c", strength: 0.9 } } });
 export const hushling = danger({ key: "hushling", rig: HUSH, boxes: boxes.hushling, move: haunt, voxel: 1 / 24, scale: 1.2, size: { width: 0.8, height: 1.7, length: 0.8 }, more: { folds: 1.8 } });
-export const dimming = danger({ key: "dimming", rig: DIM, boxes: boxes.dimming, move: loom, voxel: 0.075, scale: 3, size: { width: 3.2, height: 4.2, length: 3.2 }, more: { folds: 3.4, drinks: 0.4 } });
+export const dimming = danger({ key: "dimming", rig: DIM, boxes: boxes.dimming, move: loom, voxel: 0.075, scale: 3, size: { width: 3.2, height: 4.2, length: 3.2 }, more: { folds: 1.65, drinks: 0.4 } });
 
 export const DANGERS = { emberwisp, hushling, dimming } as const;
 export type DangerKey = keyof typeof DANGERS;

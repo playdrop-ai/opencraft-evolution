@@ -217,6 +217,12 @@ export class Performer {
     const [x, y, z] = settle(sim.world, spec.at ?? spec.route[0]);
     this.spec = spec; this.sim = sim;
     this.body = sim.addCreature(spec.kind, x, y, z);
+    // Start in the middle of an encounter. The game still owns damage,
+    // contact, knockback, the fall, loot and timing after the first frame.
+    if (spec.remaining !== undefined) {
+      if (!(spec.remaining > 0 && spec.remaining <= this.body.health)) throw new Error("Invalid starting health for " + spec.kind);
+      this.body.health = spec.remaining;
+    }
     if (spec.yaw !== undefined) this.body.yaw = this.body.pyaw = spec.yaw * DEG;
     if (spec.dye !== undefined) this.body.tint = (spec.dye + 0.5) / 4;
     if (spec.friend) { this.body.friend = true; this.body.trust = 1; }

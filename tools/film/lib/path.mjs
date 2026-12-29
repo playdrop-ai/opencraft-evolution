@@ -117,7 +117,11 @@ export class Follower {
   to(frame, at) {
     if (!at) return this.home && this.gone;
     this.home ??= at;
-    for (let n = this.seen === -Infinity ? (frame === -Infinity ? 0 : 1) : frame - this.seen; n > 0; n--) this.gone = this.gone.map((v, i) => v + (at[i] - this.home[i] - v) * this.share[i]);
+    const elapsed = this.seen === -Infinity ? (frame === -Infinity ? 0 : 1) : frame - this.seen;
+    if (elapsed > 0) this.gone = this.gone.map((v, i) => {
+      const fraction = elapsed === 1 ? this.share[i] : 1 - (1 - this.share[i]) ** elapsed;
+      return v + (at[i] - this.home[i] - v) * fraction;
+    });
     this.seen = Math.max(this.seen, frame);
     return this.gone;
   }

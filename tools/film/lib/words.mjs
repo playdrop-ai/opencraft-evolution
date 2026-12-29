@@ -52,6 +52,7 @@ export const LINES = {
   brought: { en: "Good thing you brought friends.", fr: "Heureusement, vos amis sont là." },
   game: { en: "OpenCraft Evolution", fr: "OpenCraft Evolution" },
   play: { en: "Play free on PlayDrop", fr: "Jouez gratuitement sur PlayDrop" },
+  quick: { en: "No download", fr: "Sans téléchargement" },
   browser: { en: "No download. Just your browser.", fr: "Sans téléchargement, dans votre navigateur." },
 };
 export { LANGUAGES };

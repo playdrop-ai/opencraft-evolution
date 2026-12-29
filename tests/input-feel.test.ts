@@ -111,6 +111,12 @@ describe("aim help", () => {
   function duel(kind: CreatureKind, help: boolean, seed: number): number {
     let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
     const w = new FakeWorld(seed), sim = newSim(w), p = phone(); sim.dayTick = Math.round(DAY_TICKS * 0.7); p.hub.feel.aimHelp = help;
+    // Wisps live underground. An open, roofless plane lets the ranged
+    // enemy kite a sword forever. Chase it to a real, solid chamber wall.
+    if (kind === "emberwisp") for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) {
+      w.put(x, G + 3, z, "stone");
+      if (Math.abs(x) === 5 || Math.abs(z) === 5) for (let y = G; y < G + 3; y++) w.put(x, y, z, "stone");
+    }
     sim.player.slots[0] = { item: "iron_sword", count: 1 }; let struck = 0, seen = { yaw: 0, pitch: 0, far: 9 }; const past: (typeof seen)[] = [];
     for (let i = 0; i < 60 * 20; i++) {
       if (!sim.creatures.some((c) => c.kind === kind)) sim.addCreature(kind, sim.player.x + 1.5 * rnd(), G, sim.player.z - 3.5);
@@ -120,16 +126,18 @@ describe("aim help", () => {
       if (beat === 0) { const wrap = Math.atan2(Math.sin(seen.yaw - p.hub.yaw), Math.cos(seen.yaw - p.hub.yaw)), ex = -wrap / 0.0062 * (1 + rnd() * 0.25) + rnd() * 9, ey = -(seen.pitch - p.hub.pitch) / 0.005 * (1 + rnd() * 0.25) + rnd() * 9, want = Math.hypot(ex, ey) || 1; let len = 0; while (len < 300 && len * thumbGain(len / 0.133) < want) len += 2; const k = (len + 11) / want; drag = [ex * k, ey * k]; p.finger("pointerdown", 2, 280, 460); }
       if (beat >= 1 && beat <= 8) p.finger("pointermove", 2, 280 + (drag[0] * beat) / 8, 460 + (drag[1] * beat) / 8);
       if (beat === 9) p.finger("pointerup", 2, 280 + drag[0], 460 + drag[1]);
-      if (beat === 13 && seen.far < 3.2) p.finger("pointerdown", 3, 285, 470);
+      if (beat === 13 && seen.far < 2.15) p.finger("pointerdown", 3, 285, 470);
       if (beat === 16) p.finger("pointerup", 3, 290, 474);
-      if (i % 30 === 0) p.finger(seen.far > 2.2 ? "pointerdown" : "pointerup", 1, 80, 600); if (i % 30 === 1) p.finger("pointermove", 1, 80, 545);
+      // Close to the sword's working distance. A fleeing wisp flies at
+      // walking speed, so chase it by pushing the stick past the sprint ring.
+      if (i % 30 === 0) p.finger(seen.far > 1.25 ? "pointerdown" : "pointerup", 1, 80, 600);
+      if (i % 30 === 1) p.finger("pointermove", 1, 80, kind === "emberwisp" ? 496 : 545);
       p.pass();
       sim.step(p.hub.sample(sim.tick + 1)); sim.player.health = sim.player.food = 20;
       for (const e of sim.drain()) if (e.type === "hit" && e.target > 0 && e.amount > 0) struck++;
       p.hub.guide(surroundings(sim.player, sim.view(1), w));
-      // The HUD says what is under the reticle, as it does in the game.
-      const aim = pickAim({ x: sim.player.x, y: sim.player.y + 1.58, z: sim.player.z }, p.hub.yaw, p.hub.pitch, [{ x: c.x, y: c.y, z: c.z, wide: 0.7, tall: 0.45 }], 4.2);
-      p.hub.tapAction = aim && Math.hypot(aim.yaw - p.hub.yaw, aim.pitch - p.hub.pitch) < aim.size ? "dig" : "place";
+      // Mirror the HUD's actual foe ray rather than giving every species a 0.45 m body.
+      p.hub.tapAction = sim.meleeAim?.hostile ? "dig" : "place";
     }
     return struck;
   }

@@ -15,7 +15,7 @@ export function bend(f: Finger, g: number): number {
 }
 
 /** A hand in the world: where the middle of the grip is and how the thing in it is turned, far end along +Z. */
-export interface Hand { place: THREE.Vector3; spin: THREE.Quaternion; zoom: number; /** First-person model level, when the item needs to fit in the local view. */ firstPerson?: number; /** Real, first person: whether these fingers have the string of the bow in the other hand. */ strung?: boolean;/** How much further than a real one the fist reaches ahead, in metres: a shield lies before it. */ stout?: number }
+export interface Hand { place: THREE.Vector3; spin: THREE.Quaternion; zoom: number; /** Model level for an item seen on a whole body. */ bodyLevel?: number; /** First-person model level, when the item needs to fit in the local view. */ firstPerson?: number; /** Real, first person: whether these fingers have the string of the bow in the other hand. */ strung?: boolean;/** How much further than a real one the fist reaches ahead, in metres: a shield lies before it. */ stout?: number }
 export const STOUT: Readonly<Record<number, number>> = { 1: 0.1, 3: 0.05 };
 /** From the axes of a hand joint to those of a grip. */
 export const SOCKET = { R: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2), L: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2) };

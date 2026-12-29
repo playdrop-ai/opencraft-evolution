@@ -3,6 +3,7 @@
  * they meet here. One frame reads the devices, runs the ticks that are due, tells everyone what happened and draws.
  */
 import { DAY_TICKS, MOST, type FrameView, type SimEvent, type StyleId } from "../contract";
+import { accountSkin } from "../content/avatars";
 import type { ActorLayer, Mirror, RenderCore } from "./graphics";
 import { importModule } from "../retry-module";
 import { GraphicsLostError } from "../render/types";
@@ -344,9 +345,25 @@ export class App {
     core.hold(frozen(this.opening));
     this.core = core;
     this.looks.bindCore(core);
+    this.prepareAvatar();
     installCapture(core, new Promise((done) => { this.showReady = done; }));
     this.mark("renderer");
     return core;
+  }
+
+  /** Start fitting the host's choice while terrain loads. A slow or offline
+   * library must never hold up entering the world. */
+  private prepareAvatar(): void {
+    const { actors, core } = this, style = core?.styles.active;
+    if (!actors || !style || !actors.people.wardrobe.profiles.library) return;
+    const { people } = actors;
+    const request = () => {
+      if (this.dead || this.actors !== actors || core.styles.active !== style) return;
+      const who = this.platform.host.who;
+      people.prepareSkin(style, accountSkin(who.skin, who.userId));
+    };
+    if (people.wardrobe.moves) request();
+    else void people.ready(style).then(request);
   }
 
   /** The world that a press on the title most likely opens, shown behind it and ready to be entered. */
@@ -888,9 +905,10 @@ export class App {
     host.onLanguage.on((tag) => this.ui.setLocale(tag));
     host.onCorners.on((corners) => this.ui.setCorners(corners));
     this.ui.setCorners(host.corners);
-    host.onWho.on(() => { this.showHome(); this.course.who(); this.checkInvitation(); });
+    host.onWho.on(() => { this.prepareAvatar(); this.showHome(); this.course.who(); this.checkInvitation(); });
     this.platform.onSdk.on((sdk) => {
       if (this.actors) this.actors.people.wardrobe.profiles.library = sdk.libs?.avatarKit;
+      this.prepareAvatar();
       void this.findDoor();
     });
     let was = this.saves.status.state;
@@ -970,7 +988,10 @@ export class App {
       for (const m of this.helper?.after(events, cues, performance.now(), this.aimed) ?? []) haptics.play(m);
       if (!this.direct) { if (session.shared) this.platform.watchShared(events, sim); else this.platform.watch(events, sim, performance.now() - this.stirredAt < 1500); }
     }
-    if (!session.shared) session.sim.profileSkin = this.platform.host.who.skin;
+    if (!session.shared) {
+      const who = this.platform.host.who;
+      session.sim.profileSkin = accountSkin(who.skin, who.userId);
+    }
     const v = session.view(), camera = this.rig.play(v, this.hub, this.lens(), dt, world, this.session!.sim.player.ride !== 0);
     this.shot = camera;
     const first = this.rig.atEyes;

@@ -1,5 +1,6 @@
 /** The game in Chrome, served from a print, with our clock in it. */
 import { readFile, realpath } from "node:fs/promises";
+import { avatarFile } from "./avatar-files.mjs";
 import { createServer as createSocket } from "node:net";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -32,6 +33,10 @@ export async function servePrint(print, routes = {}, { sound = false } = {}) {
     name: "film", enforce: "pre",
     load: (id) => (!sound && /\/src\/audio\/index\.ts$/.test(id) ? readFile(join(print.root, "tools/film/page/silent.js"), "utf8") : null),
     configureServer(server) {
+      // Optional local Avatar Kit for films with an explicit cast. Chrome stays offline.
+      const source = process.env.OC_FILM_AVATARS;
+      if (source) server.middlewares.use("/film-avatars", (req, res) =>
+        avatarFile(source, new URL(req.url, "http://film").pathname, res));
       for (const [path, answer] of Object.entries(routes)) server.middlewares.use(path, (req, res) => {
         const query = new URL(req.url, "http://film").searchParams;
         answer(req, query).then((text) => { res.statusCode = 200; res.end(text ?? ""); }, (error) => { res.statusCode = 500; res.end(String(error?.message ?? error)); });

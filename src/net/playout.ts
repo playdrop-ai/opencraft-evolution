@@ -2,6 +2,7 @@
  * Smooth motion for everyone else. Pictures arrive ten times a second and never quite evenly, so others are drawn a
  * fraction of a second in the past, between two pictures that have already arrived.
  */
+import { TICK_HZ, ZOMBIE_WINDUP } from "../contract";
 import type { ThingState } from "./picture";
 import { SNAP_TICKS } from "./limits";
 import { clamp, lerp, wrap } from "../sim/num";
@@ -42,6 +43,48 @@ export class Playout {
   reset(): void { this.offsets.length = 0; this.started = false; this.latest = 0; }
 }
 
+/** Room ticks from the moment a zombie's arms go up to its contact. */
+const CONTACT = Math.round(ZOMBIE_WINDUP * TICK_HZ);
+/**
+ * The blow of one zombie. Whoever it hurts feels it as soon as the room says so, and not a playout later. So a blow at this maker runs on the
+ * room's own time, from the first picture that shows it, while the body that deals it moves on smoothly in the recent past.
+ */
+export class Blow {
+  /** Tick at which the newest blow began, and whether it is meant for this maker. */
+  since = -1; mine = false;
+  /** Beginning of the newest one that was shown ahead. It is not shown again when the past gets there. */
+  ahead = -1;
+  private at = 0;
+  private start = 0;
+
+  begins(since: number, mine: boolean, shown = since, snapshot = since): void {
+    // A departing target can pass the same swing to another maker.
+    // A change after contact may instead be a consequence of the hit.
+    if (since < this.since) return;
+    if (since === this.since && (this.mine || !mine || snapshot >= since + CONTACT)) return;
+    this.since = this.at = since; this.mine = mine; this.start = shown;
+    if (mine) this.ahead = since;
+  }
+  /** When packets bunch up we may still be seeing the run-up at contact.
+   * Catch up through the recorded path at most 1.6x, only as far as the
+   * lunge. Wait there for the ordinary clock instead of stepping backward. */
+  approach(shown: number, latest: number): number {
+    if (!this.mine || this.since - this.start <= SNAP_TICKS + 3) return shown;
+    const target = Math.min(latest, this.since + CONTACT / 2);
+    return Math.max(shown, Math.min(target, shown + (shown - this.start) * 0.6));
+  }
+
+  /**
+   * Room tick its hands have come to. They wait in the contact until the room has told of that tick, for the line may be late, and stop where
+   * they are when their owner is gone. They never go back.
+   */
+  hands(now: number, latest: number, goneAt: number): number {
+    const contact = this.since + CONTACT;
+    this.at = Math.max(this.at, Math.min(now, goneAt, latest < contact ? contact : Infinity));
+    return this.at;
+  }
+}
+
 interface Sample { tick: number; s: ThingState }
 /** What one thing looked like at each picture that mentioned it. */
 export class Track {
@@ -79,7 +122,9 @@ export class Track {
     const jump = Math.abs(to.x - from.x) + Math.abs(to.z - from.z) > 6 || Math.abs(to.y - from.y) > 8;
     if (jump) { from = to; t = Math.min(t, 1); }
     const k = 60 / span, now = t >= 1 ? to : from;
-    out.state = now;
+    // The room timestamps each swing. Waiting for the next 10 Hz picture
+    // can otherwise skip the whole wind-up of a five-tick strike.
+    out.state = to.kind === "maker" && to.action === "strike" && to.since <= tick ? to : now;
     out.x = lerp(from.x, to.x, t); out.y = lerp(from.y, to.y, t); out.z = lerp(from.z, to.z, t);
     out.yaw = wrap(from.yaw + wrap(to.yaw - from.yaw) * Math.min(1, t)); out.pitch = lerp(from.pitch, to.pitch, Math.min(1, t));
     out.stride = Math.max(0, lerp(from.stride, to.stride, t)); out.hurt = lerp(from.hurt, to.hurt, Math.min(1, t));

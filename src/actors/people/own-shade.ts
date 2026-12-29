@@ -20,7 +20,8 @@ const OLD = 2, LEAP = 1.5;
 /** Metres around a place in which the maps look for what may shade it: `SEARCH` in `shadow-filter.ts`. */
 const SEARCH = 0.13;
 /** Metres below that in which setting back fades in, so that no part of the body jumps. */
-const FADES = 0.22;
+// Leave retargeted boots on the ground as the ankle rolls forward.
+const FADES = 0.13;
 /** From the middle of the fist to the elbow, for an arm as large as a real one. */
 const ARM = 0.45;
 

@@ -34,8 +34,8 @@ Unset the variable and record the shots again to return to lossless takes. Chang
 
 ## The current trailers
 
-[Afterlight](AFTERLIGHT.md) lists the four 2.3 edits, every recording command and the two PlayDrop exports.
-Use those files for this release. The earlier launch and teaser films below are still reproducible.
+[Horizon](HORIZON.md) covers the four 2.4 edits, their PlayDrop cast and the recording and export commands.
+[Afterlight](AFTERLIGHT.md) documents the 2.3 edits. The earlier launch and teaser films below are still reproducible.
 
 ## The launch films
 

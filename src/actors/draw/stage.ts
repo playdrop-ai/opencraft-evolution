@@ -127,7 +127,12 @@ export function placeDrop(d: DropView, m: DropMemory, time: number, item: ItemMo
   if (dt > 1e-4) m.air += (Math.min(1, Math.max(0, (speed - 3) / 4)) - m.air) * Math.min(1, dt * 14);
   if (dt > 1e-4 || m.time < 0) { m.x = d.x; m.y = d.y; m.z = d.z; m.time = time; }
   const own = (d.id * 0.618034) % 1, { zoom, mid, turn } = item.drop, spread = copy ? [Math.sin(copy * 2.4 + own * 6) * 0.075, copy * 0.035, Math.cos(copy * 2.4 + own * 6) * 0.075] : [0, 0, 0];
-  const spin = mulQ(eulerQ(m.air * Math.sin(d.age * 7) * 0.5, m.yaw + d.age * 1.1, 0), eulerQ(turn[0], turn[1], turn[2])), c = rotQ(spin, [mid[0] * zoom, mid[1] * zoom, mid[2] * zoom]);
+  // The feather is thin. A full turn leaves only a white line over the fallen foe.
+  // Let it flutter around its initial broadside as it settles.
+  const tumble = d.item === "feather"
+    ? eulerQ(0.15 * Math.sin(d.age * 4), m.yaw + 0.16 * Math.sin(d.age * 3), -0.21 + 0.15 * Math.sin(d.age * 5))
+    : eulerQ(m.air * Math.sin(d.age * 7) * 0.5, m.yaw + d.age * 1.1, 0);
+  const spin = mulQ(tumble, eulerQ(turn[0], turn[1], turn[2])), c = rotQ(spin, [mid[0] * zoom, mid[1] * zoom, mid[2] * zoom]);
   return { place: [d.x + spread[0] - c[0], d.y + HANGS + Math.sin(d.age * 2 + own * 6.3) * 0.05 + spread[1] - c[1], d.z + spread[2] - c[2]], spin, zoom };
 }
 export const modelOf = (a: Pick<ActorView, "kind" | "shorn">): ActorModel => ACTORS[bodyKey(a)];

@@ -85,7 +85,8 @@ export interface Bye { why: "rotate" | "removed" }
 export interface Resting { n: number; of: number }
 export interface EmoteNote { from: number; emote: number }
 export interface PingNote { from: number; kind: PingKind; x: number; y: number; z: number }
-export type FarEvent = SimEvent | Crack;
+/** The room can deliver an impact before the picture of its swing. */
+export type FarEvent = (SimEvent & { contactTick?: number }) | Crack;
 /** A crack that a friend makes in a block, and which friend. */
 export type Crack = Extract<SimEvent, { type: "digProgress" }> & { by: number };
 

@@ -3,7 +3,7 @@
  * [out, up, forward]; `grip` moves the held thing from where it is carried, `item` is where its far end points. The kit bends elbows,
  * wrists and back to it, on any body. Digging and blows are ours, because this game strikes three times a second.
  */
-import { DIG_SWING, STRIKE_AT, STRIKE_SECONDS } from "../../contract";
+import { DIG_SWING, KINDLE_SECONDS, STRIKE_AT, STRIKE_SECONDS } from "../../contract";
 import type { ActionDef, KeyPose } from "./kit-types";
 
 type P = [number, number, number];
@@ -38,6 +38,13 @@ export const ACTS = {
     { t: 0, handR: [0.16, -0.4, 0.5], wristR: [-0.4, -1, 0], spine: [2, 0, 0] },
     { t: 0.4, handR: [-0.02, -0.12, 0.96], wristR: [0, -1, 0.1], spine: [10, 10, 0] },
     { t: 1, handR: [0.22, -0.55, 0.42], wristR: [-0.6, -1, 0], spine: [0, 0, 0] }),
+  // A long hold follows ordinary placement. Bring the torch up to the cup,
+  // then lean in and commit the last few inches as it catches.
+  kindle: deed("kindle", "work", { duration: KINDLE_SECONDS },
+    { t: 0, handR: [0.22, -0.55, 0.42], wristR: [-0.6, -1, 0], spine: [0, 0, 0] },
+    { t: 0.37, handR: [0.35, 0.36, 0.64], wristR: [-0.15, -1, 0.1], spine: [-4, -8, 0] },
+    { t: 0.76, handR: [0.27, 0.68, 0.52], wristR: [-0.12, -1, 0.05], spine: [-9, -12, 0] },
+    { t: 1, handR: [-0.02, 0.36, 0.94], wristR: [-0.15, -1, 0.18], spine: [9, 15, 2] }),
   chew: deed("chew", "work", { duration: 0.42, loop: true },
     { t: 0, handR: [-0.2, 0.24, 0.5], wristR: [-0.24, 0.2, -1], head: [8, -4, 0] },
     { t: 0.5, handR: [-0.2, 0.14, 0.56], wristR: [-0.3, 0.2, -1], head: [3, -2, 0] },

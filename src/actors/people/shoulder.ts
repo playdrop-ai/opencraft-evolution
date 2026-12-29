@@ -55,9 +55,10 @@ const soft = (x: number): number => { const t = Math.min(1, Math.max(0, x)); ret
 
 /**
  * Takes the open end out of the picture. `toward`: where the back of the hand asks for the forearm, and `wrist`: how far that may lean away
- * from it. `aside`: this arm comes from the side and not from below. Moves the whole limb, and says what share of its way the fist goes.
+ * from it. `aside`: this arm comes from the side and not from below. `stays`: the fist holds what is on its target now, so only the arm may
+ * give way. Moves the whole limb, and says what share of its way the fist goes.
  */
-export function hideShoulder({ palm, hand, elbow, shoulder, turn }: Limb, toward: THREE.Vector3, wrist: number, rim: readonly THREE.Vector3[], lens: Lens, way: 1 | -1, aside: boolean, slope = SLOPE): number {
+export function hideShoulder({ palm, hand, elbow, shoulder, turn }: Limb, toward: THREE.Vector3, wrist: number, rim: readonly THREE.Vector3[], lens: Lens, way: 1 | -1, aside: boolean, slope = SLOPE, stays = false): number {
   if (!rim.length) return 1;
   // Straight out through the edge that the arm crosses, and through the other one.
   const below = aside ? other : out, beside = aside ? out : other; below.set(0, -1, lens.tall).normalize(); beside.set(way, 0, lens.wide).normalize(); eye.set(0, 0, lens.away);
@@ -73,7 +74,7 @@ export function hideShoulder({ palm, hand, elbow, shoulder, turn }: Limb, toward
   const deep = eye.dot(out) - palm.dot(out), back = from + deep; let limit = Infinity; for (let i = 0; i < rises.length; i++) limit = Math.min(limit, rises[i] * cos + turns[i] * sin); limit += back - SPARE;
   // Both as metres along the line of sight: a palm just above the edge would have to come a long way for little.
   const reach = palm.distanceTo(eye), free = deep > 1e-4 ? (reach * limit) / deep : Infinity, over = Math.max(0, SOFT - Math.abs(reach - free)) / SOFT;
-  const share = 1 + (Math.min(1, Math.max(LEAST, (Math.min(reach, free) - (over * over * SOFT) / 4) / reach)) - 1) * gate;
+  const share = stays ? 1 : 1 + (Math.min(1, Math.max(LEAST, (Math.min(reach, free) - (over * over * SOFT) / 4) / reach)) - 1) * gate;
   let swing = 0; for (let i = 0; i < rises.length; i++) swing = Math.max(swing, Math.atan2(turns[i], rises[i]) - arc((SPARE + deep * share - back) / Math.hypot(rises[i], turns[i]))); swing = Math.min(most, swing) * gate;
   if (share < 1) { p.copy(palm).sub(eye).multiplyScalar(share - 1); palm.add(p); hand.add(p); elbow.add(p); shoulder.add(p); }
   if (swing > 0) { spin.setFromAxisAngle(axis, swing); elbow.sub(hand).applyQuaternion(spin).add(hand); shoulder.sub(hand).applyQuaternion(spin).add(hand); turn.premultiply(spin); }

@@ -1,5 +1,5 @@
 /** Feel and balance in one place. Metres, seconds and points: two points are one heart, or one piece of food. */
-import { DAY_TICKS, SLOW_TICK, TICK_HZ, type CreatureKind, type FishingLine } from "../contract";
+import { DAY_TICKS, KINDLE_SECONDS, SLOW_TICK, TICK_HZ, type CreatureKind, type FishingLine } from "../contract";
 
 export const DT = 1 / TICK_HZ;
 export const SDT = SLOW_TICK / TICK_HZ;
@@ -155,7 +155,7 @@ export const NOTICE = 6;
  */
 export const LESSON = { least: 4, most: 8, every: 45, tries: 5 };
 /** Seconds a dead brazier takes to catch while use is held. */
-export const KINDLE = 1.9;
+export const KINDLE = KINDLE_SECONDS;
 /** Things on the ground: seconds until they wear away, until they can be picked up, reach, and how many piles may lie about. See trimDrops(). */
 export const DROP = { life: 300, hold: 0.45, reach: 1.4, /** It drifts over the last bit only. */ pull: 0.5, cap: 160, /** What somebody lost in a faint lies there longer. */ fell: 1800 };
 /** Water runs seven steps from its source, lava three, and lava takes its time: one look in so many. */

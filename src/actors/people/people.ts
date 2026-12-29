@@ -19,6 +19,8 @@ import { bodyBoxes, type SetBack } from "./own-shade";
 import { SOCKET, STOUT, worldOf, writeSkin, type Hand, type Stand } from "./skin";
 export type { Hand } from "./skin";
 import { MAIL, Troupe } from "./troupe";
+import { keepStep } from "./rider";
+import type { Pace } from "../beasts/pace";
 import { wornCode } from "../armor";
 
 const BODIES_BY_NEED = ["player", "zombie", "skeleton", "second"] as const satisfies readonly BodyId[];
@@ -28,7 +30,7 @@ interface Shape { mover: Mover; last: { m: Float32Array; ready: boolean }; seen:
 type Pair = { R: Hand | null; L: Hand | null };
 type Hands = { R: Hand; L: Hand; mover: Mover; stand: Stand };
 type Place = { x: number; y: number; z: number; yaw: number };
-interface How { seat?: Place; /** How far it still is from its place, on the way into a saddle or out of it. */ off?: Place | null; /** How far a rider looks aside from the way they ride. */ look?: number; zoom?: number; near?: boolean }
+interface How { seat?: Place; gallop?: Pace; /** How far it still is from its place, on the way into a saddle or out of it. */ off?: Place | null; /** How far a rider looks aside from the way they ride. */ look?: number; zoom?: number; near?: boolean }
 interface Person { body: BodyId; shapes: Map<PersonModel, Shape>; seen: number; /** Was there a frame ago. */ fresh: boolean; time: number }
 /** What one person does in this frame, and where the first look has them in the texture. */
 interface Turn { a: ActorView; p: Person; away: number; near: boolean; fresh: boolean; dt: number; how: How; code: number; row: number }
@@ -88,10 +90,14 @@ export class People {
     // The next look may still show these bodies until its own have come. Then they go, which on a phone frees some ten megabytes.
     void Promise.all(this.dressing.values()).then(() => { for (const body of own) this.wardrobe.drop(body, LEVEL[style]); });
   }
+  prepareSkin(style: StyleId, skin: unknown): void {
+    this.wardrobe.profiles.show(skin, LEVEL[style], this.wardrobe.moves);
+  }
+
   /** Begin loading the party's new outfits alongside terrain and shaders. */
   prepare(style: StyleId, actors: readonly ActorView[]): void {
     if (!this.wardrobe.profiles.library) return;
-    for (const a of actors) if (a.kind === "maker") this.wardrobe.profiles.show(a.avatar?.playdrop, LEVEL[style], this.wardrobe.moves);
+    for (const a of actors) if (a.kind === "maker") this.prepareSkin(style, a.avatar?.playdrop);
   }
 
   begin(actors: readonly ActorView[] = [], packing?: Packing): void {
@@ -174,7 +180,15 @@ export class People {
     if (how.seat) { stand.x = how.seat.x; stand.y = how.seat.y - model.skeleton.hipHeight + SEATED; stand.z = how.seat.z; stand.yaw = how.seat.yaw; }
     if (how.off) { stand.x += how.off.x; stand.y += how.off.y; stand.z += how.off.z; stand.yaw += how.off.yaw; }
     // Two looks may show the same stand-in body: one step a frame is enough for it.
-    if (s.seen !== this.tick) { s.mover.aside = how.look ?? 0; s.mover.real = style === "real"; s.mover.step(a, turn.fresh ? turn.dt : 1); s.seen = this.tick; }
+    if (s.seen !== this.tick) {
+      s.mover.aside = how.look ?? 0;
+      s.mover.real = style === "real";
+      s.mover.stand = stand;
+      s.mover.mounted = !!how.gallop;
+      if (how.gallop) keepStep(s.mover, how.gallop);
+      s.mover.step(a, turn.fresh ? turn.dt : 1);
+      s.seen = this.tick;
+    }
     const row = this.palette.take(model.bones.length);
     if (row < 0) return null;
     if (!turn.fresh) s.last.ready = false;
@@ -199,7 +213,7 @@ export class People {
   private hand(side: "R" | "L", mover: Mover, stand: Stand): Hand {
     const { J } = mover.moves.module, place = new THREE.Vector3(), spin = new THREE.Quaternion();
     worldOf(mover, stand, side === "R" ? J.handR : J.handL, side === "R" ? mover.model.sockets.handR : mover.model.sockets.handL, place, spin);
-    return { place, spin: spin.multiply(SOCKET[side]), zoom: stand.zoom, stout: STOUT[mover.model.level] };
+    return { place, spin: spin.multiply(SOCKET[side]), zoom: stand.zoom, bodyLevel: mover.model.level, stout: STOUT[mover.model.level] };
   }
   /** One's own arms before one's own eyes, in one look. Returns the hands that show. */
   own(style: StyleId, a: ActorView, c: FrameView["camera"], held: string | null, head: Header, feel: HandFeel["now"], view: Parameters<OwnArms["pose"]>[4]): Pair | null {

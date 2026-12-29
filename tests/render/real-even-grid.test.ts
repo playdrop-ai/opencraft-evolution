@@ -65,6 +65,10 @@ class Steadied {
   turn(pixels: number): void { this.camera.rotateY(Math.atan((pixels * 2 * Math.tan((this.camera.fov * Math.PI) / 360)) / this.h)); this.camera.updateMatrixWorld(true); }
   /** Begins anew. `is`: what all pixels show. `under`: whether water or glass lies before it. `night` and `open`: the hour, and how much of the sky is seen. */
   start(is: readonly number[] = GROUND, { under = false, night = 0, open = 0 } = {}): this { this.camera.quaternion.copy(this.ahead); this.camera.updateMatrixWorld(true); this.sky.night.value = night; this.air.openness.value = open; this.post.fresh.value = 1; for (let i = 0; i < this.w * this.h; i++) { this.data("way").set(is, i * 4); this.data("over")[i * 4] = under ? 0.97 : this.data("depth")[i * 4]; } return this; }
+  /** Change what crosses the screen, preserving the previous frame's history. */
+  cover(material: readonly number[]): void {
+    for (let i = 0; i < this.w * this.h; i++) this.data("way").set(material, i * 4);
+  }
   /** One more picture of so much light. What comes back is what the player sees of it, before the film: four numbers a pixel, good until the next one. */
   next(light: (i: number) => number | P3): Float32Array {
     const { w, h, view } = this, to = this.data("scene");
@@ -79,6 +83,27 @@ const press = (v: number): number => v / (1 + v), release = (v: number): number 
 const eased = (c: Float32Array, w: number, x: number, y: number): number => { let s = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) s += c[((y + v) * w + x + u) * 4] * (2 - Math.abs(u)) * (2 - Math.abs(v)); return s / 16; };
 
 const LIT = 0.5, DARK = 0.02;
+
+describe("the edge of a swinging tool", () => {
+  it("rejects history on both sides of a moving silhouette", () => {
+    const s = new Steadied(48, 12).start(GROUND, { open: 1 });
+    const age = () => Math.abs(s.next(() => LIT)[(6 * 48 + 24) * 4 + 3]);
+    age(); expect(age()).toBeGreaterThan(1.5);
+    s.cover(BODY);
+    expect(age()).toBeCloseTo(1, 3);
+    expect(age()).toBeGreaterThan(1.5);
+    s.cover(GROUND);
+    expect(age()).toBeCloseTo(1, 3);
+  });
+  it("keeps much less history in a fast cut than a steady guard", () => {
+    const s = new Steadied(96, 12).start(BODY);
+    const age = () => Math.abs(s.next(() => LIT)[(6 * 96 + 48) * 4 + 3]);
+    for (let n = 0; n < 5; n++) age();
+    expect(age()).toBeGreaterThan(3);
+    s.cover([BODY[0] + 0.25, BODY[1]]);
+    expect(age()).toBeLessThan(1.4);
+  });
+});
 
 describe("ground that sees a small share of a flame", () => {
   const SEES = [1 / 32, 1 / 16, 3 / 32, 1 / 8, 3 / 16, 1 / 4, 1 / 2, 3 / 4, 7 / 8, 15 / 16], SIDE = 24, W = SEES.length * SIDE, H = SIDE, steady = new Steadied(W, H), lots = numbers(W, H);

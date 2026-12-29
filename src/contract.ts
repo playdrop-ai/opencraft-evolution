@@ -29,6 +29,10 @@ export const TICK_HZ = 60;        // player movement
 export const STRIKE_TICKS = 5;
 export const STRIKE_AT = STRIKE_TICKS / TICK_HZ;
 export const STRIKE_SECONDS = .35;
+/** Continuous touch required to rekindle a site brazier, shared by the gesture and simulation. */
+export const KINDLE_SECONDS = 1.9;
+/** Seconds from the first telegraph to the zombie's hand contact. */
+export const ZOMBIE_WINDUP = 0.3;
 
 /** Local and guest miners share this cycle. Seconds since the start of the gesture drive both camera rigs. */
 export const DIG_SWING = 0.42, DIG_AT = 0.18;
@@ -169,7 +173,7 @@ export type ActionId = (typeof ACTIONS)[number];
 export type Worn = readonly [head: string | null, chest: string | null, legs: string | null, feet: string | null];
 /**
  * Which body a player has. `body` is one we bring along ("builder") or a skin of the avatar kit, and always there. `playdrop` is
- * the public skin id selected by the host. A missing or unknown id keeps the local body.
+ * the public skin id selected by the host, or Josh or Nat for an unassigned seat. The local body works offline.
  */
 export interface Avatar { body: string; playdrop?: string | null }
 
@@ -193,6 +197,10 @@ export interface ActorView {
   actionTime: number;
   /** Metres walked, drives the stride in every style. */
   stride: number;
+  /** World-space point on the aimed surface for the visual swing. Never sent by the client. */
+  contact?: Vec3;
+  /** A resolved miss continues through the swing without a stop on impact. */
+  missed?: boolean;
   held: string | null;             // item key
   hurt: number;                    // 0..1 flash
   name?: string;

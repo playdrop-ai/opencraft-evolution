@@ -84,6 +84,8 @@ export interface HudState extends Vitals {
   /** 0..1 progress of digging, or of kindling a brazier. 0 for none. */
   dig: number;
   aim: Aim;
+  /** Attack intent may precede a red reticle when approaching a creature. */
+  swing?: boolean;
   /** Normalised screen position of the action ray over the shoulder. First person stays centred. */
   reticle?: { x: number; y: number };
   goal: GoalView | null;

@@ -9,6 +9,7 @@ import type { V3 } from "../sculpt/prims";
 import type { Hand } from "./skin";
 import { carryOf } from "./carry";
 import { handleOf } from "./motion";
+import { heldScale } from "./strike-edge";
 
 /** From the axes of a sculpt (haft up +Y, edge +Z) to those of a hand. */
 const basis = (x: [number, number, number], y: [number, number, number], z: [number, number, number]): THREE.Quaternion =>
@@ -51,7 +52,7 @@ export function placeIn(hand: Hand, item: ItemModel, side: "L" | "R"): Placed {
   const shield = close && item.grip === "arm";
   const kind = hand.firstPerson ? handleOf(item.key) : null;
   const scale = kind === "bow" ? BOW_SIZE : kind === "shield" ? 0.7 : hand.firstPerson && item.key === "fishing_rod" ? 0.86 : 1;
-  const size = hand.zoom * held.zoom * scale;
+  const size = hand.zoom * held.zoom * scale * heldScale(item.key, hand.bodyLevel);
   // What hangs from a fist hangs straight down, whatever the arm does.
   if (item.grip === "hang") { v.set(0, 0, 1).applyQuaternion(hand.spin); q.setFromAxisAngle(at.set(0, 1, 0), Math.atan2(v.x, v.z) - (close ? Math.PI / 2 : 0)); }
   else q.setFromEuler(new THREE.Euler(...held.turn)).premultiply(shield ? shieldFace[side] : how[side]).premultiply(hand.spin);

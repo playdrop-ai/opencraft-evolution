@@ -22,7 +22,7 @@ export class Pictures {
       next.set(id, { bytes, at, range, own, version: old && same(old.bytes, bytes) ? old.version : ++this.version });
     };
     for (const m of sim.members) add(m.id, encodeMaker(m.maker, !m.present), m.maker, Infinity, m.id);
-    for (const c of sim.creatures) add(c.id, encodeCreature(c, sim.riderOf(c) ?? 0, sim.ownerOf(c)), c, LIFE);
+    for (const c of sim.creatures) add(c.id, encodeCreature(c, sim.riderOf(c) ?? 0, sim.ownerOf(c), sim.strikeTarget(c)), c, LIFE);
     const born = (age: number) => Math.max(0, Math.round(sim.tick - age * 60));
     // Rounding the age would make a resting drop look new each time, so its first birth tick stays.
     for (const d of sim.drops) add(d.id, encodeThing(d, d.count, this.births.get(d.id) ?? this.note(d.id, born(d.age))), d, THINGS);

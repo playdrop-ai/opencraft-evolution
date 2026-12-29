@@ -224,6 +224,8 @@ everyone, so the dead have neither blood nor wounds in any look.
 
 **Equipped avatars.** On PlayDrop the authenticated profile may supply one of the 18 built-in skins listed in
 `src/content/avatars.ts`. The room reads it from the authenticated client and sends a short id once with the crew.
+A player without a supported selection gets Josh or Nat consistently across rooms. The host preloads the
+equipped model while terrain loads and refreshes the selection on profile changes.
 Each guest asks the host's Avatar Kit for a visible skin at the current level. In `src/actors/people/profile`,
 `fitProfile` poses the rig at rest, scales it to the same height, packs the materials, and builds an index for distant
 players. Then the usual grip, armor and movement code runs. Only the two local builders and the vendored motion
@@ -323,6 +325,10 @@ Additions to `src/contract.ts` and facts that several folders rely on:
   contact until the room answers or 150 ms have passed. The arm finishes on its usual tick. Only the room
   can award damage or a hit marker. Mining tracks which blows each player has made, so skipping or replaying
   a tick in a room cannot drop or double a sound. The particle limit applies separately to each block.
+- Zombies raise their arms for 300 ms. The room tracks the intended player for the duration of the swing
+  and checks reach, direction, barriers and defense at contact. The victim sees the swing on the room clock.
+  When snapshots arrive in bursts, `Blow.approach` catches up along the recorded path. Everyone else sees
+  both actors on the same delayed clock. See `tests/net-zombie-contact.test.ts` for the timing and gap checks.
 - Ordinary joins use a world code. A guest arriving on a PlayDrop reservation has empty options and may
   lack the party launch hint. In that case `server/party.ts` asks the **host** for that player's current
   party and checks both their membership and the launch's destination against this room. In an existing

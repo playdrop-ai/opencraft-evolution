@@ -62,6 +62,25 @@ function aimCreature(sim: Sim, p: Maker, d: readonly number[], reach: number, us
   return best && { creature: best, distance };
 }
 
+/**
+ * A reticle can point out a creature farther away than a hand can hit.
+ * Cap damaging strikes by the arm, step and working edge together, in
+ * metres from the eye to the surface. There is more room to reach down
+ * than overhead. These limits are shared by all looks and by the room.
+ * Block editing, mounting, feeding and ranged items keep their own reach.
+ */
+export function strikeReach(blade: ToolDef, elevation: number, above = 0): number {
+  // Use the common reach of both base rigs across all four looks. Measure
+  // this against the posed steel in maker-strike-measure.test.ts.
+  const level = blade === FIST ? 1.27 : blade.kind === "sword" ? 1.5 : 1.31;
+  const down = Math.min(.32, Math.max(0, -elevation) * .44);
+  // A rider or a player standing on a step can strike below their
+  // boots. Include the vertical drop to the other footing only when
+  // looking down. This doesn't add any range on level ground.
+  const drop = Math.min(1.15, Math.max(0, above)) * Math.max(0, -elevation);
+  return Math.min(blade.range, level + down + drop - Math.max(0, elevation) * .74);
+}
+
 export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
   if (p.cooldown > 0) p.cooldown--;
   if (p.useCooldown > 0) p.useCooldown--;
@@ -71,16 +90,25 @@ export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
   const held = heldItem(p), tool = held ? itemDef(held)?.tool : undefined, blade = tool && tool.kind !== "bow" && tool.kind !== "rod" && tool.kind !== "grapple" ? tool : FIST;
   const reeling = !!p.fishing && input.secondary && !p.useWas;
   if (p.fishing) tendLine(sim, p, tool?.kind === "rod" ? tool.range : 0, reeling);
-  const near = aimCreature(sim, p, d, Math.min(blade.range, hit?.distance ?? Infinity));
-
-  // An intentional sword or axe tap also strikes wild animals. Keep feeding,
-  // shearing, mounting and commands available on their normal interaction tap.
-  sim.meleeAim = near && {
-    id: near.creature.id, distance: near.distance, hostile: !!CREATURES[near.creature.kind].hostile,
-    armed: !near.creature.friend && !near.creature.owner && (tool?.kind === "sword" || tool?.kind === "axe"),
-  };
+  const focus = aimCreature(sim, p, d, Math.min(blade.range, hit?.distance ?? Infinity));
+  const near = focus && focus.distance <= strikeReach(blade, d[1], p.y - focus.creature.y) ? focus : null;
+  // A distant animal doesn't consume a pick or spade aimed at a block.
+  // Swords and hostile targets retain attack intent before getting close,
+  // so that a tap can't open a door or set a torch behind an approaching foe.
+  const hostile = !!focus && !!CREATURES[focus.creature.kind].hostile;
+  const armed = !!focus && !focus.creature.friend && !focus.creature.owner && (tool?.kind === "sword" || tool?.kind === "axe");
+  const mining = tool?.kind === "pickaxe" || tool?.kind === "shovel" || tool?.kind === "hoe";
+  const target = focus && !near && hit && mining && !hostile ? null : focus;
+  sim.meleeAim = target ? { id: target.creature.id, distance: target.distance, hostile, armed, inReach: !!near } : null;
   const swing = p.stroke, first = input.primary && !p.primaryHeld;
   p.primaryHeld = input.primary;
+  // Follow the actual surface through the wind-up. Losing the target or
+  // changing tools releases the pose as well as cancelling the hit.
+  if (swing) {
+    if (near?.creature.id === swing.target && p.slot === swing.slot && held === swing.item) {
+      markContact(p, "strike", p.actionTick, onRay(p, ey, d, near.distance));
+    } else contacts.delete(p);
+  }
   // The room may receive zero or several inputs in a single step. Count
   // hand updates, just like cooldown, so no contact can fall between steps.
   if (swing && (--swing.left === 0 || p.slot !== swing.slot || held !== swing.item)) {
@@ -88,18 +116,21 @@ export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
     // Resolve even on a released tap. Recheck the ray so a fresh wall, a
     // sidestep, another target or a switched tool can never take a stale hit.
     if (swing.left === 0 && p.slot === swing.slot && held === swing.item && near?.creature.id === swing.target) {
-      const at = near.distance;
-      hitWith(sim, p, near.creature, blade, { x: p.x + d[0] * at, y: ey + d[1] * at, z: p.z + d[2] * at });
+      hitWith(sim, p, near.creature, blade, onRay(p, ey, d, near.distance));
     }
   }
   // Swing a sword on a tap even against a backdrop. Holding it on the same
   // block can still cut leaves. Other tools start mining immediately.
-  if (input.primary && (near || !hit || (first && !workshop && tool?.kind === "sword" && digSeconds(sim.world.get(hit.x, hit.y, hit.z), tool).time > .05))) {
+  if (input.primary && (target || !hit || (first && !workshop && tool?.kind === "sword" && digSeconds(sim.world.get(hit.x, hit.y, hit.z), tool).time > .05))) {
     stopDig(sim, p);
     if (p.cooldown <= 0) {
       p.cooldown = seconds(blade.pause);
       sim.gesture(p, "strike", STRIKE_SECONDS);
-      if (near) p.stroke = { left: STRIKE_TICKS, slot: p.slot, item: held, target: near.creature.id };
+      // A moving target can enter reach during the wind-up. Lock identity
+      // now and grant contact only on the damage tick, after the last ray.
+      if (target) p.stroke = { left: STRIKE_TICKS, slot: p.slot, item: held, target: target.creature.id };
+      if (near) markContact(p, "strike", sim.tick, onRay(p, ey, d, near.distance));
+      else contacts.delete(p);
     }
   } else if (input.primary && hit) dig(sim, p, hit, tool, d, ey);
   else stopDig(sim, p);
@@ -141,6 +172,20 @@ function stopDig(sim: Sim, p: Maker): void {
   if (!p.dig) return;
   sim.emit({ type: "digProgress", x: p.dig.x, y: p.dig.y, z: p.dig.z, amount: 0 });
   p.dig = null;
+}
+
+// Hold the exact world point through the follow-through, even when the block
+// has gone or the victim has already recoiled. Never use a pose to award hits.
+const contacts = new WeakMap<Maker, { action: "dig" | "strike"; start: number; point: Vec3 }>();
+function onRay(p: Maker, eye: number, d: Look, at: number): Vec3 {
+  return { x: p.x + d[0] * at, y: eye + d[1] * at, z: p.z + d[2] * at };
+}
+function markContact(p: Maker, action: "dig" | "strike", start: number, point: Vec3): void {
+  if (contacts.get(p)?.point !== point) contacts.set(p, { action, start, point });
+}
+export function handContact(p: Maker): Vec3 | undefined {
+  const mark = contacts.get(p);
+  return mark && mark.action === p.action && mark.start === p.actionTick ? mark.point : undefined;
 }
 
 // A pose and the last audible blow for each maker. It survives the instant p.dig clears on a break,
@@ -196,6 +241,7 @@ function dig(sim: Sim, p: Maker, hit: RayHit, tool: ToolDef | undefined, d: Look
   if (workshop) {
     if (p.cooldown > 0) return;
     strokes.delete(p);
+    markContact(p, "dig", p.action === "dig" ? p.actionTick : sim.tick, onRay(p, ey, d, hit.distance));
     p.cooldown = seconds(0.2); sim.gesture(p, "dig", 0.2);
     sim.breakBlock(hit.x, hit.y, hit.z, p.id, null);
     return;
@@ -206,7 +252,8 @@ function dig(sim: Sim, p: Maker, hit: RayHit, tool: ToolDef | undefined, d: Look
     p.dig = { x: hit.x, y: hit.y, z: hit.z, face: hit.face, amount: 0 };
   }
   // Keep the mark still when the player moves their head. A new side needs its own point.
-  if (!p.dig.point || p.dig.face !== hit.face) p.dig.point = { x: p.x + d[0] * hit.distance, y: ey + d[1] * hit.distance, z: p.z + d[2] * hit.distance };
+  if (!p.dig.point || p.dig.face !== hit.face) p.dig.point = onRay(p, ey, d, hit.distance);
+  markContact(p, "dig", p.action === "dig" ? p.actionTick : sim.tick, p.dig.point);
   p.dig.face = hit.face;
   const { time, yields } = digSeconds(state, tool);
   // Swimming and hanging in the air slow the arms down.

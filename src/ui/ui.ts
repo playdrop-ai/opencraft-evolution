@@ -226,7 +226,7 @@ export class GameUI {
     if (signs !== this.signs) { this.signs = signs; this.moved = true; }
     this.tags.update(this.screen ? undefined : state.tags, this.width, this.height, this.safe);
     this.syncOpen(state.open?.station ?? null);
-    this.hub.tapAction = state.aim === "creature" ? "dig" : "place";
+    this.hub.tapAction = state.aim === "creature" || (state.swing && state.aim !== "kindle") ? "dig" : "place";
     this.hub.holdAction = state.aim === "kindle" ? "place" : "dig";
     if (this.screen) this.page?.update?.();
     else {

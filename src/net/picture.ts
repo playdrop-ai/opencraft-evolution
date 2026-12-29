@@ -108,6 +108,8 @@ export interface ThingState {
   burning: boolean; shorn: boolean;
   /** Of a maker: the other hand, what is worn, and how far a bow is drawn, 0 to 1. */
   offhand: string | null; worn: Worn; draw: number; fishing?: FishingLine;
+  /** Room-local maker being attacked. Absent for ordinary movement. */
+  strikeTarget?: number;
   /** Of a creature: the maker on its back, the one whose friend it is as long as they are here, or 0, and whether food would do it good. */
   rider: number; owner: number; hurting: boolean; young: boolean; fond: boolean; rests: boolean;
 }
@@ -127,12 +129,14 @@ export function encodeMaker(p: Maker, away: boolean): Uint8Array {
   if (p.fishing) writeFloat(w, p.fishing);
   return w.done();
 }
-export function encodeCreature(c: Creature, rider = 0, owner = 0): Uint8Array {
+export function encodeCreature(c: Creature, rider = 0, owner = 0, strikeTarget = 0): Uint8Array {
   const w = new ByteWriter(32);
   w.uint(c.id).byte(CREATURE_KINDS.indexOf(c.kind) + 1); place(w, c);
-  return w.u16(angle(c.yaw)).byte(tilt(c.pitch)).byte(ACTIONS.indexOf(c.action)).uint(c.actionTick).uint(Math.round(c.stride * 8)).byte(Math.round(c.hurt * 255))
-    .byte((c.friend ? 1 : 0) | (c.fire > 0 ? 2 : 0) | (c.bare > 0 && CREATURES[c.kind].shear ? 4 : 0) | (c.health < mostHealth(c) ? 8 : 0) | (c.young > 0 ? 16 : 0) | (c.fond > 0 ? 32 : 0) | (c.rest > 0 ? 64 : 0))
-    .byte(Math.round(c.tint * 255)).uint(rider).uint(owner).done();
+  w.u16(angle(c.yaw)).byte(tilt(c.pitch)).byte(ACTIONS.indexOf(c.action)).uint(c.actionTick).uint(Math.round(c.stride * 8)).byte(Math.round(c.hurt * 255))
+    .byte((c.friend ? 1 : 0) | (c.fire > 0 ? 2 : 0) | (c.bare > 0 && CREATURES[c.kind].shear ? 4 : 0) | (c.health < mostHealth(c) ? 8 : 0) | (c.young > 0 ? 16 : 0) | (c.fond > 0 ? 32 : 0) | (c.rest > 0 ? 64 : 0) | (strikeTarget ? 128 : 0))
+    .byte(Math.round(c.tint * 255)).uint(rider).uint(owner);
+  if (strikeTarget) w.uint(strikeTarget);
+  return w.done();
 }
 /** A stack always has at least one item. Zero marks a flying shot without
  * growing the packet. Earlier readers still draw a single copy. */
@@ -159,7 +163,7 @@ function readThing(r: ByteReader): ThingState {
   const body = { ...base, yaw: wrap(r.u16() / 65536 * TAU), pitch: ((r.byte() << 24) >> 24) / 127 * 1.6, action: ACTIONS[r.byte()] ?? "idle", since: r.uint(), stride: r.uint() / 8, hurt: r.byte() / 255 };
   if (kind !== MAKER) {
     const flags = r.byte();
-    return { ...body, kind: CREATURE_KINDS[kind - 1] ?? "cow", friend: (flags & 1) !== 0, burning: (flags & 2) !== 0, shorn: (flags & 4) !== 0, hurting: (flags & 8) !== 0, young: (flags & 16) !== 0, fond: (flags & 32) !== 0, rests: (flags & 64) !== 0, tint: r.byte() / 255, rider: r.uint(), owner: r.uint() };
+    return { ...body, kind: CREATURE_KINDS[kind - 1] ?? "cow", friend: (flags & 1) !== 0, burning: (flags & 2) !== 0, shorn: (flags & 4) !== 0, hurting: (flags & 8) !== 0, young: (flags & 16) !== 0, fond: (flags & 32) !== 0, rests: (flags & 64) !== 0, tint: r.byte() / 255, rider: r.uint(), owner: r.uint(), strikeTarget: flags & 128 ? r.uint() : undefined };
   }
   const item = itemOf(r.uint()), flags = r.byte(), offhand = flags & 4 ? itemOf(r.uint()) : null;
   const worn: Worn = flags & 4 ? [itemOf(r.uint()), itemOf(r.uint()), itemOf(r.uint()), itemOf(r.uint())] : BARE;

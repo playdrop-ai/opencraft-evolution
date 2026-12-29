@@ -13,3 +13,10 @@ export function profileSkin(ref: unknown): Skin | undefined {
   const key = /^asset:playdrop\/([a-z]+)(?:@r\d+)?$/.exec(ref)?.[1];
   return isSkin(key) ? key : undefined;
 }
+
+/** Pick a default once per account rather than once per seat. Only the
+ * resulting public skin name is shared, never the account number. */
+export function accountSkin(skin: Skin | undefined, userId?: number | null): Skin {
+  if (isSkin(skin)) return skin;
+  return userId && Number.isSafeInteger(userId) && userId > 0 && userId % 2 === 0 ? "nat" : "josh";
+}

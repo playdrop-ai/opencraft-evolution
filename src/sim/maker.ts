@@ -98,11 +98,11 @@ export function createMaker(at: Vec3): Maker {
 export const eyeHeight = (p: Maker) => (p.rest > 0 ? BODY.lyingEye : p.crouching ? BODY.crouchEye : BODY.eye);
 export const boosted = (p: Maker, kind: BoostKind) => p.boosts.some((b) => b.kind === kind);
 export const heldItem = (p: Maker): string | null => p.slots[p.slot]?.item ?? null;
-/** The two local builders alternate for visitors and stand in until an equipped skin arrives. */
+/** Unselected seats alternate between Josh and Nat. The local bodies keep the game playable while the kit loads or offline. */
 const BUILDER: Avatar = Object.freeze({ body: "builder" }), SECOND: Avatar = Object.freeze({ body: "second" });
 const equipped = new Map<Skin, readonly [Avatar, Avatar]>();
 export function avatarOf(id: number, skin?: Skin): Avatar {
-  if (!isSkin(skin)) return id % 2 ? BUILDER : SECOND;
+  if (!isSkin(skin)) skin = id & 1 ? "josh" : "nat";
   let pair = equipped.get(skin);
   if (!pair) {
     pair = [Object.freeze({ ...SECOND, playdrop: skin }), Object.freeze({ ...BUILDER, playdrop: skin })];

@@ -27,7 +27,7 @@ import { tendLost, updateDrops, updateShots, type Drop, type Shot } from "./drop
 import { createFurnace, furnaceView, tendFurnace, type Furnace } from "./furnace";
 import { growPlants, planted } from "./growth";
 import { GUIDE_VERSION, advanceGuide, guideView, noticeNow, type GuideView } from "./guide";
-import { drawn, handTime, holds, lookVector, preview, useHands, type Preview } from "./hands";
+import { drawn, handContact, handTime, holds, lookVector, preview, useHands, type Preview } from "./hands";
 import { tendHome } from "./home";
 import { dropRow, partner } from "./laying";
 import { brightness, hushAt, isSafe } from "./hush";
@@ -134,7 +134,7 @@ export class Sim {
   private later: { id: NoticeId; tick: number } | null = null;
   aim: RayHit | null = null;
   /** The same unobstructed contact used for attacks, touch and the crosshair. */
-  meleeAim: { id: number; hostile: boolean; armed: boolean; distance: number } | null = null;
+  meleeAim: { id: number; hostile: boolean; armed: boolean; inReach: boolean; distance: number } | null = null;
   readonly name: string;
   private events: SimEvent[] = [];
   private cues: SimCue[] = [];
@@ -325,6 +325,9 @@ export class Sim {
   tell(e: SimEvent, c: SimCue | null): void { const n = this.events.length; this.emit(e); if (c && this.events.length > n) this.cue(c); }
   newId(): number { return this.nextId++; }
   gesture(p: Maker, a: ActionId, secs: number): void {
+    // Trading blows still deals both hits. Keep the committed stroke on
+    // screen through contact. Hurt, knockback and health update separately.
+    if (a === "hurt" && p.gesture === "strike" && this.tick <= p.gestureEnd) return;
     // A repeated strike or placement starts its motion again; digging carries on in one swing.
     if (p.action === a && a !== "dig" && !p.kindle) p.actionTick = this.tick;
     p.gesture = a; p.gestureEnd = this.tick + seconds(secs);
@@ -638,6 +641,8 @@ export class Sim {
     // Somebody asleep lies as their bed stands, whichever way they looked.
     fill(actors, 0, p.id, "maker", x, y - lift, z, p.rest > 0 ? p.lie : yaw, pitch, p, this.paces.get(p), a, p.action, handTime(p, now), heldItem(p), p.hurt, 0.5, this.name);
     actors[0].fishing = p.fishing;
+    actors[0].contact = handContact(p);
+    actors[0].missed = p.action === "strike" && !actors[0].contact;
     dress(actors[0], offItem(p), wornBy(p), drawn(p), p.fire > 0); actors[0].avatar = avatarOf(p.id, this.profileSkin);
     this.creatures.forEach((c, i) => {
       const t = c.id === p.ride ? a : slow;

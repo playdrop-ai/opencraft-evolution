@@ -23,7 +23,7 @@ import { note, reason, worldMark, type Facts, type Level } from "./log";
 import { loadMember, packSlots, type SavedMember } from "./member";
 import { partySeat } from "./party";
 import { Pictures } from "./pictures";
-import { profileSkin } from "../src/content/avatars";
+import { accountSkin, profileSkin } from "../src/content/avatars";
 import { accountOf, type PlayDropPlayer } from "./player";
 import { Seat, type Queued } from "./seat";
 import { SharedSim, type Signed, type Told } from "./shared-sim";
@@ -419,8 +419,9 @@ export class WorldRoom extends Room {
   private crew(): CrewMember[] {
     const keeper = this.keeper();
     return [...this.seats].map((s) => {
-      const skin = profileSkin((s.client.auth as PlayDropPlayer | undefined)?.selectedProfileAssetRef);
-      return { id: s.member.id, name: s.member.name, away: !s.connected, keeper: s === keeper, owner: s.member.userId === this.owner, ...(skin && { skin }) };
+      const player = s.client.auth as PlayDropPlayer | undefined;
+      const skin = accountSkin(profileSkin(player?.selectedProfileAssetRef), player?.userId);
+      return { id: s.member.id, name: s.member.name, away: !s.connected, keeper: s === keeper, owner: s.member.userId === this.owner, skin };
     }).sort((a, b) => a.id - b.id);
   }
   private tellCrew(): void {
@@ -841,4 +842,3 @@ export class WorldRoom extends Room {
     } catch (e) { this.log("error", "not_handed_over", { why: reason(e) }); void this.disconnect(CLOSE.moved); }
   }
 }
-

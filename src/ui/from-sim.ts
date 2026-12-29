@@ -25,7 +25,7 @@ export interface HudSource {
   /** Block and creature interactions originate at the player even when the lens follows behind. */
   shoulder?: { eye: { x: number; y: number; z: number }; distance?: number };
   /** Resolved by the same eye ray as the swing, independent of the camera. */
-  melee?: { hostile: boolean; armed: boolean; distance: number } | null;
+  melee?: { hostile: boolean; armed: boolean; inReach: boolean; distance: number } | null;
   aspect: number;
   /** Ids of the recipes that this player has come upon. */
   known: ReadonlySet<string>;
@@ -40,11 +40,13 @@ export interface HudSource {
 export function hudFromSim({ hud, view, camera, shoulder, melee, aspect, known, world, brazier, flying, online }: HudSource): HudState {
   const m = hud.guide?.marker, { fallen: f } = hud;
   const distance = melee?.distance ?? shoulder?.distance ?? REACH;
-  const aim = hud.kindle > 0 ? "kindle" : melee ? (melee.hostile || melee.armed ? "creature" : "friend") : blockAim(view.target, world, brazier);
+  const swing = !!melee && (melee.hostile || melee.armed);
+  const aim = hud.kindle > 0 ? "kindle" : !melee ? blockAim(view.target, world, brazier)
+    : !swing ? "friend" : melee.inReach ? "creature" : "none";
   return {
     mode: hud.mode, health: hud.health, food: hud.food, air: hud.air, armor: hud.armor, resting: hud.resting, hush: view.hush, eye: camera, flying: flying ?? false,
     day: hud.day, dayPhase: view.dayPhase, region: view.region, slots: hud.slots, grid: hud.grid, slot: hud.slot, known, open: openView(hud),
-    dig: Math.max(view.target?.dig ?? 0, hud.kindle), aim,
+    dig: Math.max(view.target?.dig ?? 0, hud.kindle), aim, swing,
     reticle: shoulder ? projectAim(shoulder.eye, camera, aspect, distance) : undefined,
     goal: hud.guide && { id: hud.guide.id, title: hud.guide.title, hint: hud.guide.hint, done: hud.guide.have, need: hud.guide.need, marker: m ? projectGoal({ x: m.x, y: m.y + 2, z: m.z }, camera, aspect) : null },
     lost: f ? { marker: projectGoal({ x: f.x, y: f.y + 1.2, z: f.z }, camera, aspect), minutes: f.minutes } : null,
