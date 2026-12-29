@@ -48,9 +48,32 @@ async function requestWebGPU(ms: number): Promise<GPUDevice | null> {
 }
 
 /** macOS Safari reports extended range and still shows SDR, so it stays on the standard path. */
-function displayHasHeadroom(): boolean {
+function displayRange(): MediaQueryList | undefined {
   const macSafari = /Macintosh/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/Chrome|Chromium/.test(navigator.userAgent);
-  return !macSafari && window.matchMedia?.("(dynamic-range: high)").matches === true;
+  return macSafari ? undefined : window.matchMedia?.("(dynamic-range: high)");
+}
+
+/** A display can have headroom while the browser silently ignores extended
+ * tone mapping. Check the actual canvas before selecting a swap format. The
+ * first real configure follows during renderer init, also after recovery. */
+export async function acceptsHDR(canvas: HTMLCanvasElement, device: GPUDevice): Promise<boolean> {
+  try {
+    const context = canvas.getContext("webgpu");
+    if (!context?.getConfiguration) return false;
+    device.pushErrorScope("validation");
+    let extended = false;
+    try {
+      context.configure({ device, format: "rgba16float", alphaMode: "opaque", toneMapping: { mode: "extended" },
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+      const actual = context.getConfiguration();
+      extended = actual?.format === "rgba16float" && actual.toneMapping?.mode === "extended";
+    } finally {
+      const accepted = device.popErrorScope().then((error) => !error, () => false);
+      context.unconfigure();
+      extended = extended && await within(accepted, 250) === true;
+    }
+    return extended;
+  } catch { return false; }
 }
 
 /**
@@ -95,7 +118,8 @@ export async function openDevice(options: DeviceOptions): Promise<Device> {
   const mobile = isMobile();
   const device = options.forceWebGL ? null : await requestWebGPU(options.timeoutMs ?? 4000);
   if (!device && options.webgpuOnly) throw new Error("The graphics device does not answer");
-  const hdr = Boolean(device && options.hdr && displayHasHeadroom());
+  const display = device && options.hdr ? displayRange() : undefined;
+  const hdr = Boolean(device && display?.matches && await acceptsHDR(options.canvas, device));
   let memory = device && Ledger.ofWebGPU(device);
   const renderer = new THREE.WebGPURenderer({
     canvas: options.canvas, antialias: false, alpha: false, depth: false, powerPreference: "high-performance",
@@ -145,7 +169,7 @@ export async function openDevice(options: DeviceOptions): Promise<Device> {
     renderer,
     pipelines: () => pipelines, memory: memory ?? new Ledger(),
     caps: {
-      backend: webgpu ? "webgpu" : "webgl2", compute: webgpu, hdr, mobile,
+      backend: webgpu ? "webgpu" : "webgl2", compute: webgpu, hdr, hdrDisplay: hdr ? display : undefined, mobile,
       actorPacking: !webgpu || mobile ? undefined : backend.device.features.has("texture-compression-bc") ? "bc7" : backend.device.features.has("texture-compression-astc") ? "astc" : undefined,
       maxTextureSize: webgpu ? backend.device.limits.maxTextureDimension2D : backend.gl.getParameter(backend.gl.MAX_TEXTURE_SIZE),
     },

@@ -27,6 +27,7 @@
 import { BLOCK } from "../content/blocks";
 import { HEIGHT } from "../contract";
 import { OPAQUE } from "./blockinfo";
+import { facingOf } from "./variants";
 import { KIND, STILL, countsOf, goesOf, stuck, type Form } from "./body";
 import { BARK, LEAVES, MATTER, MATTERS, ORE, PLANTS, SOFT, SPLIT, WALL, plantOf } from "./matter";
 
@@ -36,6 +37,10 @@ export interface LandSkin {
   leaves: Uint32Array; plants: Uint32Array;
   /** Sides in the opaque and the cutout bucket that belong to things made by hand. */
   built: number; cut: number;
+  /** Flat ladder cards in the cutout bucket. Detailed looks can give them thickness. */
+  ladders?: number;
+  /** Light fixtures in the actual mesh. Pairs of local x | z << 5 | y << 10 and block state. */
+  fixtures?: Uint32Array;
 }
 /** "This region" in the first word of an open side. */
 export const HERE = (8 << 23) | (8 << 27);
@@ -49,6 +54,12 @@ export const V_ON_LAND = 1;
 export const onLand = (below: number): boolean => MATTER[below & 1023] !== 0 || LEAVES[below & 1023] !== 0;
 /** Corners of a block that belong to each of its sides, one bit each. */
 const CORNERS = [0b10101010, 0b01010101, 0b11001100, 0b00110011, 0b11110000, 0b00001111];
+// A ladder pins the four corners on its support, never the four on the
+// other side of the gap. These masks are all greater than the cell kinds 0..3.
+const LADDER = [CORNERS[0], CORNERS[1], CORNERS[4], CORNERS[5]];
+const SUPPORT = new Int8Array(256);
+// In the 3 x 3 x 3 neighbourhood a stride of one runs along X, nine along Z.
+for (const [direction, offset] of [-1, 1, -9, 9].entries()) SUPPORT[LADDER[direction]] = offset;
 const five = (v: number): number => Math.round((v * 0.5 + 0.5) * 31);
 
 /** Kind of plant in the first word of its record. */
@@ -98,18 +109,25 @@ export class SkinBuilder {
     const { blocks, light, width: W } = p, LAYER = W * W, { near, body8 } = this;
     let full = 0, green = 0;
     for (let dz = -1, i = 0; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++, i++) {
-      const state = blocks[at + dx + dy * LAYER + dz * W], n = state & 1023, k = stuck(state) ? 0 : KIND[n];
+      const state = blocks[at + dx + dy * LAYER + dz * W], n = state & 1023, k = n === BLOCK.ladder ? LADDER[facingOf(state)] : stuck(state) ? 0 : KIND[n];
       near[i] = k; green |= LEAVES[n]; if (k === 1 || k === 2) full |= 1 << i;
     }
     let soft = 0, split = 0, needed = 0; for (let f = 0; f < 6; f++) if (open & (1 << f)) needed |= CORNERS[f];
     for (let c = 0; c < 8; c++) {
-      let sum = 0, hard = 0, count = 0, ground = false, fixed = false, water = false, lit = 0;
+      let sum = 0, hard = 0, count = 0, ground = false, fixed = false, water = false, laid = false, lit = 0;
       for (let o = 0; o < 8; o++) {
-        const dx = (c & 1) + (o & 1) - 1, dy = ((c >> 1) & 1) + ((o >> 1) & 1) - 1, dz = ((c >> 2) & 1) + ((o >> 2) & 1) - 1, k = near[dx + 1 + (dy + 1) * 3 + (dz + 1) * 9]; lit |= light[at + dx + dy * LAYER + dz * W];
-        if (k === 2) fixed = true; else if (k === 3) { if (!((o >> 1) & 1) && near[dx + 1 + (dy + 2) * 3 + (dz + 1) * 9] !== 3) water = true; } else if (k === 1) { const n = blocks[at + dx + dy * LAYER + dz * W] & 1023; sum += SOFT[n]; hard += SPLIT[n]; if (!BARK[n]) ground = true; count++; }
+        const dx = (c & 1) + (o & 1) - 1, dy = ((c >> 1) & 1) + ((o >> 1) & 1) - 1, dz = ((c >> 2) & 1) + ((o >> 2) & 1) - 1, j = dx + 1 + (dy + 1) * 3 + (dz + 1) * 9, k = near[j]; lit |= light[at + dx + dy * LAYER + dz * W];
+        // o indexes the cells at a corner. On the back of a +X ladder,
+        // for example, the ladder is the neighbour on the positive X side.
+        if (k === 2 || (k > 3 && (k & (1 << o)) && near[j + SUPPORT[k]] === 1)) fixed = true;
+        else if (k === 3) { if (!((o >> 1) & 1) && near[dx + 1 + (dy + 2) * 3 + (dz + 1) * 9] !== 3) water = true; } else if (k === 1) { const n = blocks[at + dx + dy * LAYER + dz * W] & 1023; sum += SOFT[n]; hard += SPLIT[n]; if (SPLIT[n] === 2) laid = true; if (!BARK[n]) ground = true; count++; }
       }
       // Every block that shares this corner works out the same number, or the skin would tear.
-      if (!fixed && count) { soft |= (Math.round((sum / count) * (7 / 15)) | (water ? 8 : 0)) << (c * 4); split |= Math.round(hard / count) << (c * 2); }
+      if (!fixed && count) {
+        soft |= (Math.round((sum / count) * (7 / 15)) | (water ? 8 : 0)) << (c * 4);
+        // 2 stands for the beds of sandstone. Soil (1) on rock (3) has that mean too and lies in no beds: there the one counts of which there is more.
+        const even = Math.round(hard / count); split |= (even !== 2 || laid ? even : hard >= count * 2 ? 3 : 1) << (c * 2);
+      }
       // Nobody sees the shape of a cave without any light: it is worked out when the first torch burns there.
       body8[c] = needed & (1 << c) && ground && lit ? body.corner(x + (c & 1), y + ((c >> 1) & 1), z + (c >> 2)) : STILL;
     }

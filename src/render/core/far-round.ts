@@ -7,7 +7,7 @@ import { SEA } from "../../contract";
 import type { Layout } from "../../world/gen/layout";
 import { Relief } from "../../world/gen/relief";
 import { TreeKind, tallOf, treesIn, type Tree } from "../../world/gen/trees";
-import { ACROSS, CELL, Cuts, FACES, HEM, KIND, NEXT, WOOD, buildings, ground, pair, tone, water, type FarTile, type Tone } from "./far-tile";
+import { ACROSS, CELL, Cuts, DRAWN, FACES, HEM, KIND, NEXT, WOOD, buildings, type FarTile, type Tone, type Tones } from "./far-tile";
 import { REGION_SIZE } from "./terrain";
 
 type V3 = readonly [number, number, number];
@@ -25,7 +25,7 @@ class Net {
   take(hard: FarTile): void {
     for (let f = 0; f < FACES.length; f++) for (let q = hard.from[f]; q < hard.from[f + 1]; q++) for (let v = 0; v < 4; v++) {
       for (let c = 0; c < 3; c++) { this.corners[f].push(hard.corners[q * 12 + v * 3 + c]); this.normals[f].push(FACES[f][c] * 127); this.tones[f].push(hard.tones[q * 3 + c]); }
-      this.kinds[f].push(KIND.land);
+      this.kinds[f].push(KIND.built);
     }
     this.top = Math.max(this.top, hard.top);
   }
@@ -38,13 +38,14 @@ const mixed = (a: Tone, b: Tone, k: number): Tone => [Math.round(a[0] + (b[0] - 
 const ease = (a: number, b: number, x: number): number => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const chance = (x: number, z: number, k: number): number => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(k, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-export function roundTile(layout: Layout, rx: number, rz: number): FarTile {
+/** `tones`: what the look that shows this tile makes of the blocks. */
+export function roundTile(layout: Layout, rx: number, rz: number, tones = DRAWN): FarTile {
   const x0 = rx * REGION_SIZE, z0 = rz * REGION_SIZE, net = new Net(), land = new Relief(layout, x0 - NEXT, z0 - NEXT, REGION_SIZE + NEXT * 2);
   // Corners of the net, with one more all round for the slope at the edge. Steps are blocks high, so two places are asked for each.
   const n = ACROSS + 3, high = new Float32Array(n * n), skin: { top: Tone; side: Tone; wet: boolean }[] = [];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = x0 + (i - 1) * CELL, z = z0 + (j - 1) * CELL, a = land.at(x - 1, z - 1), b = land.at(x + 1, z + 1), y = (a.top + b.top) / 2 + 1, wet = y < SEA; high[j * n + i] = Math.max(y, WATER);
-    const [top, side] = wet ? water() : ground(a.block); skin.push({ top, side, wet });
+    const [top, side] = wet ? tones.water() : tones.ground(a.block); skin.push({ top, side, wet });
   }
   const point = (i: number, j: number): V3 => [x0 + (i - 1) * CELL, high[j * n + i], z0 + (j - 1) * CELL];
   const out = (i: number, j: number): V3 => { const gx = (high[j * n + i + 1] - high[j * n + i - 1]) / (CELL * 2), gz = (high[(j + 1) * n + i] - high[(j - 1) * n + i]) / (CELL * 2), l = Math.hypot(gx, 1, gz); return [-gx / l, 1 / l, -gz / l]; };
@@ -61,18 +62,18 @@ export function roundTile(layout: Layout, rx: number, rz: number): FarTile {
   // The hem at the edge, under which nobody can look.
   const end = ACROSS + 1, down = (p: V3): V3 => [p[0], p[1] - HEM, p[2]];
   for (let i = 1; i <= ACROSS; i++) for (const [f, a, b] of [[0, [end, i + 1], [end, i]], [1, [1, i], [1, i + 1]], [3, [i, end], [i + 1, end]], [4, [i + 1, 1], [i, 1]]] as const) {
-    // Where the real land lies a little lower, its upper rim is seen: it looks like the ground that it hangs from.
-    const p = point(a[0], a[1]), q = point(b[0], b[1]), i0 = a[1] * n + a[0], i1 = b[1] * n + b[0], s = skin[i0].side, d = FACES[f], wet = skin[i0].wet && skin[i1].wet ? KIND.water : KIND.land;
-    net.quad(f, [down(p), down(q), q, p], wet === KIND.water ? [outs[i0], outs[i1], outs[i1], outs[i0]] : [d, d, outs[i1], outs[i0]], wet === KIND.water ? [shades[i0], shades[i1], shades[i1], shades[i0]] : [s, s, shades[i1], shades[i0]], wet);
+    // Where the real land lies a little lower, its upper rim is seen: it has the tone of the ground that it hangs from, all the way down, and says what it is, so that a look can light it like that ground too.
+    const p = point(a[0], a[1]), q = point(b[0], b[1]), i0 = a[1] * n + a[0], i1 = b[1] * n + b[0], d = FACES[f], lake = skin[i0].wet && skin[i1].wet;
+    net.quad(f, [down(p), down(q), q, p], lake ? [outs[i0], outs[i1], outs[i1], outs[i0]] : [d, d, outs[i1], outs[i0]], [shades[i0], shades[i1], shades[i1], shades[i0]], lake ? KIND.water : KIND.hem);
   }
   const trees = treesIn(layout, land.at, x0, z0, REGION_SIZE);
   for (const t of trees) {
     // A crown is never cut: it belongs to the tile of its trunk.
     if (t.x < x0 || t.z < z0 || t.x >= x0 + REGION_SIZE || t.z >= z0 + REGION_SIZE) continue;
     let near = 0; for (const o of trees) if ((o.x - t.x) * (o.x - t.x) + (o.z - t.z) * (o.z - t.z) < 60) near++;
-    tree(net, t, land.at(t.x, t.z).cold > 150, near > 5);
+    tree(net, t, land.at(t.x, t.z).cold > 150, near > 5, tones);
   }
-  const hard = new Cuts(x0, z0); buildings(hard, layout, x0, z0); net.take(hard.done());
+  const hard = new Cuts(x0, z0); buildings(hard, layout, x0, z0, tones); net.take(hard.done());
   return net.done();
 }
 
@@ -98,8 +99,8 @@ function trunk(net: Net, x: number, z: number, r: number, y0: number, y1: number
  * As tall and as wide as the real tree. In the middle of a wood nobody sees the trunk, and fewer sides will do. The drawn
  * looks paint the shade of a crown; here the light makes most of it, and leaves let some through.
  */
-function tree(net: Net, t: Tree, snowed: boolean, inside: boolean): void {
-  const h = tallOf(t), x = t.x + 0.5, z = t.z + 0.5, y = t.y + 1, wood = WOOD[t.kind], bark = tone(`${wood}_log`), [leaf, side] = pair(`${wood}_leaves`, `${wood}_leaves`, 1, 0.78), lit = snowed ? tone("snow_block", "top", 0.9) : leaf, top = y + h, size = 1.06 + chance(t.x, t.z, 21) * 0.22, // a look tears the rim of a crown, which takes some of it away
+function tree(net: Net, t: Tree, snowed: boolean, inside: boolean, tones: Tones): void {
+  const h = tallOf(t), x = t.x + 0.5, z = t.z + 0.5, y = t.y + 1, wood = WOOD[t.kind], bark = tones.tone(`${wood}_log`), [leaf, side] = tones.pair(`${wood}_leaves`, `${wood}_leaves`, 1, 0.78), lit = snowed ? tones.tone("snow_block", "top", 0.9) : leaf, top = y + h, size = 1.06 + chance(t.x, t.z, 21) * 0.22, // a look tears the rim of a crown, which takes some of it away
      n = inside ? 5 : 6;
   const body = (r: number, y0: number, y1: number, sides = n): void => crown(net, t, x, z, sides, inside ? [[r * 0.62 * size, y0 + (y1 - y0) * 0.02], [r * size, y0 + (y1 - y0) * 0.48], [0, y1]] : [[r * 0.5 * size, y0], [r * size, y0 + (y1 - y0) * 0.36], [r * 0.78 * size, y0 + (y1 - y0) * 0.76], [0, y1]], lit, side);
   const cone = (r: number, y0: number, y1: number, sides = n): void => crown(net, t, x, z, sides, [[r * 0.8 * size, y0], [r * size, y0 + (y1 - y0) * 0.12], [r * 0.5 * size, y0 + (y1 - y0) * 0.55], [0, y1]], lit, side, 0.12);

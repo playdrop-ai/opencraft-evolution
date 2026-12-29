@@ -157,3 +157,5 @@ export function skyIrradiance(table: Float32Array, sinSun: number): { up: RGB; t
 
 /** Colour of direct light at the ground. */
 export const lightAtGround = (sinSun: number): RGB => transmittance(EYE, sinSun, [0, 0, 0]);
+/** The same so many kilometres up. A cloud sees the sun a little longer than the land below it, and ice far above that longer still. */
+export const lightAtHeight = (km: number, sinSun: number): RGB => transmittance(GROUND + km, sinSun, [0, 0, 0]);

@@ -62,6 +62,39 @@ describe("a slow device is noticed", () => {
       expect(heavy.atEnd).toBeGreaterThan(58);
     });
   }
+  it("recovers a few missed frames under sustained load with a small step", () => {
+    const near = play(60, 24, () => 18);
+    expect(near.atEnd).toBeGreaterThan(59);
+    expect(near.lowest).toBeGreaterThanOrEqual(0.85);
+    expect(near.changes).toBeLessThanOrEqual(3);
+    expect(near.tiers).toEqual(["high"]);
+  });
+
+  it.each([60, 30])("waits for three consecutive busy windows just below %i fps", (cap) => {
+    const ms = 1000 / cap, r = new DynamicResolution(0.7, ms);
+    const fill = (cost: number, rate: number, count: number) => {
+      for (let i = 0; i < count; i++) { r.spent(ms * cost); r.sample(ms * rate); }
+    };
+    fill(0.84, 1.08, 6 * 45);                       // the browser is slow and the card has room
+    fill(1.04, 1.08, 2 * 45);
+    fill(1.04, 1, 45);                              // a good window breaks the run
+    fill(1.04, 1.08, 2 * 45);
+    r.settle();                                     // or a new scene
+    fill(1.04, 1.08, 3 * 45 - 1);
+    expect(r.scale).toBe(1);
+    fill(1.04, 1.08, 1);
+    expect(r.scale).toBe(0.95);
+    expect(r.starved).toBe(0);
+    fill(0.6, 1, 12 * 60);
+    expect(r.scale).toBe(1);
+  });
+
+  it("does not guess about a small slowdown without a graphics clock", () => {
+    const r = new DynamicResolution(0.7, 1000 / 60);
+    for (let i = 0; i < 500; i++) r.sample(18);
+    expect(r.scale).toBe(1);
+  });
+
   it("on a phone, too", () => {
     expect(play(60, 40, (_, tier) => (tier === "medium" ? 75 : 20), { cap: 30, top: "medium" }).tiers.slice(0, 2)).toEqual(["medium", "low"]);
   });

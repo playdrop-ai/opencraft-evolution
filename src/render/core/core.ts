@@ -10,7 +10,9 @@ import { blockDef } from "../../content/blocks";
 import { GraphicsLostError, type QualityProfile, type RenderCaps, type RenderContext, type SceneLayer, type StyleLoader, type StyleStatus } from "../types";
 import type { CaptureStats } from "./capture";
 import { Compositor } from "./compositor";
+import { pictureRows } from "./rows";
 import { openDevice, type Device } from "./device";
+import { paceLinks } from "./webgl-links";
 import { Drops } from "./drops";
 import { FrameUniforms } from "./frame-nodes";
 import { styleLoaders } from "./loaders";
@@ -40,6 +42,8 @@ export interface RenderCoreOptions {
   forceWebGL?: boolean;
   /** Try the requested style and Pixel only at first boot. The app can retry on a fresh WebGL surface. */
   conservativeStart?: boolean;
+  /** Actors to build alongside the terrain shaders for the very first view. */
+  dropLayer?: SceneLayer;
   hdr?: boolean;
   loaders?: Partial<Record<StyleId, StyleLoader>>;
   onStatus?: (status: StyleStatus) => void;
@@ -59,12 +63,6 @@ export interface RenderCoreOptions {
 const PATIENCE = 20;
 /** Seconds before a device is asked for again, longer from try to try. */
 const PAUSES = [0.25, 0.5, 1, 2, 4];
-/** WebGL 2 reads pictures from the bottom up. */
-function upright(data: Uint8Array, height: number): Uint8Array {
-  const row = data.length / height, turned = new Uint8Array(data.length);
-  for (let y = 0; y < height; y++) turned.set(data.subarray(y * row, (y + 1) * row), (height - 1 - y) * row);
-  return turned;
-}
 
 /** So many losses in a minute and the cheapest style takes over; so many and it is no use. */
 const LOSSES_CALM = 3, LOSSES_END = 6;
@@ -107,6 +105,7 @@ export class RenderCore {
   private times: number[] = [];
   private cpuMs = 0;
   private lastPresent = 0;
+  private measuring = false;
   /** Frame before and frame now. Styles may skip their shadow map every other frame, so reports take the larger. */
   private counts = [{ draws: 0, triangles: 0 }, { draws: 0, triangles: 0 }];
   private autoTier: boolean;
@@ -134,6 +133,7 @@ export class RenderCore {
     this.quality = profileFor(options.tier ?? (mobile ? "medium" : "high"), mobile);
     this.autoTier = !options.tier;
     this.wanted = options.style ?? "pixel";
+    if (options.dropLayer) { this.drops.enabled = false; this.layers.push(options.dropLayer); }
     this.resolution = new DynamicResolution(this.quality.minScale, 1000 / this.quality.fpsCap);
     this.pacer = new FramePacer(this.quality.fpsCap);
     this.fitMoments();
@@ -171,7 +171,9 @@ export class RenderCore {
       this.fitMoments();
     }
     this.compositor = new Compositor();
-    const styles = this.styles = new StyleManager(this.context(), this.compositor, {
+    const ctx = this.context();
+    if (this.caps.backend === "webgl2") paceLinks(device.renderer.backend, ctx.breathe, stale);
+    const styles = this.styles = new StyleManager(ctx, this.compositor, {
       loaders: this.options.loaders ?? styleLoaders(),
       onStatus: this.options.onStatus,
       onSwitched: (id, ms) => { this.resolution.settle(); this.options.onSwitched?.(id, ms); for (const w of this.waiters.splice(0)) w(id, ms); },
@@ -202,8 +204,8 @@ export class RenderCore {
       get live() { return core.running; },
       lightAt: (x, y, z, out) => core.lightAt(x, y, z, out),
       breathe, finished: () => workDone(renderer),
-      compile: (objects, scene, target, camera, worn) => compileObjects(renderer, objects, scene, camera ?? core.camera, target, breathe, lanes, worn),
-      compileScene: (scene, target) => compileObjects(renderer, distinctDrawables(scene), scene, core.camera, target, breathe, lanes),
+      compile: (objects, scene, target, camera, worn, progress) => compileObjects(renderer, objects, scene, camera ?? core.camera, target, breathe, lanes, worn, progress),
+      compileScene: (scene, target, progress) => compileObjects(renderer, distinctDrawables(scene), scene, core.camera, target, breathe, lanes, null, progress),
     };
   }
 
@@ -305,7 +307,9 @@ export class RenderCore {
 
   /** Draw one frame. */
   render(input: FrameView): void {
-    if (!this.running || this.recovering || this.closed) return;
+    // A GPU wait in benchmark() yields to the browser. Never sneak a live
+    // draw or an automatic quality adjustment into the timed work.
+    if (this.measuring || !this.running || this.recovering || this.closed) return;
     const start = performance.now(), renderer = this.device.renderer;
     if (this.resized) this.measure();
     if (!this.size.width) return;
@@ -429,35 +433,49 @@ export class RenderCore {
     };
   }
 
-  /** Draws frames back to back and waits for the GPU each time, so the display cap does not hide the real cost. */
+  /** Time one draw and its queue drain at a time. Includes CPU submission
+   * and GPU completion, unlike frame cadence or individual GPU timestamps. */
   async benchmark(frames = 60): Promise<{ ms: number; worst: number }> {
-    const frame = this.styles.frame();
-    if (!frame) return { ms: 0, worst: 0 };
+    if (this.measuring) throw new Error("A frame measurement is already running");
+    if (!Number.isSafeInteger(frames) || frames < 1) throw new RangeError("Use a positive number of frames");
+    const current = this.styles.frame();
+    if (!current || !this.running || this.closed || this.recovering) return { ms: 0, worst: 0 };
+    const frame = { ...current, dt: 0 }, renderer = this.device.renderer;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const backend = this.device.renderer.backend as any;
-    const finish = async () => {
-      if (this.caps.backend === "webgpu") await backend.device.queue.onSubmittedWorkDone();
-      else backend.gl.readPixels(0, 0, 1, 1, backend.gl.RGBA, backend.gl.UNSIGNED_BYTE, new Uint8Array(4));
-    };
-    const costs: number[] = [];
-    for (let i = 0; i < frames + 5; i++) {
-      const t = performance.now();
-      this.uniforms.update({ ...frame, dt: 0 }, this.around.reach);
-      this.placeCamera(frame);
-      this.styles.render({ ...frame, dt: 0 });
-      await finish();
-      if (i >= 5) costs.push(performance.now() - t);
+    const backend = renderer.backend as any;
+    const finish = this.caps.backend === "webgpu"
+      ? () => backend.device.queue.onSubmittedWorkDone()
+      : () => backend.gl.readPixels(0, 0, 1, 1, backend.gl.RGBA, backend.gl.UNSIGNED_BYTE, new Uint8Array(4));
+    this.measuring = true;
+    let sum = 0, worst = 0;
+    try {
+      for (let i = -5; i < frames; i++) {
+        if (!this.running || this.closed || this.recovering || this.device.renderer !== renderer) throw new Error("The renderer changed during measurement");
+        const t = performance.now();
+        renderer.info.reset();
+        this.uniforms.update(frame, this.around.reach);
+        this.placeCamera(frame);
+        this.styles.render(frame);
+        await finish();
+        if (i < 0) continue;
+        const ms = performance.now() - t;
+        sum += ms; worst = Math.max(worst, ms);
+      }
+      return { ms: sum / frames, worst };
+    } finally {
+      this.measuring = false;
+      this.lastPresent = 0;
     }
-    this.lastPresent = 0;
-    return { ms: costs.reduce((a, b) => a + b, 0) / costs.length, worst: Math.max(...costs) };
   }
 
   /** The finished picture of the active style as 8-bit RGBA, top row first, before the canvas encodes it. */
   async readPicture(): Promise<{ width: number; height: number; data: Uint8Array } | null> {
     const t = this.styles.picture();
     if (!t || t.texture.type !== THREE.UnsignedByteType) return null;
-    const data = (await this.device.renderer.readRenderTargetPixelsAsync(t, 0, 0, t.width, t.height)) as Uint8Array;
-    return { width: t.width, height: t.height, data: this.caps.backend === "webgl2" ? upright(data, t.height) : data };
+    // The target can resize or change devices while these rows are in flight.
+    const { width, height } = t, bottomUp = this.caps.backend === "webgl2";
+    const data = (await this.device.renderer.readRenderTargetPixelsAsync(t, 0, 0, width, height)) as Uint8Array;
+    return { width, height, data: pictureRows(data, width, height, bottomUp) };
   }
 
   /** Draws a small scene of its own beside the game and reads it back, top row first: for a picture in the interface. Null while there are no graphics. */
@@ -465,8 +483,9 @@ export class RenderCore {
     if (!this.running || this.recovering || this.closed) return null;
     const { renderer } = this.device, { turn } = this, was = renderer.getRenderTarget(), color = renderer.getClearColor(new THREE.Color() as never).clone() as THREE.Color, alpha = renderer.getClearAlpha(), auto = renderer.autoClear;
     try { renderer.setRenderTarget(target); renderer.autoClear = true; renderer.setClearColor(0x000000, 0); renderer.render(scene, camera); } finally { renderer.setRenderTarget(was); renderer.setClearColor(color, alpha); renderer.autoClear = auto; }
-    const data = (await renderer.readRenderTargetPixelsAsync(target, 0, 0, target.width, target.height)) as Uint8Array;
-    return turn !== this.turn || this.closed ? null : this.caps.backend === "webgl2" ? upright(data, target.height) : data;
+    const { width, height } = target;
+    const data = (await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height)) as Uint8Array;
+    return turn !== this.turn || this.closed ? null : pictureRows(data, width, height, this.caps.backend === "webgl2");
   }
 
   // ---- Lost device ------------------------------------------------------------------------------------------------

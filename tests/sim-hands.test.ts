@@ -1,8 +1,9 @@
 /** Digging, tools and their wear, and what falls. */
 import { describe, expect, it } from "vitest";
-import { SLOT } from "../src/contract";
+import { DIG_AT, DIG_SWING, SLOT, TICK_HZ, digBlows } from "../src/contract";
 import { BLOCK } from "../src/content/blocks";
 import { itemDef } from "../src/content/items";
+import { digTime } from "../src/sim/hands";
 import { DIG, DROP, REACH } from "../src/sim/tuning";
 import { FLOOR, FakeWorld, aimAt, dig, give, have, lying, quietSim, run, seconds, use } from "./sim-fake-world";
 
@@ -16,6 +17,89 @@ function time(key: string, tool: string | null): { secs: number; falls: number; 
 }
 
 describe("digging", () => {
+  it.each([0, 4, 27])("times the chips and sound from the first swing, even after %i idle ticks", (idle) => {
+    const { sim, at } = wall("stone");
+    run(sim, idle, {});
+    const input = { ...aimAt(sim, ...at), primary: true };
+    const contact: number[] = [];
+    for (let age = 0; age < 90; ++age) {
+      run(sim, 1, input);
+      const hits = sim.drain().filter((e) => e.type === "digProgress");
+      const cues = sim.drainCues().filter((c) => c.type === "digStroke");
+      expect(cues.length).toBe(hits.length);
+      if (hits.length) contact.push(age);
+    }
+    expect(contact).toEqual([11, 36, 62, 87]);
+    expect(sim.player.dig?.amount).toBeGreaterThan(0);
+  });
+  it.each([
+    ["stone", "iron_pickaxe"], ["stone", "wood_pickaxe"], ["oak_log", "iron_axe"],
+    ["dirt", "iron_shovel"], ["grass_block", "iron_shovel"], ["oak_log", null],
+  ] as const)("finishes the stroke at the instant %s breaks with %s", (key, tool) => {
+    const { sim, w, at } = wall(key);
+    if (tool) give(sim, 0, tool);
+    const cell = [0, FLOOR + 2, -2] as const, was = w.get(...cell);
+    const input = { ...aimAt(sim, ...at), primary: true };
+    let last = 0;
+    for (let i = 0; i < 500 && w.get(...cell) === was; i++) {
+      run(sim, 1, input);
+      const a = sim.view(0).actors[0];
+      expect(a.action).toBe("dig");
+      expect(a.actionTime).toBeGreaterThanOrEqual(last - 1e-8);
+      if (sim.drainCues().some(c => c.type === "digStroke")) {
+        expect(digBlows(a.actionTime)).toBe(digBlows(last) + 1);
+      }
+      last = a.actionTime;
+    }
+    expect(w.get(...cell)).not.toBe(was);
+    const strike = last % DIG_SWING;
+    expect(strike).toBeGreaterThanOrEqual(DIG_AT - 1e-7);
+    expect(strike).toBeLessThanOrEqual(DIG_AT + 0.031);
+  });
+  it.each([
+    ["stone", "iron_pickaxe", 7], ["stone", "iron_pickaxe", 14], ["stone", "iron_pickaxe", 26],
+    ["oak_log", "iron_axe", 26], ["grass_block", "iron_shovel", 5], ["oak_log", null, 50],
+  ] as const)("keeps the swing continuous while mining %s with %s and jumping after %i ticks", (key, tool, jump) => {
+    const { sim, w, at } = wall(key);
+    if (tool) give(sim, 0, tool);
+    const cell = [0, FLOOR + 2, -2] as const, was = w.get(...cell);
+    let next = 0;
+    for (let i = 0; i < 500 && w.get(...cell) === was; i++) {
+      run(sim, 1, { ...aimAt(sim, ...at), primary: true, jump: i === jump });
+      const age = sim.view(0).actors[0].actionTime;
+      expect(age).toBeCloseTo(next, 5);
+      next = sim.view(1).actors[0].actionTime;
+      expect(next - age).toBeGreaterThanOrEqual(-1e-8);
+      expect(next - age).toBeLessThanOrEqual(3 / TICK_HZ + 1e-8);
+    }
+    expect(w.get(...cell)).not.toBe(was);
+  });
+  it("does not move the previous strikes when fitting a last stroke", () => {
+    for (let ticks = 2; ticks <= 360; ticks++) {
+      const end = ticks / TICK_HZ;
+      for (let i = 0; DIG_AT + i * DIG_SWING < end - 1e-8; i++) {
+        const t = DIG_AT + i * DIG_SWING;
+        expect(digTime(t, end)).toBeCloseTo(t, 6);
+      }
+      expect(digTime(end + 0.1, end) - digTime(end, end)).toBeCloseTo(0.1);
+    }
+  });
+  it("keeps the actual first contact on a face while looking around, then forgets it on release", () => {
+    const { sim } = wall("stone");
+    const point = { x: 0.73, y: FLOOR + 2.35, z: -1 };
+    run(sim, 2, { ...aimAt(sim, point.x, point.y, point.z), primary: true });
+    const mark = sim.view(1).target?.point;
+    expect(mark?.x).toBeCloseTo(point.x);
+    expect(mark?.y).toBeCloseTo(point.y);
+    expect(mark?.z).toBeCloseTo(point.z);
+    const other = aimAt(sim, 0.3, FLOOR + 2.63, -1);
+    run(sim, 3, { ...other, primary: true });
+    expect(sim.view(1).target?.point).toEqual(mark);
+    run(sim, 1, other);
+    expect(sim.view(1).target?.point).toBeUndefined();
+    run(sim, 2, { ...other, primary: true });
+    expect(sim.view(1).target?.point?.x).toBeCloseTo(0.3);
+  });
   it("takes as long as the classic does, by tool and tier", () => {
     // Seconds to break stone: hand 7.5, wood 1.15, stone 0.6, iron 0.4, diamond 0.3.
     expect(time("stone", null).secs).toBeCloseTo(7.5, 0);

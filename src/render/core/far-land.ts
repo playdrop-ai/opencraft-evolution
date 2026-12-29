@@ -11,7 +11,7 @@ import type { FrameView, StyleId, WorldView } from "../../contract";
 import type { Layout } from "../../world/gen/layout";
 import type { N, QualityProfile, RenderContext, SceneLayer, StyleRenderer } from "../types";
 import { roundTile } from "./far-round";
-import { FACES, farTile } from "./far-tile";
+import { DRAWN, FACES, farTile, type Tones } from "./far-tile";
 import { REGION_SIZE } from "./terrain";
 import { attribute, uniform, varying, vec4 } from "./tsl";
 
@@ -44,6 +44,8 @@ export class FarLand implements SceneLayer {
   private readonly light: N = uniform(new THREE.Vector4(1, 0, 0, 0));
   /** Hills without steps and crowns without corners, for the look that has no blocks in its land. */
   private round = false;
+  /** What that look makes of the blocks. The cut tiles of all others keep the tones of the drawings. */
+  private tones: Tones = DRAWN;
   /** Blocks to which the far land goes. 0 where nobody knows what lies there. */
   reach = 0;
   drawn = 0;
@@ -114,7 +116,7 @@ export class FarLand implements SceneLayer {
   private cut(rx: number, rz: number, shown: boolean, x: number, z: number): boolean {
     const key = `${rx},${rz}`;
     if (this.stuck.key === key && this.place(this.stuck.count, x, z) < 0) return false;
-    const made = (this.round ? roundTile : farTile)(this.layout!, rx, rz), old = this.tiles.get(key); if (old) this.drop(key, old);
+    const made = this.round ? roundTile(this.layout!, rx, rz, this.tones) : farTile(this.layout!, rx, rz), old = this.tiles.get(key); if (old) this.drop(key, old);
     const i = this.place(made.count, x, z);
     if (i < 0) { this.stuck = { key, count: made.count }; return false; }
     const at = this.free[i].at, p = this.position.array as Float32Array, n = this.normal.array as Int8Array, t = this.tone.array as Uint8Array;
@@ -161,6 +163,7 @@ export class FarLand implements SceneLayer {
   }
 
   attach(style: StyleRenderer, root: THREE.Group, _ctx: RenderContext): void {
+    if (style.farTones) this.tones = style.farTones;
     // Its fourth part is no colour: it says which corner of a crown this is, for looks that round them off (Toon, objects.ts).
     const tone = varying(attribute("tone", "vec4"));
     // Close enough to the curve of a screen, and the same in every style.

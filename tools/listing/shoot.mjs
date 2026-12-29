@@ -1,5 +1,5 @@
 /**
- * Captures the eight gameplay screenshots. The illustrated covers stay in place by default.
+ * Captures the twelve gameplay screenshots. The illustrated covers stay in place by default.
  *
  *   env -u NODE_USE_SYSTEM_CA node tools/listing/shoot.mjs
  *   ... --draft            half the size, quick. Goes to listing-draft/ in the work folder unless --out says something else

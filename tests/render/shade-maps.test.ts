@@ -43,7 +43,7 @@ beforeEach(() => {
   store = new TerrainStore(); store.viewDistance = 144; renderer = new Counter();
   for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) store.setRegion(region(x, z));
   camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 230); camera.rotation.order = "YXZ"; quality = profileFor("high", false);
-  ctx = { renderer, caps: { backend: "webgpu", mobile: false }, get quality() { return quality; }, nodes: new FrameUniforms().nodes, terrain: store, world: null, camera } as unknown as RenderContext;
+  ctx = { renderer, caps: { backend: "webgpu", mobile: false }, get quality() { return quality; }, nodes: new FrameUniforms().nodes, terrain: store, world: null, camera, lightAt: () => new THREE.Vector4(1, 0, 0, 0) } as unknown as RenderContext;
   cameraOpen.value = 1;
 });
 
@@ -131,10 +131,21 @@ describe("Real's sun maps", () => {
   const surface = { coverage: () => vec4(1).x } as unknown as SurfaceShader, objects = new THREE.Scene(), noon = new THREE.Vector3(NOON.x, NOON.y, NOON.z).normalize();
   const near = (s: SunShadows): THREE.RenderTarget => (s as unknown as { cascades: { target: THREE.RenderTarget }[] }).cascades[0].target;
   const run = (s: SunShadows) => (f: FrameView): void => s.update(noon, 1, objects, f, 60);
-  it("ignores drops, far creatures and the player's own hidden body", () => {
+  it("ignores drops, far creatures and the local body underground", () => {
+    ctx.lightAt = () => new THREE.Vector4(0, 0, 0, 0);
     const s = new SunShadows(ctx, surface, true), own = { ...beast(0, 0, 1), kind: "maker" } as ActorView;
     const n = play(run(s), () => near(s), () => frame({ actors: [own, beast(0, 70)], drops: [{ id: 1, x: 2, y: 41, z: 2 }] as unknown as FrameView["drops"] }));
     expect(n).toBeLessThanOrEqual(3);
+  });
+  it("casts the adventurer in daylight even with no other actors, and slows down at rest", () => {
+    const s = new SunShadows(ctx, surface, true), own = { ...beast(0, 0, 1), kind: "maker" } as ActorView;
+    const solo = () => frame({ actors: [own] });
+    expect(play(run(s), () => near(s), solo)).toBeGreaterThan(3);
+    expect(play(run(s), () => near(s), solo)).toBeLessThan(FRAMES / 2);
+    const walking = play(run(s), () => near(s), (i) => {
+      const f = solo(); f.camera.yaw = i * 0.002; return f;
+    });
+    expect(walking).toBeGreaterThan(FRAMES - 6);
   });
   it("follows a creature near, and one more picture takes its shadow away", () => {
     const s = new SunShadows(ctx, surface, true), draw = run(s);

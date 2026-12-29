@@ -4,8 +4,9 @@
  * exceeds its budget (docs/ARCHITECTURE.md). Report the high water mark separately because
  * two looks can render during a transition. A tour takes about two minutes.
  *
- *   node tools/memory.mjs [--webgl] [--size 1920x1080] [--limit 300] [--real 320] [--tour]
+ *   node tools/memory.mjs [--webgl] [--size 1920x1080] [--limit 300] [--real 320] [--tour] [--full-scale]
  *
+ * --full-scale measures the entire canvas even on a busy machine. This is a capacity test.
  * --tour walks forward and repeats the switches. This catches buffers that leak only on the second visit.
  * The number is that of the game itself (src/render/core/ledger.ts), so the browser's own share is not in it.
  */
@@ -33,6 +34,11 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug=1&play=journey&seed=7&time=0.3&tier=high&style=pixel${process.argv.includes("--webgl") ? "&backend=webgl" : ""}`, { timeout: 120_000 });
   await page.waitForFunction(() => window.__game?.stage === "play", null, { timeout: 120_000 });
+  const full = process.argv.includes("--full-scale"), expected = process.argv.includes("--webgl") ? "webgl2" : "webgpu";
+  if (full) await page.evaluate(() => {
+    __game.core.resolution.configure(1, 1000 / 60);
+    __game.core.resized = true;
+  });
   for (const look of ["voxel", "toon", "real"]) await page.evaluate((id) => __oce.warmed(id), look);
   const tour = process.argv.includes("--tour"), cycle = ["voxel", "toon", "real", "pixel"];
   for (const [step, look] of ["pixel", ...cycle, ...(tour ? cycle : [])].entries()) {
@@ -47,8 +53,11 @@ try {
     await page.evaluate((look) => __game.looks.pick(look), look);
     // What only the look before needed is let go a few seconds after the wipe.
     await pause(12_000);
-    const { style, backend, scale, memory: m } = await page.evaluate(() => __oce.stats()), most = limit(style), bad = style !== look || m.totalMB > most;
+    const { style, backend, scale, width: w, height: h, memory: m } = await page.evaluate(() => __oce.stats()), most = limit(style), bad = style !== look || m.totalMB > most;
+    if (backend !== expected) errors.add(`Requested ${expected}, got ${backend}`);
+    if (full && (scale !== 1 || w !== width || h !== height)) errors.add(`Requested ${width}x${height} at full scale, got ${w}x${h} at ${scale} for ${style}`);
     if (bad) over++;
+    if (!step) console.log(`Canvas ${w}x${h}`);
     console.log(`${bad ? "TOO MUCH" : "fine    "} ${style.padEnd(5)} ${backend} ${m.totalMB} MB of ${most}: pictures ${m.texturesMB}, shapes and numbers ${m.buffersMB}; most so far ${m.peakMB}${scale < 1 ? `; drawn at ${scale} of the size, which takes less` : ""}`);
   }
   if (errors.size) throw new Error([...errors].slice(0, 6).join("\n"));

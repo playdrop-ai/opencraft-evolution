@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three/webgpu";
-import { ProfileRig } from "../src/actors/people/profile/rig";
+import { GloveTips, ProfileRig } from "../src/actors/people/profile/rig";
 import { distant } from "../src/actors/people/profile/fit";
 import { Profiles } from "../src/actors/people/profile/profiles";
 import type { EquippedCharacter } from "../src/actors/people/profile/kit";
@@ -8,6 +8,50 @@ import type { KitModule, Moves } from "../src/actors/people/kit";
 import { sheets } from "./sheet";
 
 const { open, there } = await sheets();
+
+it("fits a Real wrist and its fingertips in the same pose, even if the resting arm was lowered", () => {
+  const object = new THREE.Group(), elbow = new THREE.Bone(), wrist = new THREE.Bone(), finger = new THREE.Bone();
+  elbow.name = "mixamorigRightForeArm";
+  wrist.name = "mixamorig:RightHand";
+  finger.name = "mixamorigRightHandIndex1";
+  elbow.position.set(-0.4, 1.4, 0);
+  wrist.position.x = -0.3;
+  finger.position.x = -0.08;
+  object.add(elbow);
+  elbow.add(wrist);
+  wrist.add(finger);
+  const JOINTS = ["head", "forearmR", "handR"];
+  const restPos = [new THREE.Vector3(0, 1.6, 0), new THREE.Vector3(-0.4, 1.3, 0), new THREE.Vector3(-0.6, 1.27, 0)];
+  const avatar = { object, height: 1.8, motion: { skeleton: { restPos }, sockets: { eye: new THREE.Vector3(), handL: new THREE.Vector3() } } };
+  const rigAt = (level: number) => new ProfileRig({ ...avatar, level } as unknown as EquippedCharacter, { JOINTS, J: { head: 0 } } as unknown as KitModule);
+  const rig = rigAt(5);
+  expect(rig.bones[1].at).toEqual([-0.4, 1.4, 0]);
+  expect(rig.bones[2].at).toEqual([-0.7, 1.4, 0]);
+  expect(rig.bones[3].parent).toBe(2);
+  expect(rig.bones[3].at[0] - rig.bones[2].at[0]).toBeCloseTo(-0.08);
+  expect(rigAt(4).bones[2].at).toEqual(restPos[2].toArray());
+  expect(restPos[2].y).toBe(1.27);
+});
+
+it("bends a glove with unused fingertip joints without taking weight from other bones", () => {
+  const tips = new GloveTips([1, 2, 3].map((n) => ({
+    name: "RightHandIndex" + n, at: [0, -n * 0.02, 0], parent: n - 2, turn: [0, 0, 0, 1],
+  })));
+  const positions = Float32Array.from([0, -0.04, 0, 0, -0.06, 0, 0, -0.08, 0]);
+  const joints = Uint8Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+  const weights = Uint8Array.from([245, 10, 0, 0, 245, 10, 0, 0, 245, 10, 0, 0]);
+  for (const i of [0, 4, 8]) tips.add(joints, i);
+  tips.fit(joints, weights, positions);
+  const share = (v: number, bone: number) => [0, 1, 2, 3].reduce((sum, i) => sum + (joints[4 * v + i] === bone ? weights[4 * v + i] : 0), 0);
+  expect(share(0, 2)).toBe(0);
+  expect(share(1, 2)).toBeGreaterThan(115);
+  expect(share(1, 2)).toBeLessThan(130);
+  expect(share(2, 2)).toBe(245);
+  for (const v of [0, 1, 2]) {
+    expect(share(v, 0)).toBe(10);
+    expect(share(v, 1) + share(v, 2)).toBe(245);
+  }
+});
 
 it("maps rigid and fully articulated pieces to the same game joints", () => {
   const object = new THREE.Group(), neck = new THREE.Bone(), head = new THREE.Bone(), hat = new THREE.Object3D();

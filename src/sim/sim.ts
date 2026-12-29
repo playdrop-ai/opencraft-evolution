@@ -27,7 +27,7 @@ import { tendLost, updateDrops, updateShots, type Drop, type Shot } from "./drop
 import { createFurnace, furnaceView, tendFurnace, type Furnace } from "./furnace";
 import { growPlants, planted } from "./growth";
 import { GUIDE_VERSION, advanceGuide, guideView, noticeNow, type GuideView } from "./guide";
-import { drawn, holds, lookVector, preview, useHands, type Preview } from "./hands";
+import { drawn, handTime, holds, lookVector, preview, useHands, type Preview } from "./hands";
 import { tendHome } from "./home";
 import { dropRow, partner } from "./laying";
 import { brightness, hushAt, isSafe } from "./hush";
@@ -636,7 +636,7 @@ export class Sim {
     const x = lerp(p.px, p.x, a), y = lerp(p.py, p.y, a), z = lerp(p.pz, p.z, a), yaw = p.pyaw + wrap(p.yaw - p.pyaw) * a, pitch = lerp(p.ppitch, p.pitch, a);
     const lift = lerp(p.pease, p.ease, a);
     // Somebody asleep lies as their bed stands, whichever way they looked.
-    fill(actors, 0, p.id, "maker", x, y - lift, z, p.rest > 0 ? p.lie : yaw, pitch, p, this.paces.get(p), a, p.action, (now - p.actionTick) / TICK_HZ, heldItem(p), p.hurt, 0.5, this.name);
+    fill(actors, 0, p.id, "maker", x, y - lift, z, p.rest > 0 ? p.lie : yaw, pitch, p, this.paces.get(p), a, p.action, handTime(p, now), heldItem(p), p.hurt, 0.5, this.name);
     actors[0].fishing = p.fishing;
     dress(actors[0], offItem(p), wornBy(p), drawn(p), p.fire > 0); actors[0].avatar = avatarOf(p.id, this.profileSkin);
     this.creatures.forEach((c, i) => {
@@ -653,12 +653,16 @@ export class Sim {
       }
       const v = (drops[shown++] ??= { id: 0, item: "", x: 0, y: 0, z: 0, age: 0 });
       v.id = d.id; v.item = d.item; v.x = lerp(d.px, d.x, slow); v.y = lerp(d.py, d.y, slow); v.z = lerp(d.pz, d.z, slow); v.age = d.age; v.count = "count" in d ? d.count : 1;
+      if ("weight" in d || d.inFlight) {
+        const f = (v.flight ??= [0, 0, 0]);
+        f[0] = d.vx; f[1] = d.vy; f[2] = d.vz;
+      } else v.flight = undefined;
     }
     drops.length = shown;
     return {
       dayPhase: phase, sunDir: sunDirection(phase), daylight: daylightAt(phase), hush: this.hush, underwater: p.under,
       region: this.world.regionAt?.(Math.floor(p.x), Math.floor(p.z), Math.floor(p.y)) ?? "", actors, drops,
-      target: this.aim && !this.meleeAim ? { x: this.aim.x, y: this.aim.y, z: this.aim.z, face: this.aim.face, dig: p.dig?.amount ?? 0 } : null,
+      target: this.aim && !this.meleeAim ? { x: this.aim.x, y: this.aim.y, z: this.aim.z, face: this.aim.face, dig: p.dig?.amount ?? 0, point: p.dig?.point } : null,
       held: heldItem(p), offhand: offItem(p), eye: { x, y: y + eyeHeight(p) - lift, z, yaw, pitch }, grapple: p.grapple,
     };
   }

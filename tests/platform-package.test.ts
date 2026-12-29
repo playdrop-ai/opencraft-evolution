@@ -32,7 +32,7 @@ const MP4 = Buffer.from("\0\0\0\x10ftypisom\0\0\0\0\0\0\0\x08moov\0\0\0\x08mdat"
 const LISTS = ["screenshotsLandscape", "screenshotsPortrait", "videosLandscape", "videosPortrait"];
 /** Shared icon, cover and social images, plus eight localized screenshot references per language. */
 const LOCALES = "en fr de ja ko es pt-BR id zh-Hant zh-Hans it pl nl sv nb fi tr th vi ar".split(" ");
-const MEDIA = 4 + 8 * LOCALES.length;
+const MEDIA = 4 + 12 * LOCALES.length;
 /** A project folder with a tiny finished build. */
 function project(edit: (root: string) => void = () => undefined): { root: string; dist: string; out: string } {
   const root = mkdtempSync(join(tmpdir(), "oce-package-"));
@@ -84,7 +84,7 @@ describe("catalogue.json", () => {
     expect(new Set(Object.keys(variants))).toEqual(new Set(LOCALES));
     const all = (l: any): any[] => LISTS.flatMap((k) => l[k] ?? []);
     const paths = (l: any): string[] => all(l).map((m) => m.path);
-    expect(new Set(paths(a.listing)).size).toBe(8);
+    expect(new Set(paths(a.listing)).size).toBe(12);
     for (const [lang, v] of Object.entries<any>(variants)) {
       for (const k of ["subtitle", "searchTitle", "searchDescription", "controls", "description", "releaseNotes"]) {
         expect(v[k]?.trim().length, lang + "." + k).toBeGreaterThan(5);

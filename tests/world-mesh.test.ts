@@ -269,6 +269,22 @@ describe("mesh", () => {
     expect(quadsOf(field.opaque).map((q) => q[0].y)).toEqual([3 + 15 / 16]);
   });
 
+  it("keeps the surface visible through the gap below a ledge, including across a sloped pool", () => {
+    for (const [id, level] of [[B.water, 0], [B.lava, 0], [B.water, 4]]) {
+      const m = meshOf(ground((x, y, z) => {
+        if (z !== 11 || x < 8 || x > 10) return 0;
+        if (y === 5 && x === 10) return B.stone;
+        return y === 4 ? liquidState(id, x === 10 ? level : 0) : 0;
+      }));
+      const tops = quadsOf(m.liquid).filter((q) => q[0].face === 2);
+      // Looking along +x used to reveal the underside of the pool one block below.
+      expect(tops.some((q) => q[0].x <= 10 && q[1].x >= 11)).toBe(true);
+      const end = tops.flat().filter((v) => v.x === 11);
+      expect(end.every((v) => v.y < 5 && v.y > 4)).toBe(true);
+      if (level) expect(end[0].y).toBeLessThan(4 + 14 / 16);
+    }
+  });
+
   it("slopes flowing water between its levels", () => {
     const m = meshOf(ground((x, y, z) => (y === 4 && z >= 8 && z < 24 && x >= 8 && x < 16 ? liquidState(B.water, Math.max(0, x - 8)) : 0)));
     const tops = quadsOf(m.liquid).filter((q) => q[0].face === 2);

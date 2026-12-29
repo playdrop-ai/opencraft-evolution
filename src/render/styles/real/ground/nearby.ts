@@ -10,9 +10,9 @@ import { ORES } from "./minerals";
 import { levelOf, pictureOf, takesMoss } from "./maps";
 
 const LEAF: CardName[][] = [[], ["oak_leaves", "oak_boughs"], ["birch_leaves", "birch_boughs"], ["spruce_leaves", "spruce_boughs"]];
-// Only recipes using a frond or twig read a photo. Wheat and grass use shaped blades.
+// Only recipes using a frond or twig read a photo. Crops and grass are shaped without one.
 const PLANT: Partial<Record<PlantKind, CardName>> = {
-  fern: "fern", carrot: "fern", berry: "oak_leaves",
+  fern: "fern", berry: "oak_leaves",
   sapling: "oak_leaves", sapling_birch: "birch_leaves", sapling_spruce: "spruce_leaves",
 };
 const floor = MATTERS.map((name, i) => i ? levelOf(pictureOf(name).name) : null);

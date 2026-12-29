@@ -1,5 +1,5 @@
 /**
- * The eight screenshots of the store page. Each is one moment of play out of the running game, taken by the film rig. All that
+ * The twelve screenshots of the store page. Each is one moment of play out of the running game, taken by the film rig. All that
  * makes a picture is data here: the land and the point in it, the hour, who does what, the lens, and the frame that is kept.
  * Nobody touches a finished picture. If the land or a look has changed, change numbers here and run shoot.mjs again.
  *
@@ -46,6 +46,18 @@ const friends = (camera, more) => ({
   }),
 });
 
+/** Bring the party closer around the wolf so each player fits in the narrow frame. */
+function friendsTall() {
+  const party = friends({ path: [q(-0.46, 1.22, -8.24)], look: [q(0.57, 2.68, 0)], fov: 85 }, { time: 0.455 });
+  const spots = { Tavi: [0.52, -2.4], Mira: [-1.37, -3.1], Juno: [1.9, -3.3] };
+  party.players = party.players.map((p) => {
+    const [x, z] = spots[p.name];
+    return { ...p, at: q(x, null, z), do: p.do.filter((e) => !e.route) };
+  });
+  party.creatures = party.creatures.map((p) => ({ ...p, at: q(-0.34, null, -3.97) }));
+  return party;
+}
+
 // ---- Build ---------------------------------------------------------------------------------------------------------
 /** Half done: the walls are up to the eaves, gable and roof stand on the side of the lake only, and in front one more plank is missing. */
 const HALF = ({ level, front, side }) => level >= 3 && side >= (front === 0 ? -1 : 0);
@@ -58,6 +70,16 @@ const building = (at, aim, fov, more) => ({
   css: ".oc-held, .oc-goal, .oc-hands, .oc-said, .oc-call, .oc-rail, .oc-thumb, .oc-line, .oc-notes { display: none !important; }",
   maker: { at: q(...at), fly: true, look: [IN, 0], belt: ["oak_planks", "oak_log", "spruce_stairs", "glass_pane", "cobblestone", "bricks", "torch", "lantern"], do: [{ at: -1.5, slot: 0, aim: q(...aim) }, { at: 0, place: true, for: 0.05 }] }, ...more,
 });
+
+/** Leave the hotbar and touch buttons in the frame. The labels and hints depend on language. */
+const phone = {
+  hands: "touch", device: { size: [450, 800], touch: true },
+  css: ".oc-held, .oc-line, .oc-goal, .oc-notes, .oc-said { display: none !important; }",
+};
+function mineTall() {
+  const mine = firelight({ backlight: true });
+  return { ...mine, ...phone, fov: 82, maker: { ...mine.maker, at: [56.45, 16.05, 5.22], look: [10, -6] } };
+}
 
 // ---- Light ---------------------------------------------------------------------------------------------------------
 /** The great lamp in the desert, the second one of world 7. Three of its four fires burn, the last one catches in frame CATCHES, and a moment later the lamp. */
@@ -100,13 +122,13 @@ export const SCREENS = {
   },
   "mine-landscape": {
     file: "screenshots/mine-landscape.png", size: WIDE, look: "real", tells: "mining", frame: 18,
-    shot: firelight(), tried: {},
+    shot: firelight({ backlight: true }), tried: {},
     why: "The moment before the first swing, warm torchlight on cold ore at the edge of the lava pool.",
     text: captions("mine-landscape"),
   },
   "pixel-landscape": {
     file: "screenshots/pixel-landscape.png", size: WIDE, look: "pixel", tells: "build", frame: 30,
-    shot: building([1.6, 2.6, -4.6], [-1, 2.98, 0], 74),
+    shot: building([2.17, 2.7, -5.9], [-0.6, 3.33, 0], 77, { time: 0.3 }),
     why: "What one sees while one plays: planks in the hand, the bar below, and a house that is half done. The hotbar and crosshair show exactly how to place the next plank.",
     text: captions("pixel-landscape"),
     tried: {
@@ -123,12 +145,36 @@ export const SCREENS = {
       later: { why: "At the end. A long flat rock hides the lake.", frame: 290 },
     },
   },
+  "mine-portrait": {
+    file: "screenshots/mine-portrait.png", size: TALL, look: "real", tells: "mining", frame: 18,
+    shot: mineTall(), tried: {},
+    why: "The torch below the ore and the one by the player's shoulder light the rock and the hand separately.",
+    text: captions("mine-portrait"),
+  },
+  "pixel-portrait": {
+    file: "screenshots/pixel-portrait.png", size: TALL, look: "pixel", tells: "build", frame: 30,
+    shot: building([1.21, 1.8, -5.15], [-0.55, 2.47, 0], 82, { time: 0.436, ...phone }), tried: {},
+    why: "The wall over the door is within reach and the selected plank is visible beside the touch controls.",
+    text: captions("pixel-portrait"),
+  },
+  "friends-portrait": {
+    file: "screenshots/friends-portrait.png", size: TALL, look: "toon", eye: "Tavi", tells: "friends", frame: 178,
+    shot: friendsTall(), tried: {},
+    why: "All three friends and their wolf fit between the edges of the roof. Tavi is just above the door.",
+    text: captions("friends-portrait"),
+  },
   "voxel-portrait": {
     file: "screenshots/voxel-portrait.png", size: TALL, look: "voxel", tells: "dig", frame: 130,
     shot: seen(scenes.dig, { fov: 82 }),
     why: "What everybody digs for: diamonds, and a pickaxe of diamond already in the next block of them.",
     text: captions("voxel-portrait"),
     tried: { sooner: { why: "The first block of ore bursts. The pickaxe is hidden behind the shoulder.", frame: 60 } },
+  },
+  "real-portrait": {
+    file: "screenshots/real-portrait.png", size: TALL, look: "real", tells: "creatures", frame: 150,
+    shot: seen(scenes.ride, { fov: 62, path: [from(VALLEY)(-23.4, 1.52, -6.2)], look: [from(VALLEY)(-23.47, 1.87, 0)] }, { time: 0.076 }), tried: {},
+    why: "The early mist separates the far bank from the rider. The mountain fits above the trees.",
+    text: captions("real-portrait"),
   },
   "toon-portrait": {
     file: "screenshots/toon-portrait.png", size: TALL, look: "toon", tells: "light", frame: CATCHES + 70,

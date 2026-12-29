@@ -7,6 +7,7 @@ import * as THREE from "three/webgpu";
 import type { FrameView } from "../../../../contract";
 import type { SceneLayer } from "../../../types";
 import { RenderCore, installCapture, readCaptureParams, skyAt } from "../../../core/index";
+import { rgbaStride } from "../../../core/rows";
 import { cell } from "../cell";
 import { useCell } from "../surface";
 import { Fn, cameraViewMatrix, normalLocal, normalize, transformNormalToView, vec3, vec4, type N } from "../tsl";
@@ -17,11 +18,11 @@ export const HOURS = { noon: [0.25, 0], autumn: [0.459, 0], dusk: [0.497, 0], bl
 
 const row = (i: number): N => vec3(cameraViewMatrix.element(0).element(i), cameraViewMatrix.element(1).element(i), cameraViewMatrix.element(2).element(i));
 /** Matter with exactly this albedo, without the unevenness that skin and cloth of the game get. */
-function exact(name: string, color: readonly number[], rough: number, metal: number, nodes: Parameters<typeof useCell>[1], inside = false): THREE.Material {
+function exact(name: string, color: readonly number[], rough: number, metal: number, nodes: Parameters<typeof useCell>[1], light: THREE.Vector4): THREE.Material {
   const m = new THREE.MeshStandardNodeMaterial(); m.name = `lab-${name}`; m.fog = false;
   m.colorNode = Fn(() => {
     const v = normalize(transformNormalToView(normalLocal)), n = normalize(v.x.mul(row(0)).add(v.y.mul(row(1))).add(v.z.mul(row(2)))).toVar();
-    cell.sky.assign(inside ? 0 : 1); cell.lamp.assign(vec3(inside ? 0.8 : 0, inside ? 0.62 : 0, inside ? 0.4 : 0)); cell.open.assign(1); cell.thin.assign(0); cell.relief.assign(1); cell.normal.assign(n); cell.face.assign(n); cell.rough.assign(rough); cell.metal.assign(metal); cell.glow.assign(vec3(0));
+    cell.sky.assign(light.x); cell.lamp.assign(vec3(light.y, light.z, light.w)); cell.open.assign(1); cell.thin.assign(0); cell.relief.assign(1); cell.normal.assign(n); cell.face.assign(n); cell.rough.assign(rough); cell.metal.assign(metal); cell.glow.assign(vec3(0));
     return vec4(vec3(...(color as [number, number, number])), 1);
   })();
   useCell(m, nodes);
@@ -49,8 +50,13 @@ const spots = [...THINGS.map(([n, , , , p, shape]) => [n, [p[0], p[1] + FLOOR, p
 const things: SceneLayer = {
   attach(_style, root, ctx): void {
     const flat = new THREE.BoxGeometry(0.78, 0.03, 0.62), up = new THREE.BoxGeometry(0.78, 0.7, 0.03), ball = new THREE.SphereGeometry(0.4, 64, 40);
-    for (const [list, inside] of [[THINGS, false], [INSIDE, true]] as const) for (const [n, color, rough, metal, p, shape] of list) {
-      const o = new THREE.Mesh(shape === "ball" ? ball : shape === "up" ? up : flat, exact(n, color, rough, metal, ctx.nodes, inside)); o.position.set(p[0], p[1] + FLOOR, p[2]); o.name = n; o.castShadow = true; o.layers.enable(1); root.add(o);
+    for (const [n, color, rough, metal, p, shape] of [...THINGS, ...INSIDE]) {
+      // Like the game's actors these samples receive the actual sky and
+      // block light at their position, including on the fallback renderer.
+      const pos = new THREE.Vector3(p[0], p[1] + FLOOR, p[2]);
+      const light = ctx.lightAt(pos.x, pos.y, pos.z);
+      const o = new THREE.Mesh(shape === "ball" ? ball : shape === "up" ? up : flat, exact(n, color, rough, metal, ctx.nodes, light));
+      o.position.copy(pos); o.name = n; o.castShadow = true; o.layers.enable(1); root.add(o);
     }
   },
   update(): void { /* nothing moves */ },
@@ -86,15 +92,25 @@ Object.assign(window, { __light: {
   async read(): Promise<{ exposure: number; readings: Reading[] }> {
     const { post } = real(), r = inner.device.renderer, t: THREE.RenderTarget = post.steady ? post.history[post.flip] : post.scene, picture = (await core.readPicture())!;
     // A copy as plain floats: small and packed kinds of texture cannot all be read back.
-    const light = post.steady ? new Uint16Array((await r.readRenderTargetPixelsAsync(t, 0, 0, t.width, t.height)).buffer) : null, wide = light ? light.length / t.height : 0, eye = inner.camera as THREE.PerspectiveCamera;
+    const light = post.steady ? new Uint16Array((await r.readRenderTargetPixelsAsync(t, 0, 0, t.width, t.height)).buffer) : null, wide = light ? rgbaStride(light, t.width, t.height) : 0, eye = inner.camera as THREE.PerspectiveCamera;
     const m = new Float32Array(4); const meter = new Uint16Array((await r.readRenderTargetPixelsAsync(post.meter[post.meterFlip], 0, 0, 1, 1)).buffer); m[0] = THREE.DataUtils.fromHalfFloat(meter[0]);
     const readings = spots.flatMap(([n, p]) => {
-      const v = new THREE.Vector3(...(p as [number, number, number])).project(eye); if (Math.abs(v.x) > 0.98 || Math.abs(v.y) > 0.98 || v.z > 1) return [];
+      const v = new THREE.Vector3(...(p as [number, number, number])).project(eye); if (v.z > 1 || v.z < -1 || !Number.isFinite(v.z) || Math.abs(v.x) >= 1 || Math.abs(v.y) >= 1) return [];
       const u = v.x * 0.5 + 0.5, w = v.y * -0.5 + 0.5, sum = [0, 0, 0], show = [0, 0, 0]; let k = 0;
-      const px = Math.round(u * t.width), py = Math.round(w * t.height), sx = picture.width / t.width, half = 3;
+      const px = Math.floor(u * t.width), py = Math.floor(w * t.height);
+      const sx = picture.width / t.width, sy = picture.height / t.height, half = 3;
+      if (px < half || py < half || px + half >= t.width || py + half >= t.height) return [];
       for (let y = -half; y <= half; y++) for (let x = -half; x <= half; x++) {
-        if (light) { const i = (py + y) * wide + (px + x) * 4; for (let c = 0; c < 3; c++) sum[c] += THREE.DataUtils.fromHalfFloat(light[i + c]); }
-        const line = picture.data.length / picture.height, j = Math.min(picture.height - 1, Math.round((py + y) * sx)) * line + Math.min(picture.width - 1, Math.round((px + x) * sx)) * 4; for (let c = 0; c < 3; c++) show[c] += picture.data[j + c]; k++;
+        // readPicture is always upright. Raw WebGL readbacks start at the bottom.
+        if (light) {
+          const row = core.caps.backend === "webgl2" ? t.height - 1 - (py + y) : py + y;
+          const i = row * wide + (px + x) * 4;
+          for (let c = 0; c < 3; c++) sum[c] += THREE.DataUtils.fromHalfFloat(light[i + c]);
+        }
+        const line = picture.data.length / picture.height;
+        const j = Math.floor((py + y + 0.5) * sy) * line + Math.floor((px + x + 0.5) * sx) * 4;
+        for (let c = 0; c < 3; c++) show[c] += picture.data[j + c];
+        k++;
       }
       return [{ name: n as string, at: [px, py] as [number, number], light: sum.map((s) => s / k), screen: show.map((s) => Math.round(s / k)) }];
     });

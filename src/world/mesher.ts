@@ -12,7 +12,7 @@
  * strip of its texture. A plant is two cards, a crop four, and every card shows the whole 16 x 16 texture, foot down.
  */
 import { CHUNK, HEIGHT, REGION, stateId, type RegionMesh } from "../contract";
-import { BLOCK } from "../content/blocks";
+import { BLOCK, blockDef } from "../content/blocks";
 import { BUCKET, BucketCode, FADE, OPAQUE, SHAPE, SWAYS, ShapeCode } from "./blockinfo";
 import { OPEN_SKY, type Chunk, type ChunkStore } from "./chunks";
 import { hash2 } from "./hash";
@@ -22,7 +22,7 @@ import { LEAVES, MATTER, PLANTS } from "./matter";
 import { Body, FLAT } from "./body";
 import type { EditStore } from "./edits";
 import { SkinBuilder, V_ON_LAND, onLand, type LandSkin } from "./skin";
-import { FACING_X, FACING_Z, facingOf, isFalling, liquidLevel } from "./variants";
+import { FACING_X, FACING_Z, facingOf, isFalling, LIQUID_HEIGHT, liquidLevel } from "./variants";
 
 export const REGION_BLOCKS = CHUNK * REGION;
 const W = REGION_BLOCKS + 2;                         // region plus one cell of its neighbours on every side
@@ -36,8 +36,6 @@ const N_AXIS = [0, 0, 1, 1, 2, 2], U_AXIS = [2, 2, 0, 0, 0, 0], V_AXIS = [1, 1, 
 
 /** Rounded average of up to four 4-bit levels. */
 const MEAN = [1, 1, 2, 3, 4].map((n) => Uint8Array.from({ length: 64 }, (_, sum) => Math.min(15, Math.floor((sum + (n >> 1)) / n))));
-/** Surface height in sixteenths for liquid levels 0-7. */
-const LIQUID_HEIGHT = [14, 12, 11, 9, 7, 5, 4, 2];
 
 export type WorldRegionMesh = RegionMesh & Record<"opaque" | "cutout" | "glass" | "liquid", WorldBucket> & { skin: LandSkin };
 
@@ -61,6 +59,8 @@ export class Mesher {
   private readonly skin = new SkinBuilder();
   private readonly body = new Body();
   private built = 0;
+  private ladders = 0;
+  private readonly fixtures: number[] = [];
   private cut = 0;
 
   /** The region and the ring of chunks around it must be loaded and lit. `edits` tell where somebody dug or built. */
@@ -68,7 +68,7 @@ export class Mesher {
     this.originX = rx * N; this.originZ = rz * N;
     this.stage(store, rx * REGION, rz * REGION);
     for (const b of this.builders) b.reset();
-    this.lo = 2048; this.hi = 0; this.built = this.cut = 0;
+    this.lo = 2048; this.hi = 0; this.built = this.cut = this.ladders = this.fixtures.length = 0;
     this.collect();
     for (let face = 0; face < 6; face++) this.cubes(face);
     for (const cell of this.odd) this.shape(cell);
@@ -76,7 +76,8 @@ export class Mesher {
     const empty = this.hi === 0;
     if (bent) this.body.begin(store, edits, rx, rz, this.maxY);
     const skin = this.skin.build({ blocks: this.blocks, light: this.light, width: W, size: N, maxY: this.maxY }, { shade: (f, us, vs) => this.shade(f, us, vs), light: this.shade4, masks: (at, step, us, vs, id) => this.edgeMask(at, step, us, vs, id) }, bent ? this.body : FLAT);
-    return { rx, rz, version, minY: empty ? 0 : Math.floor(this.lo / 16), maxY: empty ? 0 : Math.ceil(this.hi / 16), opaque, cutout, glass, liquid, skin: { ...skin, built: this.built, cut: this.cut } };
+    if (this.fixtures.length) skin.fixtures = Uint32Array.from(this.fixtures);
+    return { rx, rz, version, minY: empty ? 0 : Math.floor(this.lo / 16), maxY: empty ? 0 : Math.ceil(this.hi / 16), opaque, cutout, glass, liquid, skin: { ...skin, built: this.built, cut: this.cut, ladders: this.ladders } };
   }
 
   /** Copies blocks and light into padded arrays, so faces at the border need no special case. */
@@ -137,8 +138,10 @@ export class Mesher {
           if (SHAPE[id] !== ShapeCode.Cube) {
             if (face !== 2) continue;
             if (SHAPE[id] === ShapeCode.Liquid) {
-              if (front === id || OPAQUE[front] || !this.isFlat(at, id)) continue;
-              this.shade(at + step, us, vs);
+              if (front === id || !this.isFlat(at, id)) continue;
+              // A still pool stops two texels short of the block above it. You can see the surface
+              // through that gap under a ledge. Sample light in the gap, never inside the rock.
+              this.shade(OPAQUE[front] ? at : at + step, us, vs);
               this.mark(n, state, this.shoreMask(at, id), 255);
               any = true;
             } else if (SHAPE[id] === ShapeCode.Layer || SHAPE[id] === ShapeCode.Low) {
@@ -294,6 +297,8 @@ export class Mesher {
       case ShapeCode.Ladder: return this.ladder(at, state, x, y, z);
       case ShapeCode.Flat: return this.pad(at, state, x, y, z);
     }
+    // Record each fixture once, regardless of how many parts its model has.
+    if (BUCKET[id] === BucketCode.Cutout && blockDef(state).glow[0]) this.fixtures.push(x | (z << 5) | (y << 10), state);
     let links = 0;
     const shape = SHAPE[id] as ShapeCode;
     if (isLinked(shape)) {
@@ -405,6 +410,7 @@ export class Mesher {
     this.send(2, state, 15, 0);
   }
   private ladder(at: number, state: number, x: number, y: number, z: number): void {
+    if (stateId(state) === BLOCK.ladder) this.ladders++;
     const f = facingOf(state), face = f < 2 ? f : f + 2;
     this.plain(at);
     const base = (N_AXIS[face] === 0 ? x : z) * 16, u = (N_AXIS[face] === 0 ? z : x) * 16;
@@ -444,8 +450,9 @@ export class Mesher {
     // Corner heights at (-x,-z), (+x,-z), (+x,+z), (-x,+z).
     const h = covered ? [16, 16, 16, 16] : [this.cornerHeight(at, -1, -W, id), this.cornerHeight(at, 1, -W, id), this.cornerHeight(at, 1, W, id), this.cornerHeight(at, -1, W, id)];
     const X = x * 16, Y = y * 16, Z = z * 16;
-    if (!covered && !this.isFlat(at, id) && !OPAQUE[this.blocks[at + LAYER] & 1023]) {
-      this.shade(at + LAYER, 1, W); this.ao.fill(3);
+    const roof = OPAQUE[this.blocks[at + LAYER] & 1023];
+    if (!covered && !this.isFlat(at, id) && (!roof || h.some((y) => y < 16))) {
+      this.shade(roof ? at : at + LAYER, 1, W); this.ao.fill(3);
       this.rect(2, 0, X, Z, X + 16, Z + 16);
       for (let c = 0; c < 4; c++) py[c] = Y + h[c];
       this.send(2, state, this.shoreMask(at, id), 0);

@@ -23,4 +23,6 @@ export type FromWorld =
 
 export type Post = (message: FromWorld, transfer: ArrayBuffer[]) => void;
 export const meshBuffers = (m: WorldRegionMesh): ArrayBuffer[] =>
-  [...[m.opaque, m.cutout, m.glass, m.liquid].flatMap((b) => [b.data.buffer as ArrayBuffer, b.index.buffer as ArrayBuffer]), ...[m.skin.ground, m.skin.leaves, m.skin.plants].map((a) => a.buffer as ArrayBuffer)];
+  [...[m.opaque, m.cutout, m.glass, m.liquid].flatMap((b) => [b.data.buffer as ArrayBuffer, b.index.buffer as ArrayBuffer]),
+    ...[m.skin.ground, m.skin.leaves, m.skin.plants].map((a) => a.buffer as ArrayBuffer),
+    ...(m.skin.fixtures ? [m.skin.fixtures.buffer as ArrayBuffer] : [])];

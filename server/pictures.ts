@@ -26,7 +26,7 @@ export class Pictures {
     const born = (age: number) => Math.max(0, Math.round(sim.tick - age * 60));
     // Rounding the age would make a resting drop look new each time, so its first birth tick stays.
     for (const d of sim.drops) add(d.id, encodeThing(d, d.count, this.births.get(d.id) ?? this.note(d.id, born(d.age))), d, THINGS);
-    for (const s of sim.shots) add(s.id, encodeThing(s, 1, this.births.get(s.id) ?? this.note(s.id, born(s.age))), s, LIFE, s.from);
+    for (const s of sim.shots) add(s.id, encodeThing(s, "flight", this.births.get(s.id) ?? this.note(s.id, born(s.age))), s, LIFE, s.from);
     this.things = next;
     for (const id of this.births.keys()) if (!next.has(id)) this.births.delete(id);
   }

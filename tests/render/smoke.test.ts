@@ -5,7 +5,7 @@ import { DRAWINGS } from "../../src/art/tiles";
 import { BLOCK } from "../../src/content/blocks";
 import { LampWatch, lampAt } from "../../src/render/core/camps";
 import { flameStrip, Hearths, hearths } from "../../src/render/moments/flames";
-import { COLUMNS, FOOT, HEAD, LEAN, TALL, Smoke, leanAt, puffGeometry, widthAt } from "../../src/render/moments/smoke";
+import { COLUMNS, FOOT, HEAD, LEAN, TALL, Smoke, leanAt, puffGeometry, smokeRoom, widthAt } from "../../src/render/moments/smoke";
 import { smokeOf } from "../../src/world/gen/places";
 import { V_DIMMED } from "../../src/world/variants";
 import { World } from "../../src/world";
@@ -20,6 +20,19 @@ const land = (): { view: WorldView; now: Map<string, number>; asked: () => numbe
 const at = (x: number, z: number): FrameView => ({ camera: { x, y: 80, z, yaw: 0, pitch: 0, fov: 70 }, time: 1, daylight: 1, dayPhase: 0.2, sunDir: { x: 0.4, y: 0.8, z: 0.2 } }) as unknown as FrameView;
 
 describe("a column of smoke", () => {
+  it("respects indoor light and newly built ceilings in Real", () => {
+    let roof = 44, day = 3;
+    const world = {
+      get: (_x: number, y: number) => makeState(y === roof ? BLOCK.glass : BLOCK.air),
+      light: () => (day << 12) | 0xfd2,
+    } as unknown as WorldView;
+    expect(smokeRoom(world, 4, 40, 2)).toBe(4 * 16 + 3);
+    roof = 41; day = 0;
+    expect(smokeRoom(world, 4, 40, 2)).toBe(16);
+    roof = 80; day = 15;
+    expect(smokeRoom(world, 4, 40, 2)).toBe(16 * 16 + 15);
+    expect(smokeRoom(world, 4, 127, 2)).toBe(16 * 16 + 15);
+  });
   it("stands upright over its fire and bends with the wind, wider and wider", () => {
     expect(leanAt(0)).toBe(0); expect(leanAt(1)).toBeCloseTo(LEAN, 6); expect(leanAt(0.25)).toBeLessThan(LEAN * 0.15);
     expect(widthAt(0)).toBe(FOOT); expect(widthAt(1)).toBeCloseTo(HEAD, 6); expect(TALL).toBeGreaterThan(8);

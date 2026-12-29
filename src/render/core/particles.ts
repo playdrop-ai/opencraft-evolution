@@ -3,17 +3,19 @@
  * styles, so a switch never restarts an effect; what a bit of it looks like is the business of moments/shapes.ts.
  */
 import * as THREE from "three/webgpu";
+import { BLOCKS } from "../../content/blocks";
 import type { FrameView, StyleId } from "../../contract";
-import { SHAPE, puffPosition, shapeGeometry, shapeInputs, shapePosition, useTurnedNormal } from "../moments/shapes";
+import { blockPaints } from "../moments/paints";
+import { CUT, SHAPE, isCut, puffPosition, shapeGeometry, shapeInputs, shapePosition, useTurnedNormal, viewRow } from "../moments/shapes";
 import type { N, RenderContext, SceneLayer, StyleRenderer } from "../types";
-import { Fn, abs, attribute, cameraViewMatrix, float, mix, normalLocal, normalize, positionGeometry, positionWorld, rgb, smoothstep, step, uniform, varying, vec2, vec3, vec4 } from "./tsl";
+import { Fn, abs, attribute, cameraViewMatrix, cos, dot, float, floor, fract, max, mix, normalLocal, normalize, positionGeometry, positionWorld, rgb, sin, smoothstep, sqrt, step, uniform, varying, vec2, vec3, vec4 } from "./tsl";
 
 /**
  * chunk: heavy pieces of a broken block. chip: crumbs while digging. grain: sand and snow. dust: a soft cloud.
  * smoke: a lamp that went out. spark, mote: glow. speck: a grain of dust in lamplight, as large as one texel. leaf: falls slowly and rocks. drop: water in the air. drip: a drop
- * that waits for its splash. bubble: air under water. fetch: flies to the maker.
+ * that waits for its splash. bubble: air under water. fetch: flies to the maker. hair: a lock out of a coat, only where Real is on screen.
  */
-export type ParticleKind = "chunk" | "chip" | "grain" | "dust" | "smoke" | "spark" | "mote" | "speck" | "leaf" | "drop" | "drip" | "bubble" | "fetch";
+export type ParticleKind = "chunk" | "chip" | "grain" | "dust" | "smoke" | "spark" | "mote" | "speck" | "leaf" | "drop" | "drip" | "bubble" | "fetch" | "hair";
 /** Linear colours to pick from. */
 export type Paints = readonly (readonly [number, number, number])[];
 
@@ -38,9 +40,14 @@ const MOTION: Readonly<Record<ParticleKind, Motion>> = {
   drip: { shape: SHAPE.bead, gravity: 13, drag: 0.1, life: [2.4, 2.4], size: [0.045, 0.06], speed: 0, lift: 0, glow: 0.25, bounce: 0, spin: 0, sway: 0 },
   bubble: { shape: SHAPE.bead, gravity: -4.5, drag: 3.2, life: [1.6, 3.4], size: [0.035, 0.085], speed: 0.35, lift: 0.2, glow: 0.35, bounce: 0, spin: 0, sway: 0.35 },
   fetch: { shape: SHAPE.chip, gravity: 0, drag: 0, life: [0.24, 0.34], size: [0.05, 0.08], speed: 0.9, lift: 1.3, glow: 0.6, bounce: 0, spin: 9, sway: 0 },
+  // Torn out fast, stopped by the air at once, and then it sinks.
+  hair: { shape: SHAPE.chip + CUT.hair, gravity: 3.2, drag: 3.4, life: [0.55, 1.15], size: [0.045, 0.085], speed: 1.6, lift: 1.2, glow: 0, bounce: 0, spin: 4.5, sway: 0.3 },
 };
 const KINDS = Object.keys(MOTION) as ParticleKind[], MOTIONS = KINDS.map((k) => MOTION[k]), NUMBER = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<ParticleKind, number>;
-const DROP = NUMBER.drop, DRIP = NUMBER.drip, BUBBLE = NUMBER.bubble, FETCH = NUMBER.fetch, DUST = NUMBER.dust, SMOKE = NUMBER.smoke;
+const DROP = NUMBER.drop, DRIP = NUMBER.drip, BUBBLE = NUMBER.bubble, FETCH = NUMBER.fetch, DUST = NUMBER.dust, SMOKE = NUMBER.smoke, CHUNK = NUMBER.chunk, CHIP = NUMBER.chip;
+/** The colours of a block are one list for good, so they also tell what a chip was broken from (`CUT`). Filled while Real is put together, for it alone asks, and working out all colours at the first blow would be felt. */
+const cuts = new Map<Paints, number>();
+const learnCuts = (): void => { if (!cuts.size) for (const b of BLOCKS) if (b.family === "wood" || b.family === "earth") cuts.set(blockPaints(b).bits, b.family === "wood" ? CUT.splinter : CUT.clod); };
 
 /** Most the pool can hold; a tier may allow less. */
 export const POOL = 768;
@@ -86,6 +93,9 @@ export class Particles implements SceneLayer {
   /** Seconds of the last step: a bit was that much of its velocity further back. */
   private readonly pace: N = uniform(0);
 
+  /** The look on screen: the first that is drawn after a step. One that is only warmed up is drawn after it. Null before the first picture. */
+  look: StyleId | null = null;
+  private stepped = true;
   /** Where fetched things fly to. */
   readonly home = new THREE.Vector3();
   /** Set by core once the block table is known. */
@@ -124,7 +134,7 @@ export class Particles implements SceneLayer {
     const { place: { data: p }, tint: { data: c }, turn: { data: t }, fly: { data: f }, light: { data: l } } = this;
     p[j] = x; p[j + 1] = y; p[j + 2] = z; p[j + 3] = 0;
     c[j] = paint[0]; c[j + 1] = paint[1]; c[j + 2] = paint[2]; c[j + 3] = m.glow;
-    t[j] = this.random() * 6.283; t[j + 1] = this.random() * 6.283; t[j + 2] = 0; t[j + 3] = m.shape;
+    t[j] = this.random() * 6.283; t[j + 1] = this.random() * 6.283; t[j + 2] = 0; t[j + 3] = m.shape + (k === CHIP || k === CHUNK ? cuts.get(paints) ?? 0 : 0);
     f[j] = vx; f[j + 1] = vy; f[j + 2] = vz; f[j + 3] = this.random();
     l[j] = light.x; l[j + 1] = light.y; l[j + 2] = light.z; l[j + 3] = light.w;
     this.life[i * 2] = this.life[i * 2 + 1] = life;
@@ -149,7 +159,7 @@ export class Particles implements SceneLayer {
 
   /** Moves everything by `dt` seconds. Core calls it once a frame, however many styles draw. */
   step(dt: number): void {
-    this.pace.value = Math.max(0, dt); if (dt <= 0) { this.show(); return; }
+    this.stepped = true; this.pace.value = Math.max(0, dt); if (dt <= 0) { this.show(); return; }
     const p = this.place.data, v = this.fly.data, t = this.turn.data, { life, size, kind, home } = this;
     this.puffs = 0;
     for (let i = 0; i < this.count; i++) {
@@ -219,23 +229,28 @@ export class Particles implements SceneLayer {
     }
     const input = shapeInputs(), paint = varying(attribute("tint", "vec4")), light = varying(attribute("glint", "vec4")).add(paint.a.mul(0.4)), shape = varying(input.turn.w);
     const material = style.objectMaterial({
-      key: "particles", diffuseOnly: true, rough: 0.85, doubleSided: true, positionNode: shapePosition(style.id, input), wasNode: positionWorld.sub(varying(input.fly.xyz.mul(this.pace))), lightNode: light, colorNode: looseColor(style.id, paint, shape, varying(positionGeometry.y)),
+      key: "particles", diffuseOnly: true, rough: 0.85, doubleSided: true, positionNode: shapePosition(style.id, input), wasNode: positionWorld.sub(varying(input.fly.xyz.mul(this.pace))), lightNode: light, colorNode: looseColor(style.id, paint, shape, varying(positionGeometry.y), style.id === "real" ? { at: varying(positionGeometry), own: varying(input.fly.w) } : undefined),
     });
     const mesh = new THREE.Mesh(body, material);
     mesh.name = "particles"; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.instances = true;
     root.add(mesh);
     let puffs: THREE.Mesh | null = null;
     if (style.id === "real") {
+      learnCuts();
       // Dust that light falls through: the one thing a hard shape cannot be here.
-      const age = varying(input.turn.z), own = varying(input.fly.w), at = varying(positionGeometry.xy.mul(2));
+      const age = varying(input.turn.z), own = varying(input.fly.w), corner = positionGeometry.xy.mul(2), at = varying(corner), spin = input.turn.y;
+      // The same place in the picture, once the card has been turned.
+      const seen = varying(vec2(corner.x.mul(cos(spin)).sub(corner.y.mul(sin(spin))), corner.x.mul(sin(spin)).add(corner.y.mul(cos(spin)))));
       puffs = new THREE.Mesh(this.soft, style.objectMaterial({
         key: "puffs", diffuseOnly: true, rough: 1, opacity: 0.99, positionNode: puffPosition(input), lightNode: light,
         colorNode: Fn(() => {
           useTurnedNormal();
           // A round cloud with a torn rim: three lobes that belong to this puff alone.
           const lobe = at.sub(vec2(own.mul(9).sin(), own.mul(17).cos()).mul(0.34)).length(), bite = at.sub(vec2(own.mul(31).sin(), own.mul(23).cos()).mul(0.5)).length();
-          const body = smoothstep(1, 0.1, at.length()).mul(smoothstep(0.95, 0.15, lobe).mul(0.7).add(smoothstep(0.8, 0.1, bite).mul(0.5)));
-          return vec4(paint.rgb, body.mul(float(1).sub(age).mul(0.62)).min(0.6));
+          const body = smoothstep(0.1, 1, at.length()).oneMinus().mul(smoothstep(0.15, 0.95, lobe).oneMinus().mul(0.7).add(smoothstep(0.1, 0.8, bite).oneMinus().mul(0.5)));
+          // It is round to the light of the room: one side of it lies toward the lamp and the other in its own shade. And it wears away from its rim, not all at once.
+          const bulge = sqrt(max(dot(seen, seen).oneMinus(), 0)); normalLocal.assign(normalize(normalLocal.mul(0.6).add(viewRow(0).mul(seen.x)).add(viewRow(1).mul(seen.y)).add(viewRow(2).mul(bulge.mul(0.5)))));
+          return vec4(paint.rgb, max(body.sub(age.mul(0.24)), 0).mul(age.mul(-0.85).add(1)).mul(0.68).min(0.6));
         })(),
       }));
       puffs.name = "puffs"; puffs.frustumCulled = false; puffs.visible = false; puffs.renderOrder = 4;
@@ -245,6 +260,7 @@ export class Particles implements SceneLayer {
   }
 
   update(style: StyleId, _frame: FrameView): void {
+    if (this.stepped) { this.stepped = false; this.look = style; }
     const m = this.meshes.get(style);
     if (!m) return;
     m.body.visible = this.count > 0;
@@ -260,14 +276,24 @@ const WHITE: readonly [number, number, number] = [1, 1, 1];
 /**
  * Colour of a loose thing. Toon's sparks are filings of its brass; everywhere else a spark is hot. Toon's shards, whose
  * height above their own rim is `height`, take some of the wire of their block with them, so they stand out on any ground.
+ * `piece`, for what flies off a block in Real: the place on it before it was turned, and its own number.
  */
-export function looseColor(style: StyleId, paint: N, shape: N, height?: N): N {
+export function looseColor(style: StyleId, paint: N, shape: N, height?: N, piece?: { at: N; own: N }): N {
   return Fn(() => {
     if (style === "real") useTurnedNormal();
     const streak = step(2.5, shape).mul(step(shape, 3.5));
     // Pixel has flat light, so dust in the colour of its ground would vanish on it.
     const shard = height && style === "toon" ? mix(paint.rgb.mul(1.3).add(0.05), rgb("#ffdf9a"), smoothstep(0.075, 0.055, abs(height)).mul(step(shape, 0.5)).mul(0.9)) : paint.rgb;
     const base = vec3(style === "toon" ? mix(shard, rgb("#ffd67a"), streak.mul(0.75)) : style === "pixel" ? mix(paint.rgb, rgb("#fff0d4"), step(3.5, shape).mul(0.42)) : paint.rgb).toVar();
+    if (style === "real" && piece) {
+      // One side of a chip is the old skin of its block. The others are fresh breaks: stone pale, wood in long fibres, soil dark and damp.
+      const splinter = isCut(shape, CUT.splinter).toVar(), clod = isCut(shape, CUT.clod), lock = isCut(shape, CUT.hair).toVar(), hard = step(shape, 0.5).mul(step(paint.a, 0.01)).mul(lock.oneMinus()), skin = smoothstep(0.08, 0.2, piece.at.y);
+      const speck = floor(piece.at.mul(mix(vec3(9), vec3(26, 26, 1.6), splinter)).add(piece.own.mul(40))), tone = fract(sin(dot(speck, vec3(12.9, 78.2, 37.7))).mul(43758.5)), grey = vec3(dot(base, vec3(0.2126, 0.7152, 0.0722)));
+      const fresh = mix(mix(mix(base, grey, 0.25).mul(1.32), base.mul(1.25), splinter), base.mul(0.78), clod);
+      base.assign(mix(base, mix(fresh, base.mul(0.9), skin).mul(tone.mul(0.34).add(0.83)), hard));
+      // Hair is dark at its root and bleached at its tip.
+      base.mulAssign(mix(float(1), smoothstep(-0.5, 0.5, piece.at.z).mul(0.5).add(0.85), lock));
+    }
     if (style === "real") {
       // Air under water is a thin bright rim round the colour of the water behind it, with one small light at the top. Bubbles are the only beads that glow this much.
       const facing = abs(cameraViewMatrix.mul(vec4(normalize(normalLocal), 0)).z), air = step(abs(shape.sub(2)), 0.5).mul(step(0.3, paint.a)).mul(step(paint.a, 0.4)), top = smoothstep(0.86, 0.94, normalize(normalLocal).dot(vec3(0.27, 0.9, 0.34)));

@@ -3,7 +3,7 @@
  * and all four styles need not know the difference. Your own maker answers at once; the room confirms or corrects it.
  * Everybody and everything else is shown from the room's pictures.
  */
-import { CHEST, DAY_TICKS, SLOT, SLOW_TICK, stateId, type ActorView, type Command, type CreatureKind, type PlayerInput, type SimEvent, type Vec3 } from "../contract";
+import { CHEST, DAY_TICKS, SLOT, SLOW_TICK, STRIKE_AT, STRIKE_SECONDS, STRIKE_TICKS, TICK_HZ, stateId, type ActorView, type Command, type CreatureKind, type PlayerInput, type SimEvent, type Vec3 } from "../contract";
 import { BLOCK, blockDef } from "../content/blocks";
 import { CREATURES } from "../content/creatures";
 import { NOTICE_TEXT, type NoticeId } from "../content/story";
@@ -55,6 +55,18 @@ const FLEETING: ReadonlySet<SimEvent["type"]> = new Set(["blockChanged", "digPro
 
 /** Ids for things this end makes up, far above any the room hands out. */
 const LOCAL_IDS = 0x40000000;
+
+/** The blade reaches the target on the ordinary contact tick. Let it meet
+ * resistance briefly while waiting for the room, then finish the arc in
+ * time for the next swing. Advance even on a lost reply. This clock is for
+ * the local picture only. Damage, sound and hit marks all need a real hit. */
+export function bladeTime(age: number, reply: number): number {
+  if (age <= STRIKE_AT || age >= STRIKE_SECONDS) return age;
+  const release = clamp(reply, STRIKE_AT, STRIKE_AT + 0.15);
+  const contact = STRIKE_AT + (Math.min(age, release) - STRIKE_AT) / 6;
+  if (age <= release) return contact;
+  return lerp(contact, STRIKE_SECONDS, (age - release) / (STRIKE_SECONDS - release));
+}
 
 /** Slots from the room, three numbers each: see packSlots() in server/member.ts. */
 export const slotsOf = (flat: readonly number[]): Slots => Array.from({ length: Math.floor(flat.length / 3) }, (_, i) => {
@@ -109,6 +121,7 @@ export class GuestSim extends Sim {
   /** Where on its way each friend sets down the next foot, and when a crack a friend makes was last a stroke. */
   private readonly treads = new Map<number, number>();
   private readonly strokes = new Map<string, number>();
+  private blade: { start: number; item: string; target: number; reply: number } | null = null;
   /** Whether drainCues() gives the steps of friends, and the warm air that catches them. They carry `by` and the place. */
   friendSteps = true;
   /** What is left of a correction, so the picture glides to the right place instead of jumping. */
@@ -133,6 +146,7 @@ export class GuestSim extends Sim {
     p.slots = slotsOf(w.pack.slots);
     this.pack = w.pack.slots; this.box = null; this.bagSeq = this.lampSeq = this.mealSeq = this.castSeq = 0; this.containers.clear(); this.furnaces.clear(); this.open = null;
     this.lampsKnown = []; this.allLamps = []; this.takeLamps(w.lamps);
+    this.blade = null;
     this.coming = []; this.treads.clear(); this.strokes.clear(); this.spoken.clear(); this.caught.clear();
     this.known = w.profile; this.adopt(w.profile);                            // after the lamps, which the guide looks at
     this.tracks.clear(); this.ghosts.clear(); this.piles.clear(); this.shown.clear(); this.creatures = []; this.drops = []; this.shots = [];
@@ -198,6 +212,12 @@ export class GuestSim extends Sim {
       grapple = p.grapple;
       // Hands follow the room's rules on the picture this end sees; whatever they change is a guess until it answers.
       useHands(this, p, input);
+      // Take the aim at the start of the swing. The creature can move on
+      // this client before the room resolves the attack against its history.
+      const swing = p.stroke;
+      if (swing?.left === STRIKE_TICKS && swing.item && this.meleeAim?.armed) {
+        this.blade = { start: this.tick, item: swing.item, target: swing.target, reply: Infinity };
+      }
       hooked = p.grapple !== grapple;
     }
     updateVitals(this, p);
@@ -396,7 +416,7 @@ export class GuestSim extends Sim {
     }
   }
   private readonly walker: Shown = blank({ id: 0, kind: "maker", x: 0, y: 0, z: 0, yaw: 0, pitch: 0, action: "idle", since: 0, stride: 0, hurt: 0, tint: 0.5, item: null, count: 0, friend: false, away: false, burning: false, shorn: false, offhand: null, worn: [null, null, null, null], draw: 0, rider: 0, owner: 0, hurting: false, young: false, fond: false, rests: false });
-  /** Cracks of friends come ten times a second. Every other one is a stroke, as in the solo game. */
+  /** Each crack marks a stroke. Coalesce late bursts and older clients that send continuous progress. */
   private strokeOf(e: Crack): void {
     const key = `${e.by},${e.x},${e.y},${e.z}`, block = blockDef(this.world.get(e.x, e.y, e.z)).key;
     if (e.amount <= 0 || block === "air" || this.tick - (this.strokes.get(key) ?? -Infinity) < 10) return;
@@ -417,6 +437,8 @@ export class GuestSim extends Sim {
         const c = this.ghosts.get(e.target);
         if (c && e.amount > 0) c.hurt = 1;
         if (e.striker !== undefined) {
+          const b = this.blade;
+          if (b && e.striker === this.you && e.target === b.target && this.tick - b.start >= STRIKE_TICKS && b.reply === Infinity) b.reply = (this.tick + 1 - b.start) / TICK_HZ;
           this.emit({ ...e, striker: e.striker === this.you ? this.player.id : 0 });
           continue;
         }
@@ -535,6 +557,13 @@ export class GuestSim extends Sim {
         if (!d) this.piles.set(id, (d = { id, item: s.item ?? "", count: s.count, x: v.x, y: v.y, z: v.z, px: v.x, py: v.y, pz: v.z, vx: 0, vy: 0, vz: 0, age: 0, hold: 0, ground: true }));
         else { d.px = d.x; d.py = d.y; d.pz = d.z; d.x = v.x; d.y = v.y; d.z = v.z; }
         d.count = s.count; d.age = Math.max(0, (at - s.since) / 60);
+        if (s.inFlight) {
+          // Follow the tangent of the same track used to place the arrow. Keep it
+          // through a late packet and wait for two samples to know its direction.
+          if (v.vx || v.vy || v.vz) { d.vx = v.vx; d.vy = v.vy; d.vz = v.vz; }
+          if (!d.vx && !d.vy && !d.vz) continue;
+          d.inFlight = true;
+        }
         if (s.carrier) d.fetch = { wolf: s.carrier, carrying: true };
         else if (d.fetch) delete d.fetch;
         drops.push(d);
@@ -562,6 +591,8 @@ export class GuestSim extends Sim {
   override view(alpha: number): SimView {
     const v = super.view(alpha), a = clamp(alpha, 0, 1), s = this.shove, list = this.everyone, at = this.playout.at + a;
     const dx = lerp(s.px, s.x, a), dy = lerp(s.py, s.y, a), dz = lerp(s.pz, s.z, a), me = v.actors[0];
+    const b = this.blade;
+    if (b && me.action === "strike" && me.held === b.item && this.player.actionTick === b.start) me.actionTime = bladeTime(me.actionTime, b.reply);
     // Everybody sees the body that their friends see.
     me.avatar = avatarOf(this.you, this.crew.find((c) => c.id === this.you)?.skin);
     me.x += dx; me.y += dy; me.z += dz; v.eye.x += dx; v.eye.y += dy; v.eye.z += dz;

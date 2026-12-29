@@ -8,6 +8,7 @@ const DIAG = Math.SQRT1_2;
 /** From the plane of the drawing (right, up, out to the eye) to the thing. */
 export const TURNS: Record<IconCut["turn"], (r: number, u: number, o: number) => P> = {
   haft: (r, u, o) => [o, (r + u) * DIAG, (u - r) * DIAG],
+  shaft: (r, u, o) => [o, (r - u) * DIAG, (u + r) * DIAG],
   side: (r, u, o) => [-o, u, r],
   front: (r, u, o) => [r, u, o],
 };

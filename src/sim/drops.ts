@@ -21,6 +21,8 @@ export interface Drop {
   x: number; y: number; z: number; px: number; py: number; pz: number;
   vx: number; vy: number; vz: number;
   age: number; hold: number; ground: boolean;
+  /** A remote shot follows the room's track. The guest never simulates a second hit. */
+  inFlight?: boolean;
   /** Uses a tool or a piece of armor has behind it. */
   wear?: number;
   /** Lost in a faint: it lies there much longer than what was thrown away. */

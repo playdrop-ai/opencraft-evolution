@@ -84,7 +84,7 @@ export async function modelOf(file: BodyFile, { module: { JOINTS, RestSkeleton }
     attributes: { position: attributeOf(a.POSITION), normal: attributeOf(a.NORMAL), uv: attributeOf(a.TEXCOORD_0), color: attributeOf(a.COLOR_0), bones: attributeOf(a.JOINTS_0, true), pull: attributeOf(a.WEIGHTS_0) },
   };
   // Kit profiles already include high-detail hands and sleeves.
-  if (file.level === 5 && !file.extras.profile) { const own = ownArms(mesh, mine, light); if (own) { mesh.arm = own.index; mesh.own = own; } }
+  if (file.level === 5 && !file.extras.profile) { const own = await ownArms(mesh, mine, light); if (own) { mesh.arm = own.index; mesh.own = own; } }
   const { paint, surface } = file.pictures, pictures = await Pictures.of([{ blob: paint, color: true, crisp }, ...(surface ? [{ blob: surface, color: false, crisp }] : [])], whole);
   const model: PersonModel = {
     level: file.level, eyeHeight: eye[1], mesh, suit: null as unknown as SuitMesh, bones: mine, skeleton, sockets, pictures, size: [near.index.length / 3, far.index.length / 3], dispose: () => pictures.dispose(),

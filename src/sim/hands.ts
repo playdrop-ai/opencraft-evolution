@@ -1,6 +1,6 @@
 /** What the maker's two hands do: aim, dig, strike, shoot, use and place. A swing begins on the input tick and lands as the animation crosses the aim. */
 import type { BlockState, PlayerInput } from "../contract";
-import { SLOT, STRIKE_SECONDS, STRIKE_TICKS, makeState, stateId, stateVariant, type Vec3 } from "../contract";
+import { DIG_AT, DIG_SWING, SLOT, STRIKE_SECONDS, STRIKE_TICKS, TICK_HZ, digBlows, makeState, stateId, stateVariant, type Vec3 } from "../contract";
 import { BLOCK, blockDef, canPick, lootOf, swings } from "../content/blocks";
 import { FIST, digSeconds, itemDef, type ToolDef } from "../content/items";
 import { CREATURES } from "../content/creatures";
@@ -101,7 +101,7 @@ export function useHands(sim: Sim, p: Maker, input: PlayerInput): void {
       sim.gesture(p, "strike", STRIKE_SECONDS);
       if (near) p.stroke = { left: STRIKE_TICKS, slot: p.slot, item: held, target: near.creature.id };
     }
-  } else if (input.primary && hit) dig(sim, p, hit, tool);
+  } else if (input.primary && hit) dig(sim, p, hit, tool, d, ey);
   else stopDig(sim, p);
 
   const pressed = input.secondary && !p.useWas;
@@ -143,7 +143,48 @@ function stopDig(sim: Sim, p: Maker): void {
   p.dig = null;
 }
 
-function dig(sim: Sim, p: Maker, hit: RayHit, tool: ToolDef | undefined): void {
+// A pose and the last audible blow for each maker. It survives the instant p.dig clears on a break,
+// without being included in snapshots, simulation hashes or network traffic.
+interface Stroke { start: number; end: number; changed: number; phase: number; blows: number }
+const strokes = new WeakMap<Maker, Stroke>();
+const MAX_RATE = 3;
+
+export function handTime(p: Maker, now: number): number {
+  const age = (now - p.actionTick) / TICK_HZ;
+  const stroke = p.action === "dig" ? strokes.get(p) : undefined;
+  if (!stroke || stroke.start !== p.actionTick) return age;
+  // Tiny plants go in as few as two ticks. Leave at least four for the arm.
+  const fitted = digTime(age, Math.max(4, stroke.end - stroke.start) / TICK_HZ);
+  // A jump can make the predicted break five times later. Keep the current
+  // pose, then catch up without going backwards or snapping ahead on landing.
+  const elapsed = Math.max(0, now - stroke.changed) / TICK_HZ;
+  return Math.max(stroke.phase, Math.min(fitted, stroke.phase + MAX_RATE * elapsed));
+}
+
+function predictBreak(p: Maker, tick: number, end: number): Stroke {
+  const start = p.action === "dig" ? p.actionTick : tick;
+  const before = strokes.get(p);
+  if (before?.start === start && before.end === end) return before;
+  const phase = before?.start === start ? handTime(p, tick) : (tick - start) / TICK_HZ;
+  const blows = before?.start === start ? before.blows : digBlows((tick - start - 1) / TICK_HZ);
+  const stroke = { start, end, changed: tick, phase, blows };
+  strokes.set(p, stroke);
+  return stroke;
+}
+
+/** Play the last stroke into the break. Earlier blows still fall on their
+ * ordinary beats. Only the view uses this clock, never the mining rules. */
+export function digTime(age: number, end: number): number {
+  const hits = digBlows(end), last = hits ? DIG_AT + (hits - 1) * DIG_SWING : 0;
+  if (age <= last) return age;
+  const span = end - last, through = Math.max(0, age - end);
+  // When there is no time to lift again, keep cutting into the block.
+  if (hits && span < DIG_AT) return last + Math.min(0.03, span, age - last) + through;
+  const next = hits ? DIG_SWING : DIG_AT;
+  return last + Math.min(1, (age - last) / span) * next + through;
+}
+
+function dig(sim: Sim, p: Maker, hit: RayHit, tool: ToolDef | undefined, d: Look, ey: number): void {
   const state = sim.world.get(hit.x, hit.y, hit.z), def = blockDef(state), workshop = sim.mode === "workshop";
   // Bedrock and Waylamps stay put in both modes; a site cannot be broken by accident.
   if (def.toughness === Infinity || sim.isSiteBrazier(hit.x, hit.y, hit.z)) {
@@ -154,6 +195,7 @@ function dig(sim: Sim, p: Maker, hit: RayHit, tool: ToolDef | undefined): void {
   if (!workshop && isLid(sim, hit.x, hit.y, hit.z) && !(tool?.kind === "pickaxe" && tool.tier >= 4)) { stopDig(sim, p); sim.say("lid_hard"); return; }
   if (workshop) {
     if (p.cooldown > 0) return;
+    strokes.delete(p);
     p.cooldown = seconds(0.2); sim.gesture(p, "dig", 0.2);
     sim.breakBlock(hit.x, hit.y, hit.z, p.id, null);
     return;
@@ -163,10 +205,15 @@ function dig(sim: Sim, p: Maker, hit: RayHit, tool: ToolDef | undefined): void {
     if (p.cooldown > 0) return;
     p.dig = { x: hit.x, y: hit.y, z: hit.z, face: hit.face, amount: 0 };
   }
+  // Keep the mark still when the player moves their head. A new side needs its own point.
+  if (!p.dig.point || p.dig.face !== hit.face) p.dig.point = { x: p.x + d[0] * hit.distance, y: ey + d[1] * hit.distance, z: p.z + d[2] * hit.distance };
   p.dig.face = hit.face;
   const { time, yields } = digSeconds(state, tool);
   // Swimming and hanging in the air slow the arms down.
-  p.dig.amount += DT / time * (!p.under && (p.ground || p.climbing || p.liquid || p.ride) ? 1 : DIG.loose);
+  const progress = DT / time * (!p.under && (p.ground || p.climbing || p.liquid || p.ride) ? 1 : DIG.loose);
+  p.dig.amount += progress;
+  // A prediction for the animation only. Update it if the maker jumps or changes tools.
+  const stroke = predictBreak(p, sim.tick, sim.tick + Math.max(0, Math.ceil((1 - p.dig.amount) / progress - 1e-8)));
   sim.gesture(p, "dig", 0.12);
   if (p.dig.amount >= 1) {
     p.dig = null; p.cooldown = seconds(time > 0.1 ? DIG.pause : 0.05);
@@ -175,9 +222,15 @@ function dig(sim: Sim, p: Maker, hit: RayHit, tool: ToolDef | undefined): void {
     if (!sim.breakBlock(hit.x, hit.y, hit.z, p.id, tool ?? FIST)) return;
     tire(sim, p, EFFORT.dig);
     if (tool && def.toughness > 0.1) wear(sim, p, p.slot);
-  } else if (sim.tick % 3 === 0) {
+  } else if (p.action === "dig") {
+    // Progress accrues every tick. Loose chips and sound come together when the hand lands.
+    // In a party two inputs may share a tick, or skip over the contact tick.
+    // Send one paired effect as soon as we cross it, even after a late packet.
+    const blows = digBlows((sim.tick - p.actionTick) / TICK_HZ);
+    if (blows <= stroke.blows) return;
+    stroke.blows = blows;
     const { x, y, z } = hit, amount = p.dig.amount;
-    sim.tell({ type: "digProgress", x, y, z, amount }, sim.tick % 12 === 0 ? { type: "digStroke", block: def.key, amount, x: x + 0.5, y: y + 0.5, z: z + 0.5 } : null);
+    sim.tell({ type: "digProgress", x, y, z, amount }, { type: "digStroke", block: def.key, amount, x: x + 0.5, y: y + 0.5, z: z + 0.5 });
   }
 }
 

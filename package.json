@@ -1,6 +1,6 @@
 {
   "name": "opencraft-evolution",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "An open source voxel sandbox with four graphics styles you can switch while you play, alone or with friends.",
   "private": true,
   "license": "MIT",

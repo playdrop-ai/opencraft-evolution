@@ -24,7 +24,30 @@ const EDGE = 0.002;
 export const turnedAt = (progress: number, column: number, row: number, across: number, down: number, chance: number): number =>
   clampNumber((progress * WAY - chance * CHANCE - Math.abs((row + 0.5) / down - 0.5) * LEAN - (column + 0.5) / across) / TURN);
 
-const blankTexture = (): THREE.DataTexture => { const t = new THREE.DataTexture(new Uint8Array([16, 24, 32, 255]), 1, 1); t.needsUpdate = true; return t; };
+function blankTexture(): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Uint8Array([16, 24, 32, 255]), 1, 1);
+  // The WebGPU compiler chooses textureLoad or textureSample from this first texture.
+  // It must match the linear sampler on the render targets that take its place.
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * Reconstruct a smaller Real picture at the canvas resolution. A cubic along either axis is just the
+ * linear value plus a weighted second difference of three linear samples. Share the centre and omit
+ * the small mixed derivative. Keep each channel between the four source texels under the pixel, even
+ * in HDR. A bright flame mustn't put a dark outline on the wall beside it.
+ */
+function enlarge(at: N, size: N, read: (uv: N) => N): N {
+  const p = at.mul(size).sub(0.5).toVar(), t = fract(p).toVar(), origin = floor(p).add(0.5).div(size);
+  const dx = vec2(float(1).div(size.x), 0), dy = vec2(0, float(1).div(size.y));
+  const a = read(origin).toVar(), b = read(origin.add(dx)).toVar(), c = read(origin.add(dy)).toVar(), d = read(origin.add(dx).add(dy)).toVar();
+  const center = mix(mix(a, b, t.x), mix(c, d, t.x), t.y).toVar(), k = t.mul(t.oneMinus()).mul(0.5).toVar();
+  const across = center.mul(2).sub(read(at.sub(dx))).sub(read(at.add(dx)));
+  const down = center.mul(2).sub(read(at.sub(dy))).sub(read(at.add(dy)));
+  return clamp(center.add(across.mul(k.x)).add(down.mul(k.y)), min(min(a, b), min(c, d)), max(max(a, b), max(c, d)));
+}
 
 export class Compositor {
   /**
@@ -40,6 +63,7 @@ export class Compositor {
   private readonly glow: N = uniform(1);
   /** Place of the arriving style in STYLES. */
   private readonly kind: N = uniform(0);
+  private readonly sourceSize: N = uniform(new THREE.Vector2());
   private readonly quad: THREE.QuadMesh;
 
   constructor() {
@@ -48,7 +72,11 @@ export class Compositor {
     material.name = "present";
     material.depthTest = material.depthWrite = false;
     material.fragmentNode = Fn(() => {
-      const lit = this.to.sample(screenUV).rgb.toVar();
+      const lit = vec3(0).toVar();
+      const read = (uv: N): N => this.to.sample(uv).rgb;
+      If(this.sourceSize.x.greaterThan(0), () => {
+        lit.assign(enlarge(screenUV, this.sourceSize, read));
+      }).Else(() => { lit.assign(read(screenUV)); });
       // At rest there is no wall, only the picture.
       If(this.progress.lessThan(1), () => {
         const spot = screenUV.mul(this.grid), tile = floor(spot).toVar(), own = fract(spot).sub(0.5).toVar();
@@ -68,7 +96,7 @@ export class Compositor {
         const squares = mix(rgb("#8a2f1c"), rgb("#ffd98a"), step4).mul(step4).toVar();
         // Nine small blocks, some higher than others, lit from above.
         const nine = own.add(0.5).mul(3).toVar(), inOne = fract(nine).sub(0.5).toVar(), high = hash3(vec3(tile.x.mul(3).add(floor(nine.x)), tile.y.mul(3).add(floor(nine.y)), 3)).toVar();
-        const blocks = mix(rgb("#d9582f"), rgb("#ffcf8e"), high).mul(smoothstep(0.5, 0.4, max(abs(inOne.x), abs(inOne.y))).mul(0.6).add(0.4)).mul(select(inOne.y.lessThan(-0.34), float(1.3), select(inOne.y.greaterThan(0.34), float(0.55), float(0.9)))).toVar();
+        const blocks = mix(rgb("#d9582f"), rgb("#ffcf8e"), high).mul(smoothstep(0.4, 0.5, max(abs(inOne.x), abs(inOne.y))).oneMinus().mul(0.6).add(0.4)).mul(select(inOne.y.lessThan(-0.34), float(1.3), select(inOne.y.greaterThan(0.34), float(0.55), float(0.9)))).toVar();
         // Flat panes set in lead: a cream diamond in a gold one, honey in the corners.
         const out = abs(own.x).add(abs(own.y)).toVar(), pane = select(out.lessThan(0.24), rgb("#fff0bd"), select(out.lessThan(0.5), rgb("#ffc044"), rgb("#ef8a3c"))), lead = min(abs(out.sub(0.24)), abs(out.sub(0.5)));
         const panes = pane.mul(smoothstep(0.012, 0.035, lead).mul(0.8).add(0.2)).toVar();
@@ -100,6 +128,10 @@ export class Compositor {
   present(renderer: THREE.WebGPURenderer, width: number, height: number): void {
     const across = Math.max(COLUMNS, Math.round((ROWS * width) / Math.max(1, height)));
     this.grid.value.set(across, Math.max(1, Math.round((across * height) / Math.max(1, width))));
+    const image = this.to.value.image;
+    if (this.kind.value === STYLES.indexOf("real") && this.progress.value >= 1 && image && (image.width < width || image.height < height)) {
+      this.sourceSize.value.set(image.width, image.height);
+    } else this.sourceSize.value.set(0, 0);
     renderer.setRenderTarget(null);
     this.quad.render(renderer);
   }

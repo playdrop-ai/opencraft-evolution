@@ -47,9 +47,8 @@ class PixelStyle implements StyleRenderer {
 
   async warm(progress: (done: number) => void): Promise<void> {
     const out = this.stage();
-    await this.ctx.compileScene(this.scene, out);
-    out.dispose();
-    progress(1);
+    try { await this.ctx.compileScene(this.scene, out, progress); }
+    finally { out.dispose(); }
   }
   async join(layer: THREE.Object3D): Promise<void> {
     const out = this.stage();

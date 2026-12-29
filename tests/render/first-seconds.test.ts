@@ -70,6 +70,24 @@ describe("warm-up breathes with the frames", () => {
     for (let i = 0; i < 8; i++) void b.breathe().then(() => done++);
     await vi.advanceTimersByTimeAsync(600); expect(done).toBe(9);
   });
+  it("does not drain a whole look after one slow shader link", async () => {
+    const b = new Breather();
+    b.hurry = true;
+    b.frameDone(10);
+    let done = 0;
+    for (let i = 0; i < 40; i++) void b.breathe().then(() => done++);
+    // The driver missed a quarter second. A frame can now arrive at any time.
+    spend(310);
+    await vi.advanceTimersByTimeAsync(251);
+    expect(done).toBe(1);
+    expect(b.quiet).toBe(false);
+    b.frameDone(0);
+    await vi.advanceTimersByTimeAsync(24);
+    expect(done).toBe(1);
+    // A stopped renderer still completes all its work.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(done).toBe(40);
+  });
   it("says which frames it has disturbed", async () => {
     const b = new Breather(); b.frameDone(10); expect(b.quiet).toBe(true);
     void b.breathe(); b.frameDone(10); expect(b.quiet).toBe(false);
@@ -88,6 +106,51 @@ it("shares shadow work across repeated crops and limbs without losing a casting 
   scene.add(still, moves, more, second, extra);
   const groups = distinctDrawables(scene, (o) => String(o.layers.isEnabled(1)));
   expect(groups).toEqual([still, moves, extra]);
+});
+
+describe("the loading meter follows completed pipelines", () => {
+  function start(count: number) {
+    const objects = Array.from({ length: count }, () => new THREE.Mesh());
+    const pending: { finish: () => void; fail: (error: Error) => void }[] = [];
+    const progress: number[] = [];
+    const renderer = {
+      depth: true, getRenderTarget: () => null, setRenderTarget: () => {},
+      compileAsync: () => new Promise<void>((finish, fail) => pending.push({ finish, fail })),
+    };
+    const ready = compileObjects(renderer as never, objects, null, new THREE.PerspectiveCamera(), null,
+      () => Promise.resolve(), 2, null, (fraction) => progress.push(fraction));
+    return { ready, pending, progress };
+  }
+  it("counts each completion once even when the first one finishes last", async () => {
+    const { ready, pending, progress } = start(3);
+    await Promise.resolve();
+    expect(pending).toHaveLength(2);
+    expect(progress).toEqual([]);
+    pending[1].finish();
+    await Promise.resolve(); await Promise.resolve();
+    expect(progress).toEqual([1 / 3]);
+    pending[2].finish(); pending[0].finish();
+    await ready;
+    expect(progress).toEqual([1 / 3, 2 / 3, 1]);
+    const empty = start(0);
+    await empty.ready;
+    expect(empty.progress).toEqual([1]);
+  });
+  it("joins active compilers and stops the queue before releasing a failed style", async () => {
+    const { ready, pending, progress } = start(4);
+    let released = false;
+    const settled = ready.finally(() => { released = true; });
+    const failure = expect(settled).rejects.toThrow("no pipeline");
+    await Promise.resolve();
+    pending[0].fail(new Error("no pipeline"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(released).toBe(false);
+    pending[1].finish();
+    await failure;
+    expect(pending).toHaveLength(2);
+    expect(progress).toEqual([]);
+    expect(released).toBe(true);
+  });
 });
 
 it("a style is compiled inside its own scene, with its fog and its lights, and the scene is whole again at once", async () => {

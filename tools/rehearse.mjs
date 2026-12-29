@@ -697,6 +697,41 @@ const parts = {
     await context.close();
   },
 };
+// This exercise runs three renderers at once, including two graphics
+// backends on Chrome. Keep it opt-in on machines with limited graphics memory.
+if (wanted.includes("mixed")) parts.mixed = async () => {
+  await needRooms();
+  const contexts = await Promise.all([0, 1, 2].map(() => desk({ viewport: { width: 1056, height: 594 } })));
+  try {
+    await contexts[1].addInitScript(() => Object.defineProperty(navigator, "gpu", { value: undefined }));
+    const players = await Promise.all(contexts.map((c, i) => Player.open(c, "builder-" + (i + 1), { player: i + 1, rooms })));
+    const [host, guest, third] = players;
+    await Promise.all(players.map((p) => p.title()));
+    const code = await newRoom(host);
+    for (const p of [guest, third]) {
+      await p.press(WAY.friends); await p.see(".oc-code").fill(code); await p.page.keyboard.press("Enter"); await p.playing();
+    }
+    const together = () => Promise.all(players.map((p) => p.until(() => window.__game.friends.crew?.members.length === 3)));
+    await together();
+    const backends = await Promise.all(players.map((p) => p.ask(() => window.__oce.stats().backend)));
+    check("three friends share one room across both backends", backends.includes("webgpu") && backends[1] === "webgl2", backends.join(", "));
+    const change = async (p, style) => {
+      await p.ask((id) => window.__game.looks.pick(id), style);
+      await p.until((id) => window.__oce.stats().style === id && !window.__game.core.styles.switching, style, 90_000);
+      const level = { pixel: 1, voxel: 3, toon: 4, real: 5 }[style];
+      await p.until((n) => window.__game.actors.people.wardrobe.best("player", n)?.level === n, level, 25_000);
+    };
+    const same = async () => await sameLand(host, guest) && await sameLand(host, third);
+    await guest.key("KeyN"); await guest.until(() => !window.__game.rig.atEyes);
+    const [placed] = await Promise.all([third.build(-1.2, "oak_planks"), change(host, "real"), change(guest, "voxel")]);
+    check("a Pixel build arrives through both a Voxel and a Real switch", placed && await same());
+    const [second] = await Promise.all([host.build(0.35), change(guest, "toon"), change(third, "voxel")]);
+    await together();
+    check("friends in Toon and Voxel receive a Real build", second && await same());
+    check("cameras remain personal through both changes", await host.ask(() => window.__game.rig.atEyes) && await guest.ask(() => !window.__game.rig.atEyes));
+    await Promise.all(players.map((p, i) => p.shot("mixed-" + i)));
+  } finally { await Promise.all(contexts.map((c) => c.close())); }
+};
 const unknown = wanted.filter((w) => !parts[w]);
 let failed = unknown.length > 0;
 if (failed) console.error(`Not known: ${unknown.join(", ")}. There are ${Object.keys(parts).join(", ")}.`);

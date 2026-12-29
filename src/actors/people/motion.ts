@@ -10,6 +10,7 @@ import type { ActionDef, Animator, AnimInput, FK, Pose } from "./kit-types";
 import type { Moves } from "./kit";
 import type { PersonModel } from "./model";
 import { sunk } from "./skin";
+import { Stalk } from "./stalk";
 
 export type Hold = NonNullable<AnimInput["hold"]> | null;
 /** How a thing is carried: by its haft, as a bow or shield, hanging from its own handle, or lying on the palm. */
@@ -41,6 +42,12 @@ export class Mover {
   aside = 0;
   /** 0 an open hand, 1 a closed one. */
   readonly grip = { L: 0.25, R: 0.25 };
+  /** How much of that the knuckles do, below 1 for a claw. */
+  readonly knuckle = { L: 1, R: 1 };
+  /** The bearing of the two common dead in the Real look. Everybody else has none. */
+  private readonly stalk: Stalk | null;
+  /** Whether it is the Real look that shows this body, and not another one that borrows it until its own has come. */
+  real = true;
   private readonly live = new LiveActs();
   private readonly look = new THREE.Vector3();
   private legs = 0; private legsNow: Legs | null = null; private lean = 0; private lying = 0; private deed = ""; private fell = 0; private flying = false;
@@ -49,6 +56,7 @@ export class Mover {
     const { module: kit, bank } = moves;
     this.animator = new kit.Animator(bank, model.skeleton, model.sockets);
     this.pose = this.animator.pose; this.fk = this.animator.fk;
+    this.stalk = dead && model.level === 5 ? new Stalk(dead, seed) : null;
     this.animator.setIdleTime((seed * 1.37) % 9, (seed * 0.31) % 1);
     this.input = { dt: 0, speed: 0, moveX: 0, moveZ: 1, grounded: true, landed: 0, crouch: false, aimPitch: 0, firstPerson: false, hold: null, support: null, shield: false, lookTarget: null, ground: null, feetIK: false, lookIK: true, handIK: false };
   }
@@ -77,7 +85,9 @@ export class Mover {
     i.lookTarget = lies ? null : this.look.set(Math.sin(this.aside) * Math.cos(a.pitch) * 4, this.model.skeleton.restPos[5].y + Math.sin(a.pitch) * 4, Math.cos(this.aside) * Math.cos(a.pitch) * 4);
 
     const armed = i.hold === "one", bow = handleOf(a.held) === "bow";
-    if (act === "dig") this.act("dig", armed ? ACTS.mine : ACTS.knock, t);
+    const stalk = this.real ? this.stalk : null, own = stalk?.step(a, dt, i.speed, this.animator.stridePhase) ?? null, dies = act === "die";
+    if (stalk && own) { if (!dies) { i.speed = stalk.pace; if (stalk.reels) { i.moveZ = 1; i.moveX = 0; } } this.act("stalk", own, 0); }
+    else if (act === "dig") this.act("dig", armed ? ACTS.mine : ACTS.knock, t);
     else if (act === "strike") this.act(`strike`, armed ? ACTS.cut : this.dead === "zombie" ? ACTS.maul : ACTS.punch, Math.min(t, 0.419));
     else if (act === "place" && t < ACTS.place.duration) this.act("place", ACTS.place, t);
     else if (act === "eat") this.act("eat", ACTS.chew, t);
@@ -108,7 +118,7 @@ export class Mover {
 
     // A stagger, half to each side, for what is hurt and dead already.
     const stagger = a.hurt > 0 ? Math.min(1, (1 - a.hurt) * 2.6 + .18) : 1;
-    const flinch = this.dead && act !== "die" ? Math.sin(stagger * Math.PI) * 17 : 0;
+    const flinch = this.dead && !own && act !== "die" ? Math.sin(stagger * Math.PI) * 17 : 0;
     this.lean = damp(this.lean, swims ? 12 + 62 * wet : hangs ? 16 : 0, 7, dt);
     this.lying = act === "die" ? smooth(0, 0.62, t) : damp(this.lying, act === "rest" ? 1 : 0, 9, dt);
     if (act !== "die" && !lies && this.lying < 0.02) this.lying = 0;
@@ -117,10 +127,13 @@ export class Mover {
     this.fk.compute(this.model.skeleton, this.pose);
     // Whoever lies has the back on the bed, whoever falls the chest and face on the ground.
     this.lift = (-hip + (act === "die" ? FRONT[this.model.level] ?? 0.17 : 0.17)) * this.lying + (swims ? 0.1 * wet : 0);
+    if (stalk) this.lift -= stalk.sink * (1 - this.lying);
     if (this.model.level === 1 && !legs && !air) this.lift += sunk(this) * (1 - this.lying);
     const closed = (side: "L" | "R", v: number): void => { this.grip[side] = damp(this.grip[side], v, 16, dt); };
-    closed("R", held === "handle" || held === "hang" ? 1 : held || act === "eat" ? 0.5 : act === "strike" || act === "dig" ? 1 : rides || climbs || hangs ? 0.9 : this.dead ? 0.42 : 0.3);
-    closed("L", a.offhand || act === "shoot" || rides || climbs || hangs ? 0.95 : this.dead ? 0.42 : 0.3);
+    const bears = dies ? null : own && stalk;
+    closed("R", bears ? bears.grip.R : held === "handle" || held === "hang" ? 1 : held || act === "eat" ? 0.5 : act === "strike" || act === "dig" ? 1 : rides || climbs || hangs ? 0.9 : this.dead ? 0.42 : 0.3);
+    closed("L", bears ? bears.grip.L : a.offhand || act === "shoot" || rides || climbs || hangs ? 0.95 : this.dead ? 0.42 : 0.3);
+    for (const side of ["R", "L"] as const) { const to = bears?.claw[side] ?? 1, k = damp(this.knuckle[side], to, 16, dt); this.knuckle[side] = Math.abs(k - to) < 0.01 ? to : k; }
   }
 
   private pull(legs: Legs, weight: number): void {

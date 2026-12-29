@@ -14,6 +14,8 @@ export const cell = {
   corner: property("float", "realCorner") as N,
   /** Share of light that passes through thin matter such as leaves. */
   thin: property("float", "realThin") as N,
+  /** Share of that light, from the sun or moon alone, that other matter keeps on its way. Only read for materials that say they have a `handShadow`. */
+  stopped: property("float", "realStopped") as N,
   /** Direct light kept by the fine relief of the surface itself. */
   relief: property("float", "realRelief") as N,
   /** Shading normal and flat face normal, world space. */
@@ -35,4 +37,6 @@ export const cell = {
   sunk: property("float", "realSunk") as N,
   /** Written by the light node: diffuse part of indirect light, so ambient occlusion can act on it alone. */
   soft: property("vec3", "realSoft") as N,
+  /** Written by the light node: brightness of all that the sun or the moon itself adds here, shine and light through leaves with it, so the short shadows can act on it alone. */
+  sun: property("float", "realSun") as N,
 };

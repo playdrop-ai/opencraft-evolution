@@ -3,7 +3,7 @@
  * [out, up, forward]; `grip` moves the held thing from where it is carried, `item` is where its far end points. The kit bends elbows,
  * wrists and back to it, on any body. Digging and blows are ours, because this game strikes three times a second.
  */
-import { STRIKE_AT, STRIKE_SECONDS } from "../../contract";
+import { DIG_SWING, STRIKE_AT, STRIKE_SECONDS } from "../../contract";
 import type { ActionDef, KeyPose } from "./kit-types";
 
 type P = [number, number, number];
@@ -11,7 +11,7 @@ const deed = (id: string, group: string, more: Partial<ActionDef>, ...keys: KeyP
 const DOWN: P = [0.36, -0.82, 0.14];
 
 /** One stroke of digging takes this long, whatever the block. */
-export const STROKE = 0.42;
+export const STROKE = DIG_SWING;
 export const ACTS = {
   /** Pick, axe, shovel: over the shoulder and down in front. */
   mine: deed("mine", "work", { duration: STROKE, loop: true, needs: "one" },

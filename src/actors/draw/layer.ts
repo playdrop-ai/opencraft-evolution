@@ -12,7 +12,7 @@ import { inMouth } from "./fetch";
 import { Angling } from "./angling";
 import type { ActorView, FrameView, StyleId } from "../../contract";
 import { BLOCK, BLOCKS } from "../../content/blocks";
-import type { RenderContext, SceneLayer, StyleRenderer } from "../../render/types";
+import { SHADOW_LAYER, type RenderContext, type SceneLayer, type StyleRenderer } from "../../render/types";
 import { Again } from "../again";
 import { beastMesh, coatPictures, forgetFile } from "../beasts/load";
 import { beastNodes, CoatPictures, shellsOf } from "../beasts/nodes";
@@ -24,18 +24,21 @@ import { cubeOf, type Detail, type LookMesh } from "../mesh/build";
 import { Forge } from "../mesh/forge";
 import { sculptOf } from "../mesh/make";
 import { raycast } from "../../world/raycast";
-import { carriedBy, drawBow, itemPose, placeIn, showFace, wingBetween } from "../people/hold";
+import { carriedBy, drawBow, idleItem, itemPose, placeIn, showFace, stringHand, wingBetween } from "../people/hold";
 import { LEVEL } from "../people/cast";
+import { SetBack, thingBoxes, type Boxes } from "../people/own-shade";
 import { People, type Hand } from "../people/people";
 import { Closeness } from "../pictures";
 import { handleOf } from "../people/motion";
 import type { Pose, Beat } from "../rig/pose";
 import { Blaze } from "./blaze";
+import { HEART } from "./blaze-body";
 import { Crowd, type CrowdMaterials } from "./crowd";
-import { actorMaterial } from "./materials";
+import { actorMaterial, type MaterialFactory } from "./materials";
 import { actorNodes, wearing } from "./nodes";
 import { leapOf, mounts, seated, Slide } from "./saddle";
 import { PosePalette, type Header } from "./palette";
+import { piecesOf } from "./pieces";
 import { beatOf, copiesOf, HandFeel, itemModel, modelOf, newBody, newDrop, placeActor, placeDrop, poseBody, regard, shareOf, standOf, type Body, type DropMemory, type Placed, type Stand } from "./stage";
 
 export interface ActorLayerOptions {
@@ -65,15 +68,20 @@ const CLOSE = 3;
 const FALLS = 1.5, GOES = 1.1;
 /** Height of the hips over the feet, by which the way into a saddle is measured. */
 const HIPS = 0.85;
+/** One looks out of a body's eyes as long as the view is no further than this from the line through it, and no higher over its feet. */
+const AT_EYES = { aside: 0.6, up: 2.2 } as const;
 type Own = Record<"R" | "L", Shelf>;
+interface Spot { x: number; y: number; z: number; yaw: number }
 interface Kept { key: string; last: { m: Float32Array; ready: boolean }; seen: number }
 
 export class ActorLayer implements SceneLayer {
   readonly palette: PosePalette;
   private readonly forge: Forge;
   private readonly crowds = new Map<BodyKey, [near: Shelf, mid: Shelf, far: Shelf]>();
-  /** What one holds oneself. Kept apart, so that it is never without a shelf and always in full detail. `boxy` is for the Pixel look, which holds it elsewhere. */
-  private readonly own: Record<"boxy" | "shaped", Own>;
+  /** What one holds oneself. Kept apart, so that it is never without a shelf and always in full detail. `boxy` is for the Pixel look, which holds it elsewhere. `cast` is what one's true hands hold, seen by the sun of the Real look alone. */
+  private readonly own: Record<"boxy" | "shaped" | "cast", Own>;
+  /** Keeps the shadow of one's own body off the hands before the eye. */
+  private readonly back = new SetBack();
   private readonly items: Shelf[] = [];
   /** Players, zombies and skeletons: bodies of PlayDrop's characters. What they hold lies on the shelves here. */
   readonly people: People;
@@ -115,6 +123,7 @@ export class ActorLayer implements SceneLayer {
   private readonly dyes = new Map<string, readonly [number, number, number]>();
   /** The flame in one's own hand, a frame ago. */
   private flame: THREE.Vector4 | null = null;
+  private handLights?: MaterialFactory["carriedLamps"];
   localId: number | undefined;
   /** Shape of the picture and whether thumbs lie on it, where no camera of a style tells: for sheets. */
   view: { aspect: number; touch: boolean } | null = null;
@@ -128,23 +137,32 @@ export class ActorLayer implements SceneLayer {
     this.people = new People(this.palette, () => this.small(), options.reach);
     this.forge = new Forge(options.worker ?? true);
     for (const key of BODY_KEYS) this.crowds.set(key, [0, 1, 2].map((d) => shelf(key, d as Detail, each, true, isBeast(key) ? shellsOf(key)[d] : 0)) as [Shelf, Shelf, Shelf]);
-    const pair = (): Own => ({ R: shelf("", 0, 1, false), L: shelf("", 0, 1, false) });
-    this.own = { boxy: pair(), shaped: pair() };
+    const pair = (shadows = false): Own => ({ R: shelf("", 0, 1, shadows), L: shelf("", 0, 1, shadows) });
+    this.own = { boxy: pair(), shaped: pair(), cast: pair(true) };
     for (let i = 0; i < (options.shelves ?? ITEM_SHELVES); i++) this.items.push(shelf("", 0, options.reach ? 128 : 48, true));
   }
 
   private small(): boolean { const q = this.ctx!.quality; return q.tier === "low" || q.mobile; }
-  attach(style: Pick<StyleRenderer, "id" | "objectMaterial" | "blockPaint">, root: THREE.Object3D, ctx: Context): void {
+  attach(style: Pick<StyleRenderer, "id" | "objectMaterial" | "blockPaint"> & Pick<MaterialFactory, "hands" | "carriedLamps">, root: THREE.Object3D, ctx: Context): void {
     this.ctx = ctx;
+    if (style.id === "real") this.handLights = style.carriedLamps;
     this.lines.attach(style.id, root, style);
     this.collars.attach(style.id, root, style);
     this.styles.add(style.id); this.people.attach(style.id, style, root, ctx.nodes); this.blaze.attach(style.id, style, root, ctx.nodes);
-    const make = (pass: "solid" | "veil") => actorMaterial(style, actorNodes(style.id, pass, this.palette, ctx.nodes, style.blockPaint && (style.id === "toon" || style.id === "real") ? (at) => style.blockPaint!(at) : undefined));
+    const make = (pass: "solid" | "veil") => actorMaterial(style, actorNodes(style.id, pass, this.palette, ctx.nodes, style.blockPaint && (style.id === "toon" || style.id === "real") ? (at) => style.blockPaint!(at) : undefined), undefined, true);
     const m: CrowdMaterials = { solid: make("solid"), veil: make("veil") }; this.plain.set(style.id, m.solid);
     const coats = style.id === "real" ? this.coatMaterials(style, ctx) : m, ours = style.id === "real" ? this.dangerMaterials(style, ctx) : m;
     for (const [key, set] of this.crowds) for (const s of set) s.crowd.attach(style.id, root, isBeast(key) ? coats : isDanger(key) ? ours : m);
-    const mine = Object.values(this.own[style.id === "pixel" ? "boxy" : "shaped"]);
+    const mine = Object.values(this.own[style.id === "pixel" ? "boxy" : "shaped"]), before = root.children.length;
     for (const s of [...mine, ...this.items]) s.crowd.attach(style.id, root, m, s === this.items[0]);
+    // What one holds and one's own arms shade each other. Glass and water in the hand, which are veils, do not.
+    for (const mesh of root.children.slice(before, before + mine.length) as THREE.Mesh[]) style.hands?.cast(mesh, (each) => piecesOf(mesh, this.palette, each));
+    if (style.id === "real") for (const s of Object.values(this.own.cast)) {
+      s.crowd.attach(style.id, root, m, false);
+      const item = root.children.at(-1)!;
+      item.layers.set(SHADOW_LAYER); item.userData.sunTail = true;
+      mine.push(s);
+    }
     // What is in hand first, then small versions of everyone, then the detailed ones. Small screens never ask for the finest
     // level, which is three quarters of all vertex data; should one become large later, `level` orders it.
     const best: Detail = this.small() ? 1 : 0;
@@ -176,12 +194,14 @@ export class ActorLayer implements SceneLayer {
 
   update(style: StyleId, frame: FrameView): void {
     this.drawing = style;
+    if (style === "real") this.handLights?.begin();
     if (frame.time !== this.stamp || this.served.has(style)) {
       // Pictures nobody sees, drawn to warm a look up, have no time of their own.
       if (frame.dt > 0 && style !== this.shown) { this.shown = style; this.again.chosen(style); this.people.chosen(style); }
       this.stamp = frame.time; this.served.clear(); this.people.front = style; this.fill(frame);
     } else if (!this.served.has(style)) this.also(style, frame);
     this.served.add(style);
+    if (style === "real") this.handLights?.finish();
     for (const s of this.shelves()) s.crowd.show(style);
     this.people.show(style); this.blaze.show(style); this.lines.show(style, frame); this.collars.show(style);
   }
@@ -190,6 +210,7 @@ export class ActorLayer implements SceneLayer {
   }
 
   detach(style: StyleId): void {
+    if (style === "real") { this.handLights?.clear(); this.handLights = undefined; }
     this.people.detach(style); this.blaze.detach(style); this.lines.detach(style); this.collars.detach(style);
     for (const s of this.shelves()) s.crowd.detach(style);
     for (const id of [...this.meshes.keys()]) if (id.endsWith(`|${style}`)) this.meshes.delete(id);
@@ -201,7 +222,7 @@ export class ActorLayer implements SceneLayer {
   dispose(): void { for (const s of [...this.styles]) this.detach(s); this.people.dispose(); this.forge.dispose(); this.palette.dispose(); this.bodies.clear(); this.drops.clear(); }
 
   // --- meshes -----------------------------------------------------------------------------------------------------
-  private mine(): Shelf[] { const { boxy, shaped } = this.own; return [boxy.R, boxy.L, shaped.R, shaped.L]; }
+  private mine(): Shelf[] { const { boxy, shaped, cast } = this.own; return [boxy.R, boxy.L, shaped.R, shaped.L, cast.R, cast.L]; }
   private *shelves(): Iterable<Shelf> { for (const set of this.crowds.values()) yield* set; yield* this.mine(); yield* this.items; }
   /** Puts the shelf's model into its meshes for one style, now if it is built already or as soon as it is. */
   private order(s: Shelf, style: StyleId, rank: number): void {
@@ -252,7 +273,8 @@ export class ActorLayer implements SceneLayer {
   // --- one frame --------------------------------------------------------------------------------------------------
   /** Each skeleton owns its grip. Share simulation, drops and animal poses across the wipe. */
   private also(style: StyleId, frame: FrameView): void {
-    if (this.self) this.firstPerson(frame, this.self, style);
+    // Looks set bodies on their own ground, so each takes the place that its own frame gives.
+    const me = this.self && this.ownActor(frame); if (me) this.firstPerson(frame, me, style);
     this.people.also(style, (a, hands) => {
       if (!a.held && !a.offhand && a.action !== "glide") return;
       this.lightAt(a.x, a.y + 1, a.z);
@@ -260,7 +282,7 @@ export class ActorLayer implements SceneLayer {
     });
     for (const { key, actor, pose, at } of this.fetching) {
       this.lightAt(actor.x, actor.y + 0.5, actor.z);
-      this.show(key, inMouth(key, style === "pixel", pose, at), itemPose, actor.id * 4 + 10, null);
+      this.show(key, inMouth(key, style === "pixel", pose, at), idleItem(key), actor.id * 4 + 10, null);
     }
     this.palette.end();
   }
@@ -311,7 +333,7 @@ export class ActorLayer implements SceneLayer {
       if (a.kind === "wolf" && a.held) {
         this.fetching.push({ key: a.held, actor: a, pose, at });
         const spot = inMouth(a.held, this.drawing === "pixel", pose, at);
-        this.show(a.held, spot, itemPose, a.id * 4 + 10, null);
+        this.show(a.held, spot, idleItem(a.held), a.id * 4 + 10, null);
       }
       this.stats.actors++;
     }
@@ -324,8 +346,25 @@ export class ActorLayer implements SceneLayer {
   /** Somebody with hands. They ride on the back of the mount as it is posed now, and slide there from where they stood. */
   private person(a: ActorView, d: number, frame: FrameView, ahead: number, zoom = 1): void {
     if (d > (this.options.reach ?? Math.min(this.ctx!.quality.viewDistance, 90)) || ahead < -18) return;
+    const { seat, off, look } = this.way(a, frame);
+    const lamp = a.burning ? new THREE.Vector4(a.x, a.y + HEART, a.z, 0.5 + 0.7 * (1 - frame.daylight)) : null, fire = a.burning ? this.blaze.add(a.x, a.y, a.z, a.id) : 0;
+    if (lamp) this.lit.push(lamp);
+    this.headOf(a);
+    // Whoever burns is lit by their own fire, and the Real look reads from its lamp where on the body a point is: a lamp a frame old would shift that.
+    this.head.flutter = fire; if (fire && lamp && this.styles.has("real")) this.head.lamp.copy(lamp);
+    const hands = this.people.add(a, d, frame.dt, this.head, { seat, off, look, zoom });
+    if (fire && hands) this.blaze.pose(hands.mover, hands.stand, a.kind === "skeleton", a.kind === "maker");
+    this.stats.actors++;
+    if (hands && zoom === 1) this.carry(a, a.held, hands, a.id * 4 + 8, frame);
+  }
+  private headOf(a: ActorView): void {
+    this.lightAt(a.x, a.y + 1, a.z);
+    this.head.tint = a.tint ?? 0.5; this.head.hurt = a.hurt; this.head.dye = WHITE; this.head.phase = (a.id * 2.39996) % 31.4; this.head.flutter = 0;
+  }
+  /** Where somebody sits, how far they still are from their place, and how far they look aside from the way they ride. */
+  private way(a: ActorView, frame: FrameView): { seat?: Spot; off: Spot | null; look: number } {
     const under = this.seats.get(a.id), m = under === undefined ? undefined : frame.actors.find((o) => o.id === under);
-    let seat: { x: number; y: number; z: number; yaw: number } | undefined, look = 0, off: typeof seat | null = null;
+    let seat: Spot | undefined, look = 0, off: Spot | null = null;
     if (m) {
       const below = modelOf(m), its = this.stand(m, this.bodyFor(m, below), frame), on = seated(a, its.yaw, its.pose, below, its.at), [x, y, z] = on.at.place;
       seat = { x, y, z, yaw: its.yaw + Math.PI }; look = on.look;
@@ -335,43 +374,46 @@ export class ActorLayer implements SceneLayer {
       const now = s.step(frame.time, m?.id ?? 0, seat ? [seat.x, seat.y - HIPS, seat.z] : [a.x, a.y, a.z], seat ? seat.yaw - Math.PI : a.yaw, true, leapOf(a, frame.actors, modelOf));
       if (now.k < 1) off = { x: now.off[0], y: now.off[1], z: now.off[2], yaw: now.yaw };
     }
-    if (a.burning) { this.blaze.add(a.x, a.y, a.z, a.id); this.lit.push(new THREE.Vector4(a.x, a.y + 1.1, a.z, 0.5 + 0.7 * (1 - frame.daylight))); }
-    this.lightAt(a.x, a.y + 1, a.z);
-    this.head.tint = a.tint ?? 0.5; this.head.hurt = a.hurt; this.head.dye = WHITE; this.head.phase = (a.id * 2.39996) % 31.4;
-    const hands = this.people.add(a, d, frame.dt, this.head, { seat, off, look, zoom });
-    this.stats.actors++;
-    if (hands && zoom === 1) this.carry(a, a.held, hands, a.id * 4 + 8, frame);
+    return { seat, off, look };
   }
   /** What somebody has in their hands: friends on the shelves everything lies on, oneself on two shelves of one's own. */
   private carry(a: ActorView, held: string | null, hands: { R: Hand | null; L: Hand | null }, seed: number, frame: FrameView, mine: Own | null = null): void {
-    if (a.action === "glide" && hands.R && hands.L) { this.show("wing", wingBetween(hands.R, hands.L), itemPose, seed, mine ? mine.R : null); return; }
+    if (a.action === "glide" && hands.R && hands.L) { const at = this.show("wing", wingBetween(hands.R, hands.L), itemPose, seed, mine ? mine.R : null); if (mine) this.keepLit(at, mine.R); return; }
     for (const c of carriedBy({ held, offhand: a.offhand, action: a.action })) {
       const hand = hands[c.side]; if (!hand) continue;
       const lies = placeIn(hand, itemModel(c.key), c.side), bow = handleOf(c.key) === "bow", spot = mine === this.own.boxy && handleOf(c.key) === "hang" ? showFace(lies, itemModel(c.key), frame.camera.yaw, c.key.endsWith("bucket") ? 0.3 : 0.08) : lies;
-      // A whole bow or shield this close would be taller than the picture.
-      if (mine && (bow || handleOf(c.key) === "shield")) spot.zoom *= 0.7;
       if (c.key === "fishing_rod") {
-        if (mine) spot.zoom *= 0.86;
         if (a.fishing) this.lines.tip(a.id, spot, this.drawing);
       }
       if (shines(c.key)) {
+        if (this.drawing === "real" && this.handLights) {
+          const chest = mine ? frame.camera : { x: a.x, y: a.y + (a.action === "sneak" ? 1.07 : 1.35), z: a.z };
+          this.handLights.show(seed + (c.side === "L" ? 1 : 0), c.key, spot, this.ctx?.world, chest);
+        }
         const flame = new THREE.Vector4(spot.place[0], spot.place[1] + (mine ? 0.06 : 0.25), spot.place[2], 0.05 + 0.75 * (1 - frame.daylight));
         if (mine) this.flame = flame; else if (!this.served.size) this.lit.push(flame);
       }
-      this.show(c.key, spot, bow ? drawBow(spot, a.action === "shoot" || (a.draw ?? 0) > 0 ? hands.R : null) : itemPose, seed + (c.side === "L" ? 1 : 0), mine ? mine[c.side] : null);
+      const at = this.show(c.key, spot, bow ? drawBow(spot, stringHand(a, hands.R)) : itemPose, seed + (c.side === "L" ? 1 : 0), mine ? mine[c.side] : null);
+      if (mine) this.keepLit(at, mine[c.side]);
     }
   }
-  private show(key: string, spot: Placed, pose: Pose, seed: number, own: Shelf | null): void {
+  /** Nothing that one's own body casts may fall on this thing before the eye. */
+  private keepLit(at: number, s: Shelf): void { const b = at < 0 || this.drawing !== "real" ? null : this.boxesOf(s); if (b) this.back.thing(this.palette.data, at, b); }
+  /** Returns where it lies in the pose texture, or -1. */
+  private show(key: string, spot: Placed, pose: Pose, seed: number, own: Shelf | null): number {
     const name = `item:${key}`, s = own ?? this.shelfFor(name);
-    if (!s) return;
+    if (!s) return -1;
     if (own) this.stock(own, name, 0); else s.crowd.casts = true;
     // Motion history belongs to one style. Keep the visual seed independent of the camera.
     const track = seed * 8 + LEVEL[this.drawing];
     let kept = this.inHands.get(track); if (!kept || kept.key !== key) this.inHands.set(track, (kept = { key, last: { m: new Float32Array(12 * pose.n), ready: false }, seen: -1 }));
     const fresh = kept.seen === this.tick - 1; kept.seen = this.tick;
-    this.put(s, pose, spot, kept.last, fresh, { tint: 0.5, hurt: 0 }, seed, WHITE, this.drawing);
+    const at = this.put(s, pose, spot, kept.last, fresh, { tint: 0.5, hurt: 0 }, seed, WHITE, this.drawing);
     if (!this.served.size) this.stats.items++;
+    return at;
   }
+  /** How large a thing on a shelf is as the Real look draws it, or null while that is still being built and nothing of it shows. */
+  private boxesOf(s: Shelf): Boxes | null { const mesh = this.meshes.get(`${s.key}|${s.detail}|real`); return mesh ? thingBoxes(mesh) : null; }
   private bodyFor(a: ActorView, model: ActorModel): Body {
     let body = this.bodies.get(a.id);
     if (!body || body.pose.bones !== model.bones) this.bodies.set(a.id, (body = newBody(model)));
@@ -418,26 +460,53 @@ export class ActorLayer implements SceneLayer {
     for (const a of frame.actors) if (a.kind === "maker") { const d = Math.hypot(a.x - frame.camera.x, a.z - frame.camera.z); if (d < least) { least = d; best = a; } }
     return best;
   }
-  private put(s: Shelf, pose: Pose, at: Placed, last: Body["last"], fresh: boolean, beat: Pick<Beat, "tint" | "hurt">, seed: number, dye: readonly [number, number, number], heldIn?: StyleId): void {
+  private put(s: Shelf, pose: Pose, at: Placed, last: Body["last"], fresh: boolean, beat: Pick<Beat, "tint" | "hurt">, seed: number, dye: readonly [number, number, number], heldIn?: StyleId): number {
     const slot = this.palette.take(pose.n);
-    if (slot < 0 || !s.crowd.add(slot, heldIn)) { last.ready = false; return; }
+    if (slot < 0 || !s.crowd.add(slot, heldIn)) { last.ready = false; return -1; }
     const sculpt = sculptOf(s.key), h = this.head;
     h.tint = beat.tint; h.hurt = beat.hurt; h.cell = isBaked(s.key) ? sculpt.voxel * (s.detail === 2 ? 2 : 1) : cubeOf(sculpt, s.detail); h.flutter = sculpt.scale * 0.05; h.phase = (seed * 2.39996) % 31.4; h.dye = dye;
     const own = h.stand; if (sculpt.block) h.stand = wearing(BLOCK[sculpt.block], own < 0.5);
     this.palette.header(slot, h); h.stand = own;
     if (!fresh) last.ready = false;
     this.palette.pose(slot, pose, at.place, at.spin, last, at.zoom);
+    return slot;
   }
-  /** One's own arms and what they hold. They need no help to be seen, so they get no edge light, and they cast no shadow. */
+  /** One's own arms and what they hold. They need no help to be seen, so they get no edge light. On the land they cast nothing: that is for the body they belong to. */
   private firstPerson(frame: FrameView, a: ActorView, style: StyleId): void {
+    // Sheets and tests may leave the sun out.
+    const sun = style === "real" ? frame.sunDir as FrameView["sunDir"] | undefined : undefined; if (sun) this.back.begin(sun, frame.camera);
     const c = frame.camera, how = style === "pixel" ? "boxy" : "shaped", before = this.flame, feel = this.arm ? this.feel.now : this.feel.update(frame.time, c, a.vy, frame.held, this.calm).now;
     this.lightAt(c.x, c.y, c.z);
     if (before) this.head.lamp.copy(before);
     this.head.stand = 0; this.head.tint = a.tint ?? 0.5; this.head.hurt = a.hurt; this.head.dye = WHITE; this.flame = null;
-    const hands = this.people.own(style, a, c, frame.held, this.head, feel, { aspect: this.ctx!.camera?.aspect || 16 / 9, touch: this.ctx!.quality.mobile, ...this.view, calm: this.calm, room: this.room(c) });
+    const hands = this.people.own(style, a, c, frame.held, this.head, feel, { dt: frame.dt, aspect: this.ctx!.camera?.aspect || 16 / 9, touch: this.ctx!.quality.mobile, ...this.view, calm: this.calm, room: this.room(c) });
     if (hands) this.carry(a, frame.held, hands, how === "boxy" ? 2 : 0, frame, this.own[how]);
     if (this.arm) this.flame = before; else this.arm = how;
     this.head.stand = 1;
+    if (!sun) return;
+    if (hands?.R) this.back.hand(hands.R); if (hands?.L) this.back.hand(hands.L);
+    this.back.ahead(); if (sun.y > 0) this.ownShade(frame, a, style);
+  }
+  /**
+   * The body one looks out of, and what it holds, for the shadow it throws on the land: nothing of it shows. Not when the view is still on its
+   * way to the eyes, and not where no light of the sky gets to, which is most of a mine.
+   */
+  private ownShade(frame: FrameView, a: ActorView, style: StyleId): void {
+    const c = frame.camera, way = this.way(a, frame), up = c.y - a.y - (way.off?.y ?? 0);
+    if (a.action === "die" || !(this.ctx!.quality.shadowDistance > 0) || up > AT_EYES.up || up < 0 || Math.hypot(a.x + (way.off?.x ?? 0) - c.x, a.z + (way.off?.z ?? 0) - c.z) > AT_EYES.aside) return;
+    this.headOf(a); if (this.light.x <= 0) return;
+    const hands = this.people.shade(style, a, frame.dt, this.head, way, this.back); if (!hands) return;
+    if (a.action === "glide") { this.castThing("wing", wingBetween(hands.R, hands.L), itemPose, "R"); return; }
+    for (const { key, side } of carriedBy(a)) {
+      const spot = placeIn(hands[side], itemModel(key), side);
+      // One's own shadow lets go of the string for a punch as well.
+      this.castThing(key, spot, handleOf(key) === "bow" ? drawBow(spot, a.action === "strike" ? null : stringHand(a, hands.R)) : itemPose, side);
+    }
+  }
+  private castThing(key: string, spot: Placed, pose: Pose, side: "R" | "L"): void {
+    const s = this.own.cast[side]; this.stock(s, `item:${key}`, 0);
+    const at = this.put(s, pose, spot, { m: scratch, ready: false }, false, { tint: 0.5, hurt: 0 }, 0, WHITE, "real"), b = at < 0 ? null : this.boxesOf(s);
+    if (b) this.back.lay(this.palette.data, at, b);
   }
   /** How far one can reach from the eye before something is in the way. */
   private room({ x, y, z }: FrameView["camera"]): (dx: number, dy: number, dz: number, far: number) => number {
@@ -451,13 +520,14 @@ export class ActorLayer implements SceneLayer {
       const dx = d.x - c.x, dy = d.y - c.y, dz = d.z - c.z, far = Math.hypot(dx, dy, dz);
       if (far > (this.options.reach ?? DROP_REACH) || dx * look[0] + dy * look[1] + dz * look[2] < -3 && !this.options.reach || left <= 0) continue;
       let m = this.drops.get(d.id);
-      if (!m) this.drops.set(d.id, (m = newDrop(d, c)));
+      const pose = idleItem(d.item);
+      if (!m || m.last.m.length !== 12 * pose.n) this.drops.set(d.id, (m = newDrop(d, c, pose.n)));
       const fresh = m.seen === this.tick - 1, s = this.shelfFor(`item:${d.item}`); m.seen = this.tick;
       if (!s) continue;
       this.lightAt(d.x, d.y + 0.3, d.z);
       for (let copy = 0, n = copiesOf(d.count); copy < n && left > 0; copy++, left--) {
         // Only the first copy remembers where it was: the others hang on to it.
-        this.put(s, itemPose, placeDrop(d, m, frame.time, itemModel(d.item), copy), copy ? { m: scratch, ready: false } : m.last, fresh, { tint: 0.5, hurt: 0 }, d.id, WHITE);
+        this.put(s, pose, placeDrop(d, m, frame.time, itemModel(d.item), copy), copy ? { m: scratch, ready: false } : m.last, fresh, { tint: 0.5, hurt: 0 }, d.id, WHITE);
       }
       this.stats.items++;
     }
@@ -509,5 +579,5 @@ export function detailAt(d: number, size: number, small: boolean): Detail {
 }
 /** Lanterns and other lights that light whoever holds them. */
 const shines = (key: string): boolean => { const d = BLOCKS[BLOCK[key]]; return d !== undefined && d.glow[0] + d.glow[1] + d.glow[2] > 6; };
-const scratch = new Float32Array(12);
+const scratch = new Float32Array(12 * idleItem("bow").n);
 function shelf(key: string, detail: Detail, max: number, shadows: boolean, shells = 0): Shelf { return { key, detail, crowd: new Crowd(max, shadows, shells, key === ""), used: -1 }; }

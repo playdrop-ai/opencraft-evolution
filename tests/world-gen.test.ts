@@ -36,7 +36,7 @@ describe("the same land everywhere", () => {
   });
   it("is the same in the page and in the room: two builds of the code, one land", () => {
     const run = (platform: "browser" | "node", minify: boolean): string => {
-      const code = buildSync({ stdin: { contents: `import { World } from "./src/world"; export default new World(77).contentHash(40, -30, 1);`, resolveDir: ".", loader: "ts" }, bundle: true, format: "iife", globalName: "land", write: false, platform, minify, target: platform === "node" ? "node20" : "es2020" }).outputFiles[0].text;
+      const code = buildSync({ stdin: { contents: `import { World } from "./src/world/world"; export default new World(77).contentHash(40, -30, 1);`, resolveDir: ".", loader: "ts" }, bundle: true, format: "iife", globalName: "land", write: false, platform, minify, target: platform === "node" ? "node20" : "es2020" }).outputFiles[0].text;
       return new Function(`${code};return land.default`)() as string;
     };
     const here = new World(77).contentHash(40, -30, 1);

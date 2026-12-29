@@ -7,12 +7,12 @@ import type { TextKey } from "./en";
  */
 export const fr: Record<TextKey, string> = {
   "save.swap": "Changer de sauvegarde",
-  "save.two": "Deux sacs ont changé. Vos mondes conserve les deux sauvegardes.",
+  "save.two": "Deux sacs ont changé. Les deux sauvegardes figurent dans « Vos mondes ».",
   "save.swap.note": "Passer à l’autre monde avec son sac ? Vous pourrez revenir ici.",
   "discover.timber": "Prenez un rondin pour fabriquer ou gagnez un combat",
-  "discover.unlock": "Débloquez {style}",
-  "discover.unlocked": "{style} débloqué",
-  "discover.try": "Essayer {style}",
+  "discover.unlock": "Débloquez le style {style}",
+  "discover.unlocked": "Nouveau style débloqué",
+  "discover.try": "Passer en mode {style}",
   "discover.break": "Maintenez pour casser 3 blocs",
   "discover.pickup": "Marchez sur les objets au sol",
   "discover.place": "Posez 2 blocs",
@@ -49,7 +49,7 @@ export const fr: Record<TextKey, string> = {
   "hud.sleep.wait": "La nuit passe quand tout le monde est au lit.", "hud.getUp": "Se lever",
 
   "hand.walk": "Marcher", "hand.look": "Regarder", "hand.dig": "Creuser", "hand.place": "Poser", "hand.jump": "Sauter", "hand.fly": "Voler",
-  "hand.left": "côté gauche\nde l’écran", "hand.right": "côté droit\nde l’écran", "hand.hold": "gardez le doigt\nsur un bloc proche", "hand.tap": "touchez", "hand.aim": "visez d’abord un bloc",
+  "hand.left": "côté gauche", "hand.right": "côté droit", "hand.hold": "gardez le doigt\nsur un bloc proche", "hand.tap": "touchez", "hand.aim": "visez d’abord un bloc",
   "hand.pack": "Ouvrir le sac",
   "no.far": "C’est trop loin. Approchez-vous.", "no.taken": "Il y a déjà quelque chose ici.", "no.self": "Vous êtes juste à cet endroit. Écartez-vous, ou sautez et posez.", "no.air": "Vous creusez là où pointe le viseur, au milieu de l’écran. Amenez-le sur un bloc tout proche.", "no.finger": "C’est trop loin. Approchez-vous, puis gardez le doigt sur un bloc.", "no.ground": "{item} : il faut un sol solide dessous.",
   "no.field": "{item} : à semer sur de la terre labourée. Une houe laboure la terre.", "no.sand": "{item} : pousse seulement sur le sable, sans rien autour.", "no.water": "{item} : pousse seulement au bord de l’eau.", "no.pond": "{item} : flotte seulement sur une eau calme.", "no.torch": "{item} : il faut un mur ou un sol ferme.", "no.bed": "Pour un lit, il faut deux places libres, l’une à côté de l’autre.",

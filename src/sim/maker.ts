@@ -41,7 +41,7 @@ export interface Maker {
   boosts: Boost[];
   /** `held` while the button does it: letting go ends it, and holding on goes over to the next bite. */
   meal: { slot: number; item: string; left: number; held?: boolean } | null;
-  dig: { x: number; y: number; z: number; face: number; amount: number } | null;
+  dig: { x: number; y: number; z: number; face: number; amount: number; point?: Vec3 } | null;
   /** Brazier being coaxed alight while use is held, 0..1. */
   kindle: { x: number; y: number; z: number; amount: number } | null;
   cooldown: number; useCooldown: number;

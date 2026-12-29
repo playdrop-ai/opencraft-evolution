@@ -167,8 +167,16 @@ export async function cutFilm(job, { jobs = 5, run, soundKey, say }) {
   const files = await Promise.all(langs.map(async (lang) => {
     const large = `${base}-${lang}-youtube.mp4`, small = `${base}-${lang}-store.mp4`;
     const key = createHash("sha1").update(JSON.stringify([plan.map((p) => p.files[lang]), soundKey, film.store ?? null, STORE])).digest("hex");
-    if (had[lang] !== key || !existsSync(large) || !existsSync(small)) { await strung(plan.map((p) => [p.files[lang], p.to - p.from]), mix, large); await forStore(large, small, film.store); say(`${lang}: both files after ${since()}`); }
-    return { key, lang, facts: [await examine(large, mix, want), await examine(small, mix, { ...want, most: STORE.most })] };
+    // Some films have a separate edit for the store. Don't transcode the longer master into a second, unused trailer.
+    const store = film.store !== false;
+    if (had[lang] !== key || !existsSync(large) || (store && !existsSync(small))) {
+      await strung(plan.map((p) => [p.files[lang], p.to - p.from]), mix, large);
+      if (store) await forStore(large, small, film.store);
+      say(`${lang}: ${store ? "both files" : "master"} after ${since()}`);
+    }
+    const facts = [await examine(large, mix, want)];
+    if (store) facts.push(await examine(small, mix, { ...want, most: film.store?.most ?? STORE.most }));
+    return { key, lang, facts };
   }));
   await writeFile(note, JSON.stringify({ sound: soundKey, ...Object.fromEntries(files.map((f) => [f.lang, f.key])) }));
   // Pieces of older cuts are of no use any more, except the ones of a language that was left out this time.

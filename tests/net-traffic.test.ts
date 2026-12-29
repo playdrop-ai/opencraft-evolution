@@ -48,6 +48,21 @@ async function measure(room: WorldRoom, seconds: number) {
 }
 
 describe("the line of each of three friends", () => {
+  it("shows friends an arrow flying along its track and leaves ordinary stacks alone", async () => {
+    const { room, sim } = await three(), ann = memberOf(room, "Ann"), p = ann.maker;
+    sim.toss("arrow", 1, p.x + 4, p.y + 1, p.z, false);
+    sim.addShot({ from: ann.id, item: "arrow", x: p.x, y: p.y + 10, z: p.z,
+      vx: 5, vy: 6, vz: -6, weight: 1, damage: 1, light: false });
+    const id = sim.shots[sim.shots.length - 1].id;
+    await until("the flight and the pickup to appear separately", () => bots.slice(1).every((b) => {
+      const drops = b.sim.view(.5).drops;
+      const flight = drops.find((d) => d.id === id)?.flight;
+      return flight && flight[0] > 0 && flight[2] < 0 &&
+        drops.some((d) => d.id !== id && d.item === "arrow" && !d.flight && d.count === 1);
+    }));
+    expect(bots[0].sim.view(.5).drops.some((d) => d.id === id)).toBe(false);
+  });
+
   it("carries little on a quiet day at the camp", async () => {
     const { room, sim } = await three();
     sim.dayTick = 3000;

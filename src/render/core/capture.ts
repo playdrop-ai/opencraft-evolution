@@ -54,7 +54,7 @@ export interface CaptureApi {
   switchTo(style: StyleId): Promise<number>;
   /** Waits until a style is warm. */
   warmed(style: StyleId): Promise<void>;
-  /** Milliseconds per frame with the display cap removed, measured to the end of the GPU work. */
+  /** Milliseconds from submission through GPU completion, one frame at a time with regular draws paused. */
   benchmark(frames?: number): Promise<{ ms: number; worst: number }>;
   /** Freeze or release the animation clock and the time of day. */
   hold(at: { clock?: number; time?: number } | null): void;

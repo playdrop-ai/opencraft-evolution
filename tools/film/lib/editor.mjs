@@ -66,7 +66,9 @@ export class TakeReader {
     }
     const pixels = await r.reader.next();
     if (!pixels) throw new Error(`${stream.file} ended before frame ${frame}`);
-    if (createHash("sha1").update(pixels).digest("hex") !== stream.sha1[frame]) throw new Error(`${this.folder}/${stream.file}: frame ${frame} is not the one that was recorded`);
+    const hashes = stream.encoding === "compact-rgb" ? stream.decodedSha1 : stream.sha1;
+    if (!hashes) throw new Error(`${this.folder}/${stream.file}: missing frame hashes, record this take again`);
+    if (createHash("sha1").update(pixels).digest("hex") !== hashes[frame]) throw new Error(`${this.folder}/${stream.file}: frame ${frame} is not the one that was recorded`);
     r.held = frame; r.pixels = pixels;
     return pixels;
   }

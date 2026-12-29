@@ -8,25 +8,20 @@ import { STRIKE_AT, STRIKE_SECONDS, type ActorView, type FrameView } from "../..
 import { itemModel } from "../items";
 import { ease } from "../rig/pose";
 import type { HandFeel } from "../draw/stage";
+import { BowHands } from "./bow-hands";
+import { takenBy } from "./carry";
+import { Grips, type Closed } from "./grip";
+import { BRACE, shieldFace, stringGrip } from "./hold";
 import type { Moves } from "./kit";
 import type { PersonModel } from "./model";
 import { handleOf } from "./motion";
+import { hideShoulder, BEHIND, rimOf, SLOPE, STEEP, type Lens } from "./shoulder";
 import { bend, SOCKET, type Hand } from "./skin";
+import { BARE, bowPull, EASY, holdsOf, mixP, RAISES, realHolds, type Hold, type P } from "./hand-poses";
+export { holdsOf } from "./hand-poses";
 
-type P = readonly [right: number, up: number, ahead: number];
-/** `far`: the far end of what the fist holds, or the thumb of an open hand. `back`: toward the elbow. */
-interface Hold { at: P; far: P; back: P }
-interface Key extends Hold { t: number }
-const key = (t: number, at: P, far: P, back: P): Key => ({ t, at, far, back });
-
-const HAFT: Hold = { at: [0.29, -0.245, 0.5], far: [-0.16, 0.84, 0.46], back: [0.2, -0.5, -0.85] };
-const PALM: Hold = { at: [0.3, -0.235, 0.6], far: [0.98, 0.06, 0.12], back: [0.12, -0.32, -0.94] };
-/** An empty hand is a loose fist with its back to the eye: knuckles ahead, thumb inward, the sleeve behind it. */
-const BARE: Hold = { at: [0.33, -0.23, 0.6], far: [-0.75, 0, 0.65], back: [0.42, -0.5, -0.75] };
 /** How closed that fist is: the fingers curl and one still sees each of them. */
 const LOOSE = 0.55;
-/** A whole block is larger than what else lies on a palm, so it is held further off. */
-const BLOCK_OFF: P = [-0.02, -0.155, 0.11];
 /** The Pixel body is a few boxes. Close to the eye they would fill the corner, so it holds everything further off, lower and to the side. */
 const BOXY: P = [0.27, -0.17, 0.32];
 /** Its empty arm stands further off still: a box that size right before the eye is a beam and not an arm. */
@@ -37,55 +32,7 @@ const BOXY_IN = { bare: -0.14, held: -0.05 }, BOXY_LOW = { bare: 0, held: -0.09 
 const CUBED = 1.24;
 /** And its empty hand lies lower and to the side, clear of the bar. */
 const CUBED_BARE: P = [0.13, -0.07, 0.02];
-const HANG: Hold = { at: [0.22, -0.07, 0.7], far: [-0.7, 0.05, 0.7], back: [0.1, -0.25, -0.96] };
-const REST = { handle: HAFT, thing: PALM, hang: HANG, none: BARE } as const;
-/** Seconds of one swing; it is the stroke of the body that friends see. */
-const SWING = 0.42;
-const MOVES: Record<string, readonly Key[]> = {
-  "dig handle": [key(0, [0.27, -0.16, 0.45], [-0.04, 0.98, -0.02], [0.25, -0.3, -0.92]), key(0.19, [0.12, -0.2, 0.6], [-0.34, 0.3, 0.89], [0.38, -0.7, -0.6]), key(0.25, [0.13, -0.2, 0.59], [-0.33, 0.36, 0.87], [0.38, -0.7, -0.6]), key(SWING, [0.27, -0.16, 0.45], [-0.04, 0.98, -0.02], [0.25, -0.3, -0.92])],
-  "dig thing": [key(0, PALM.at, PALM.far, PALM.back), key(0.18, [0.13, -0.17, 0.68], [0.86, -0.3, 0.4], [0.2, -0.55, -0.8]), key(SWING, PALM.at, PALM.far, PALM.back)],
-  "dig none": [key(0, [0.3, -0.19, 0.5], [-0.78, 0.14, 0.6], [0.36, -0.46, -0.81]), key(0.17, [0.07, -0.13, 0.74], [-0.84, 0.3, 0.45], [0.36, -0.44, -0.82]), key(0.23, [0.08, -0.13, 0.73], [-0.84, 0.3, 0.45], [0.36, -0.44, -0.82]), key(SWING, [0.3, -0.19, 0.5], [-0.78, 0.14, 0.6], [0.36, -0.46, -0.81])],
-  // A short pull back, a diagonal cut through the eye ray, a moment of
-  // resistance, then the weight carries the wrist across the body.
-  "strike handle": [
-    key(0, HAFT.at, HAFT.far, HAFT.back),
-    key(.032, [.36, -.13, .45], [.31, .9, .16], [.28, -.52, -.79]),
-    key(STRIKE_AT, [.17, -.14, .69], [-.42, .35, .84], [.46, -.52, -.72]),
-    key(STRIKE_AT + .026, [.15, -.156, .68], [-.46, .33, .82], [.46, -.53, -.72]),
-    key(.188, [-.075, -.255, .59], [-.87, -.21, .45], [.45, -.62, -.68]),
-    key(.263, [.094, -.32, .54], [-.68, .16, .73], [.31, -.63, -.71]),
-    key(STRIKE_SECONDS, HAFT.at, HAFT.far, HAFT.back),
-  ],
-  "strike hang": [
-    key(0, HANG.at, HANG.far, HANG.back),
-    key(.03, [.31, -.04, .57], HANG.far, HANG.back),
-    key(STRIKE_AT, [.05, .04, .91], [-.6, -.15, .79], [.14, -.28, -.95]),
-    key(.13, [.04, 0, .89], HANG.far, HANG.back),
-    key(STRIKE_SECONDS, HANG.at, HANG.far, HANG.back),
-  ],
-  "strike thing": [
-    key(0, PALM.at, PALM.far, PALM.back),
-    key(.03, [.38, -.25, .45], PALM.far, PALM.back),
-    key(STRIKE_AT, [.085, -.105, .79], [.89, -.19, .41], [.22, -.54, -.81]),
-    key(.125, [.07, -.12, .77], [.86, -.3, .4], [.2, -.55, -.8]),
-    key(STRIKE_SECONDS, PALM.at, PALM.far, PALM.back),
-  ],
-  "strike none": [
-    key(0, BARE.at, BARE.far, BARE.back),
-    key(.03, [.38, -.24, .56], [-.73, .08, .62], [.4, -.5, -.71]),
-    key(STRIKE_AT, [.045, -.06, .92], [-.71, .14, .7], [.24, -.45, -.84]),
-    key(.128, [.032, -.08, .9], [-.8, .14, .62], [.36, -.44, -.82]),
-    key(STRIKE_SECONDS, BARE.at, BARE.far, BARE.back),
-  ],
-  "place thing": [key(0, PALM.at, PALM.far, PALM.back), key(0.13, [0.14, -0.15, 0.72], [0.9, -0.1, 0.4], [0.2, -0.55, -0.8]), key(0.34, PALM.at, PALM.far, PALM.back)],
-  "place none": [key(0, BARE.at, BARE.far, BARE.back), key(0.13, [0.1, -0.14, 0.74], [-0.84, 0.46, 0.26], [0.28, -0.46, -0.84]), key(0.34, BARE.at, BARE.far, BARE.back)],
-  eat: [key(0, [0.07, -0.25, 0.42], [0.95, 0.06, 0.12], [0.3, -0.42, -0.86]), key(0.12, [0.05, -0.205, 0.38], [0.95, 0, 0.2], [0.3, -0.42, -0.86]), key(0.24, [0.07, -0.25, 0.42], [0.95, 0.06, 0.12], [0.3, -0.42, -0.86])],
-};
-/** The fist behind a shield points where the shield looks, with its back up. */
-const SHIELD: Hold = { at: [-0.46, -0.4, 0.62], far: [0.3, 0, 0.95], back: [0.06, 1, 0] }, RAISED: Hold = { at: [-0.19, -0.27, 0.6], far: [0.12, 0, 1], back: [0.03, 1, 0] };
-const LEFT: Hold = { at: [-0.3, -0.25, 0.5], far: [0.14, 0.86, 0.44], back: [-0.2, -0.5, -0.85] }, LEFT_PALM: Hold = { at: [-0.3, -0.27, 0.54], far: [-0.98, 0.06, 0.12], back: [-0.12, -0.32, -0.94] };
-const BOW: Hold = { at: [-0.24, -0.23, 0.52], far: [0.5, 0.82, 0.25], back: [-0.3, -0.2, -0.93] }, AIMED: Hold = { at: [0.1, -0.17, 0.72], far: [0.5, 0.86, 0], back: [0.08, -0.1, -1] };
-const STRING: Hold = { at: [0.11, -0.18, 0.61], far: [0.3, 0.95, 0], back: [0.5, -0.4, -0.8] }, CHEEK: Hold = { at: [0.126, -0.2, 0.4], far: [0.3, 0.95, 0], back: [0.6, -0.42, -0.7] };
+const RIGHT_FIRST = ["R", "L"] as const, BOW_FIRST = ["L", "R"] as const;
 /**
  * In the Pixel look one sees no arms, only the bow. It waits at the right like everything else, and to shoot it comes up before the eye:
  * the arrow points at what the plus lies on, and the bar below hides nothing of it. Fist and string keep together.
@@ -93,55 +40,16 @@ const STRING: Hold = { at: [0.11, -0.18, 0.61], far: [0.3, 0.95, 0], back: [0.5,
 const BOXY_BOW = { rest: [0.76, -0.2, 0.36], up: [0.13, 0.03, 0.3] } as const satisfies Record<string, P>;
 /** A raised shield stands free of the bar in the Pixel look, where everything else is held lower. */
 const BOXY_LIFT = 0.17;
-/** The other hand does the same thing on its own side. */
-const mirrored = ({ at, far, back }: Hold): Hold => ({ at: [-at[0], at[1], at[2]], far: [-far[0], far[1], far[2]], back: [-back[0], back[1], back[2]] });
 /** The ends of what lies in a fist, in its axes: out of the palm, toward the elbow, along the grip. Metres before it is drawn small, measured on the things of all looks. */
 const ENDS: Record<"handle" | "bow" | "shield" | "hang" | "thing" | "none", readonly P[]> = {
   handle: [[0, -0.42, 0.6], [0, 0.46, 0.6], [0, -0.28, 0.2], [0, 0, 0.97]], bow: [[0, -0.42, 0.39], [0, -0.42, -0.39], [0, 0.28, 0.39], [0, 0.28, -0.39]],
   shield: [[-0.24, -0.29, 0.11], [0.24, -0.29, 0.11], [-0.24, 0.26, 0.11], [0.24, 0.26, 0.11]], /* Straight down, whatever the fist does, so these are in the axes of the view. */ hang: [[-0.3, -0.56, -0.33], [0.3, -0.56, -0.33], [-0.3, 0.1, -0.33], [0.3, 0.1, -0.33]],
   thing: [[0.3, -0.16, 0.21], [0.3, 0.16, 0.21], [0.3, -0.16, -0.11], [0, -0.16, 0.21], [0, -0.16, -0.11], [0.47, 0, 0.19], [0.47, 0, -0.19]], none: [[0, 0, 0.16], [0, -0.08, 0.1]],
 };
+/** Real: an empty hand that is open reaches ahead with the ends of its fingers. */
+const OPEN_ENDS: readonly P[] = [...ENDS.none, [0.03, -0.08, -0.015]];
 /** Never smaller than this share, or the lens would cut what is nearest. */
 const LEAST = 0.36;
-/** Both fists on the bar of a glider, just inside the upper edge. */
-const BAR = { R: { at: [0.3, 0.21, 0.52], far: [1, 0.05, 0], back: [0.25, -0.95, -0.1] }, L: { at: [-0.3, 0.21, 0.52], far: [-1, 0.05, 0], back: [-0.25, -0.95, -0.1] } } as const satisfies Record<string, Hold>;
-
-const mixP = (a: P, b: P, k: number): P => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-const mix = (a: Hold, b: Hold, k: number): Hold => (k <= 0 ? a : k >= 1 ? b : { at: mixP(a.at, b.at, k), far: mixP(a.far, b.far, k), back: mixP(a.back, b.back, k) });
-function track(keys: readonly Key[], t: number): Hold {
-  for (let i = 1; i < keys.length; i++) if (t < keys[i].t) return mix(keys[i - 1], keys[i], ease((t - keys[i - 1].t) / (keys[i].t - keys[i - 1].t)));
-  return keys[keys.length - 1];
-}
-
-const moved = (h: Hold, by: P): Hold => ({ ...h, at: [h.at[0] + by[0], h.at[1] + by[1], h.at[2] + by[2]] });
-
-/** What the arms are asked for: the right one, the left one, or neither. Pure, so that tests can read it. */
-export function holdsOf(a: Pick<ActorView, "action" | "actionTime" | "draw" | "offhand">, held: string | null, block = false): { R: Hold | null; L: Hold | null } {
-  const all = holds(a, held);
-  return block && all.R && a.action !== "glide" ? { R: moved(all.R, BLOCK_OFF), L: all.L } : all;
-}
-function holds(a: Pick<ActorView, "action" | "actionTime" | "draw" | "offhand">, held: string | null): { R: Hold | null; L: Hold | null } {
-  const { action, actionTime: t } = a, off = handleOf(a.offhand), how = handleOf(held), kind = how === "handle" || how === "hang" ? how : how ? "thing" : "none", draw = how === "bow" ? Math.max(a.draw ?? 0, action === "shoot" ? 1 - ease(t / 0.2) : 0) : 0;
-  if (action === "rest" || action === "die") return { R: null, L: null };
-  if (action === "glide") return BAR;
-  if (action === "strike" && (how === "bow" || how === "shield")) {
-    // The bow stays in the left hand for a quick jab. A held shield
-    // follows the striking hand and returns to its starting pose.
-    if (how === "bow") return { L: BOW, R: track(MOVES["strike none"], Math.min(t, STRIKE_SECONDS)) };
-    const k = ease(Math.min(t / STRIKE_AT, (STRIKE_SECONDS - t) / (STRIKE_SECONDS - STRIKE_AT)));
-    return { R: moved(mirrored(SHIELD), [-.35 * k, .22 * k, .24 * k]), L: off ? LEFT_PALM : null };
-  }
-  if (how === "bow") { const up = ease(draw * 4); return { L: mix(BOW, AIMED, up), R: draw > 0 ? mix(STRING, CHEEK, draw) : null }; }
-  const shield = mix(SHIELD, RAISED, action === "block" ? ease(t / 0.12) : 0);
-  const L = off === "shield" && how !== "shield" ? shield : off === "shield" ? SHIELD : off === "handle" ? LEFT : off ? LEFT_PALM : null;
-  const move = action === "eat" ? MOVES.eat : action === "dig" || action === "strike" || action === "place" ? MOVES[`${action} ${kind}`] ?? MOVES[`dig ${kind}`] ?? MOVES["place thing"] : null;
-  if (how === "shield" && (!move || action !== "eat")) return { R: mirrored(shield), L };
-  if (!move) return { R: REST[kind], L };
-  const long = move[move.length - 1].t, goesOn = action === "dig" || action === "eat", now = track(move, goesOn ? t % long : Math.min(t, long));
-  // The first swing starts from where the hand is.
-  return { R: mix(REST[kind], now, goesOn ? ease(t / 0.09) : 1), L };
-}
-
 /** How the picture places them: smaller in a narrow one, further in, and above the buttons of a touch screen. */
 export function seatOf(aspect: number, touch: boolean): { size: number; wide: number; up: number; /** 0 in a wide picture, 1 in an upright one. */ tight: number } {
   const k = ease((aspect - 0.6) / 0.9);
@@ -166,34 +74,104 @@ const turnTo = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, f: THREE.V
   frame(a, b, from).invert(); return frame(c, f, out).multiply(from);
 };
 
-interface Arm { rot: [THREE.Quaternion, THREE.Quaternion, THREE.Quaternion]; at: [THREE.Vector3, THREE.Vector3, THREE.Vector3]; on: boolean; grip: number; hangs?: boolean }
-const arm = (): Arm => ({ rot: [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], at: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], on: false, grip: 1 });
+interface Arm { rot: [THREE.Quaternion, THREE.Quaternion, THREE.Quaternion]; at: [THREE.Vector3, THREE.Vector3, THREE.Vector3]; on: boolean; grip: number; hangs?: boolean; /** Real: how steep it may come up into the picture, and how much further than ever its wrist bends for that, see `shoulder.ts`. */ slope?: number; gives?: number;/** Real: how this hand lies round what it holds, and every finger as it is on its way there. */ close: Closed | null; fingers: Map<number, THREE.Quaternion>;
+  adjust?: { from: Closed; target: Closed; pose: Closed; time: number };
+  /** Real: whether an empty hand closed on a string a frame ago. */ cord?: boolean;
+}
+const arm = (): Arm => ({ rot: [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], at: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], on: false, grip: 1, close: null, fingers: new Map() });
+/** Real: an empty hand opens and closes at this rate, a second; a fist is shut well before a blow lands and lets go slowly. */
+const SHUTS = 42, OPENS = 7;
+/** From the fist that strikes to the open hand at rest, in the axes of the fist, and how far it sinks. All of it is gone when the fist is shut, so a blow stays what it was. */
+const EASE_TURN = spinOf(BARE, new THREE.Quaternion()).invert().multiply(spinOf(EASY, new THREE.Quaternion())), EASE_BY = new THREE.Vector3(EASY.at[0] - BARE.at[0], EASY.at[1] - BARE.at[1], BARE.at[2] - EASY.at[2]);
+/**
+ * Real: a fist at rest is turned about the haft in it by this much, in radians, and the haft with it. The eye then looks at the side where
+ * thumb and finger ends close the fist, and at the flat of a blade, and not along the heel of the hand onto a bare haft. A head that
+ * reaches far stands further `ASIDE`, metres, and turns less if it does so to both sides, or one end of a pick would lie next to the plus.
+ * `UPRIGHT`: the haft leans this much less forward, so that the thumb hides what is right below it.
+ */
+const SHOWN = 0.82, SHOWN_BROAD = 0.5, ASIDE = 0.05, UPRIGHT = 0.1;
+/**
+ * Real: in an upright picture a fist stands nearly straight ahead, some 20 degrees from where a wide one has it, and a broad head turns
+ * less besides. The eye would look along the edge where the fingers end, and at the land between thumb and haft. There the hand alone lies
+ * this much further round the haft, in radians. The tool stays where it is, clear of the plus and of a raised shield, and the hand keeps
+ * its hold through every blow.
+ */
+export const FURTHER = 0.58;
+/** In a blow the edge leads: that turn is gone well before it lands, at one rate a second, and from `BACK` seconds after the start it comes again at the other. */
+const LEADS = 45, SHOWS = 9, BACK = 0.24;
+/** Time in seconds to lower the shield visually. Protection stops immediately. */
+const LOWERS = 0.16;
+
+/** The middle line of a haft in one's own fist, in the axes of the eye. */
+export interface Haft { a: THREE.Vector3; b: THREE.Vector3; thick: number }
 
 /** Works out the arms of one body for this frame and writes them like any other pose. */
 export class OwnArms {
   private readonly arms = { R: arm(), L: arm() };
+  /** Camera-space pose at interruption. `ends` is the remaining swing time in seconds.
+   * On the first frame of recovery, convert `turn` to the offset from the resting pose. */
+  private readonly recovery = { at: new THREE.Vector3(), turn: new THREE.Quaternion(), held: null as string | null, left: 0, ends: Infinity, starts: false };
+  /** Real: how far the shield is up, 0 to 1 in even time, and in which hand. `aside`: whether the tool beside it is the one that made way for it. */
+  private readonly guard = { up: 0, side: null as "R" | "L" | null, held: null as string | null, aside: false };
+  /** Real: both hands on a bow, from one thing they do to the next. */
+  private readonly archer = new BowHands();
   private readonly eye = new THREE.Quaternion(); private readonly place = new THREE.Vector3(); private zoom = 1;
   private readonly spin = { R: new THREE.Quaternion(), L: new THREE.Quaternion() }; private readonly palm = { R: new THREE.Vector3(), L: new THREE.Vector3() };
-  constructor(readonly model: PersonModel, private readonly moves: Moves) {}
+  private readonly grips: Grips | null;
+  /** Real: how far each empty hand has closed into a fist. */
+  private readonly fist = { R: -1, L: -1 };
+  /** Real: how far each haft is turned to the eye, 0 to 1. */
+  private readonly shown = { R: -1, L: -1 };
+  private readonly last = { action: "", time: 0 };
+  /** `ms`: how long a frame may work on how a hand lies on a new thing. */
+  constructor(readonly model: PersonModel, private readonly moves: Moves, felt = true, private readonly ms = Infinity) {
+    // Fit both local and hosted hands to their own skin. Rigid hands retain the simple bend.
+    this.grips = felt && model.level === 5 ? Grips.of(model) : null;
+  }
 
-  pose(a: ActorView, c: FrameView["camera"], held: string | null, feel: HandFeel["now"], view: { aspect: number; touch: boolean; calm: boolean; /** Metres that are free from the eye along a direction. */ room?: (x: number, y: number, z: number, far: number) => number }): { R: Hand | null; L: Hand | null } {
-    const seat = seatOf(view.aspect, view.touch), holds = holdsOf(a, held, held !== null && itemModel(held).sculpt.block !== undefined), speed = Math.hypot(a.vx, a.vz), walks = !view.calm && (a.action === "walk" || a.action === "run" || a.action === "sneak" || a.action === "dig") ? Math.min(1, speed / 4) : 0;
+  pose(a: ActorView, c: FrameView["camera"], held: string | null, feel: HandFeel["now"], view: { dt?: number; aspect: number; touch: boolean; calm: boolean; /** Metres that are free from the eye along a direction. */ room?: (x: number, y: number, z: number, far: number) => number }): { R: Hand | null; L: Hand | null } {
+    const seat = seatOf(view.aspect, view.touch), real = this.model.level === 5, taken = real ? takenBy : handleOf;
+    const begins = a.action === "strike" && (this.last.action !== "strike" || a.actionTime < this.last.time);
+    const passed = Math.max(0, view.dt ?? (a.actionTime - (a.action === this.last.action ? this.last.time : 0)));
+    const dt = Math.min(0.1, passed), up = real ? this.raised(a, held, passed) : 0;
+    this.last.action = a.action;
+    this.last.time = a.actionTime;
+    const bow = handleOf(held) === "bow", pull = bow ? bowPull(a) : 0, archer = real && bow && a.action !== "glide" && a.action !== "rest" && a.action !== "die" ? this.archer.step(a, passed) : null;
+    if (!archer) this.archer.forget();
+    const drawing = archer?.mode === "draw", lift = drawing ? ease(pull * 4) : 0;
+    const holds = real ? realHolds(a, held, seat.tight, lift, up) : holdsOf(a, held, !!held && itemModel(held).sculpt.block !== undefined);
+    if (archer) holds.R = archer.shows ? holds.R ?? BARE : null;
+    // Behind a raised shield the hands are still. In Real their sway goes and comes with it, not in one frame.
+    const speed = Math.hypot(a.vx, a.vz), walks = !view.calm && (a.action === "walk" || a.action === "run" || a.action === "sneak" || a.action === "dig" || (real && a.action === "block")) ? Math.min(1, speed / 4) * (1 - up) : 0;
     const sway = Math.sin(a.stride * Math.PI * 0.62) * 0.017 * walks, bob = -Math.abs(Math.cos(a.stride * Math.PI * 0.62)) * 0.02 * walks, breath = view.calm ? 0 : Math.sin(a.actionTime * 1.5) * 0.0025;
-    const bow = handleOf(held) === "bow", pull = bow ? Math.max(a.draw ?? 0, a.action === "shoot" ? 1 - ease(a.actionTime / 0.2) : 0) : 0;
-    this.zoom = ZOOM * seat.size;
+    this.zoom = ZOOM * seat.size; this.grips?.allow(this.ms);
     // Posed for a view of 70 degrees. In others they move along the line of sight until they look the same size.
     const away = 0.5 * (VIEW / Math.tan((Math.min(120, Math.max(30, c.fov)) * Math.PI) / 360) - 1);
     this.eye.setFromEuler(new THREE.Euler(c.pitch, c.yaw, 0, "YXZ"));
-    const out = { R: null as Hand | null, L: null as Hand | null };
-    for (const side of ["R", "L"] as const) {
+    const tall = VIEW / (1 + 2 * away); this.lens = real && a.action !== "glide" ? { tall, wide: tall * view.aspect, away } : null;
+    const out ={ R: null as Hand | null, L: null as Hand | null };
+    // Pose the bow hand first. The string hand must follow its moving nock exactly.
+    for (const side of drawing ? BOW_FIRST : RIGHT_FIRST) {
       const one = this.arms[side], h = holds[side], s1 = side === "R" ? 1 : -1; one.on = h !== null;
-      if (!h) continue;
-      const x = h.at[0] * seat.wide, near = side === "R" ? 1 : 0.8; one.hangs = side === "R" && handleOf(held) === "hang";
+      if (!h) {
+        if (side === "R") this.recovery.left = 0;
+        this.grips?.release(side);
+        // What is left of the time goes to its plain grip, or the first thing it takes hold of would swing round in it.
+        this.grips?.ready(side);
+        one.close = null;
+        one.adjust = undefined;
+        continue;
+      }
+      const near = side === "R" ? 1 : 0.8;
+      const kind = taken(side === "R" || bow ? held : a.offhand);
+      one.hangs = kind === "hang"; [one.slope, one.gives] = kind === "handle" ? [STEEP, 0.3] : kind === "shield" ? [BEHIND, 0.2] : [SLOPE, 0];
       // The resting Pixel arm sits far to the right and touch controls lift
       // every hand. Ease those offsets out when crossing the reticle.
+      const work = h.contact ?? 0;
+      const x = h.at[0] * (seat.wide + work * (1 - seat.wide));
       const contact = side === "R" && a.action === "strike"
-        ? ease(Math.min(a.actionTime / STRIKE_AT, (STRIKE_SECONDS - a.actionTime) / .19)) : 0;
-      this.palm[side].set((x + (sway + feel.x) * near) / (0.72 + 0.28 * seat.size), h.at[1] + seat.up * (1 - contact) + bob * near + breath + feel.y * near + feel.dip * DIP - (side === "R" ? feel.draw * 0.42 : 0), -h.at[2]);
+        ? ease(Math.min(a.actionTime / STRIKE_AT, (STRIKE_SECONDS - a.actionTime) / .19)) : work;
+      this.palm[side].set((x + (sway + feel.x) * near) / (1 - 0.28 * (1 - seat.size) * (1 - work)), h.at[1] + seat.up * (1 - contact) + bob * near + breath + feel.y * near + feel.dip * DIP - (side === "R" ? feel.draw * 0.42 : 0), -h.at[2]);
       if (this.model.level === 1 && a.action !== "glide") {
         const how = side === "R" && !held ? "bare" : "held", off = how === "bare" ? BOXY_BARE : BOXY;
         this.palm[side].add(v.set((off[0] * seat.wide + BOXY_IN[how] * seat.tight) * s1, off[1] + BOXY_LOW[how] * seat.tight, -off[2]).multiplyScalar(1 - contact * .88)).multiplyScalar(1 + BOXY_TIGHT[how] * seat.tight);
@@ -202,27 +180,139 @@ export class OwnArms {
       if (this.model.level === 3 && a.action !== "glide") { if (side === "R" && !held) this.palm[side].add(v.set(CUBED_BARE[0] * seat.wide, CUBED_BARE[1], -CUBED_BARE[2])); this.palm[side].multiplyScalar(CUBED); }
       if (this.model.level === 1 && bow && a.action !== "glide") { const off = mixP(BOXY_BOW.rest, BOXY_BOW.up, ease(pull * 4)); this.palm[side].set(((h.at[0] + off[0]) * seat.wide + (sway + feel.x) * near) / (0.72 + 0.28 * seat.size), h.at[1] + off[1] + seat.up + bob * near + breath + feel.y * near + feel.dip * DIP, -h.at[2] - off[2]); }
       spinOf(h, this.spin[side]).premultiply(from.setFromAxisAngle(Z.set(0, 0, 1), -feel.roll * 0.5));
-      one.grip = held || side === "L" || a.action === "dig" || a.action === "strike" || a.action === "glide" ? (side === "R" && handleOf(held) === "thing" ? 0.3 : 1) : LOOSE;
+      one.grip = held || side === "L" || a.action === "dig" || a.action === "strike" || a.action === "glide" ? (side === "R" && taken(held) === "thing" ? 0.3 : 1) : LOOSE;
       // A box for an arm would hide what it holds. In the Pixel look one sees the thing alone, as in the games it comes from.
       if (this.model.level === 1 && (side === "R" ? held !== null : true) && a.action !== "glide") one.on = false;
+      if (this.grips) {
+        const key = side === "L" ? (bow ? held : a.offhand) : bow ? null : held;
+        const blow = side === "L" || drawing || a.action === "strike" || a.action === "glide" || (a.action === "dig" && !archer);
+        // An empty hand that reaches for a door leaves its rest for the pose of that reach, still open, and comes back to it.
+        const busy = a.action === "glide" || a.action === "eat" ? 1 : a.action === "place" ? ease(Math.min(a.actionTime / 0.1, (0.34 - a.actionTime) / 0.14)) : 0;
+        this.feel(this.grips, one, side, a.action === "glide" ? null : key ?? null, blow, a.actionTime, dt, view.calm, archer?.cord && side === "R" ? ease(archer.open) : null, 1 - busy, seat.tight > 0.5 ? FURTHER : 0);
+        this.show(one, side, seat.tight, side === "R" && (a.action === "dig" || a.action === "place" || a.action === "eat" || (a.action === "strike" && a.actionTime < BACK)), dt);
+      }
+      if (drawing && side === "R") this.onString(this.archer.pull, seat.tight);
+      else if (real && a.action !== "glide") this.frameHand(side, a, kind, seat, contact, lift);
+      if (real && side === "R" && a.action === "strike") {
+        if (begins) this.lands = this.landing(one, a, held, kind, seat);
+        this.palm.R.z -= away; this.palm.R.multiplyScalar(1 + (this.lands - 1) * contact).z += away;
+      }
+      if (real && side === "R" && !archer) this.recover(a, held, dt);
+      archer?.settle(side, this.palm[side], this.spin[side]);
       this.solve(one, side, s1, side === "R" ? held !== null : true);
     }
+    // Nothing else is to be done now, so the hand that will come up gets its shapes: on the string, and as a fist.
+    if (archer && !holds.R && this.grips?.string() && this.grips.empty("R", true)) this.grips.empty("R", false);
     // What is nearer is smaller by the same share, so nobody sees it, and nothing in the hand dips into the wall before somebody's nose.
-    if (view.room) this.zoom *= this.fits(away, { R: handleOf(held) ?? "none", L: handleOf(bow ? held : a.offhand) ?? "none" }, view.room);
-    this.place.set(0, 0, -away * this.zoom).applyQuaternion(this.eye).add(v.set(c.x, c.y, c.z));
+    if (view.room) this.zoom *= this.fits(away, { R: taken(held) ?? "none", L: taken(bow ? held : a.offhand) ?? "none" }, view.room);
+    this.away = away; this.place.set(0, 0, -away * this.zoom).applyQuaternion(this.eye).add(v.set(c.x, c.y, c.z));
     for (const side of ["R", "L"] as const) {
       if (!holds[side]) continue;
-      out[side] = { place: this.palm[side].clone().multiplyScalar(this.zoom).applyQuaternion(this.eye).add(this.place), spin: this.eye.clone().multiply(this.spin[side]), zoom: this.zoom };
+      out[side] = { place: this.palm[side].clone().multiplyScalar(this.zoom).applyQuaternion(this.eye).add(this.place), spin: this.eye.clone().multiply(this.spin[side]), zoom: this.zoom, firstPerson: this.model.level };
     }
+    if (archer && out.R) out.R.strung = archer.strung;
     return out;
+  }
+  /** Nobody looked through these eyes a frame ago: hands on a bow do not come from where they were then. */
+  fresh(): void { this.archer.forget(); this.guard.up = this.recovery.left = 0; }
+  /**
+   * Real: how far a shield is up in this frame. The rules only know whether it is, and their clock starts again at every blow that it stops. Here
+   * it goes up by that clock, a blow does not drop it, and it comes down from wherever it is. One that was put away, or went to the other hand, starts anew.
+   */
+  private raised(a: ActorView, held: string | null, passed: number): number {
+    const g = this.guard, blocks = a.action === "block", side = handleOf(held) === "shield" ? "R" : handleOf(a.offhand) === "shield" ? "L" : null;
+    if (g.side !== side) { g.side = side; g.up = 0; }
+    if (blocks) {
+      const more = this.last.action !== "block" ? 0 : a.actionTime < this.last.time ? passed : a.actionTime - this.last.time;
+      g.up = Math.min(1, Math.max(g.up + more / RAISES, a.actionTime / RAISES));
+    } else g.up = Math.max(0, g.up - passed / LOWERS);
+    g.aside = blocks || (g.aside && g.held === held); g.held = held;
+    return ease(g.up);
+  }
+  /** Real: the fingers go where the string is on the bow in the other hand. */
+  private onString(pull: number, tight: number): void {
+    this.spin.R.copy(this.spin.L).multiply(from.setFromAxisAngle(Z.set(0, 0, 1), 0.36 - tight * 0.18));
+    stringGrip(pull, this.palm.R).applyQuaternion(this.spin.L).add(this.palm.L);
+  }
+
+  private recover(a: ActorView, held: string | null, dt: number): void {
+    const r = this.recovery, duration = 0.14;
+    if (a.action === "dig" || a.action === "strike") {
+      r.at.copy(this.palm.R); r.turn.copy(this.spin.R); r.starts = true;
+      r.ends = a.action === "strike" ? STRIKE_SECONDS - a.actionTime : Infinity; r.held = held;
+      // A shield does not swing at a block. It is where `raised` has it, and goes up from there without delay.
+      r.left = a.action === "dig" && this.guard.side === "R" ? 0 : duration;
+    } else if (r.left > 0) {
+      // A block may break at any point in a stroke, and a hit, stopped by a shield or not, may cut short a stroke or a blow. Return hand and tool
+      // together, but never delay the next strike or a change of equipment. A blow that was over by now is home already.
+      const free = a.action === "hurt" || a.action === "block" ? dt < r.ends
+        : r.ends === Infinity && (a.action === "idle" || a.action === "walk" || a.action === "run" || a.action === "sneak" || a.action === "jump" || a.action === "fall");
+      if (!free || r.held !== held || a.actionTime > duration) { r.left = 0; return; }
+      // Close to 180°, recalculating the shortest path to a moving target can
+      // reverse the rotation mid-swing. Pick the direction once per recovery.
+      if (r.starts) { r.starts = false; r.turn.multiply(from.copy(this.spin.R).invert()); }
+      r.left = Math.max(0, r.left - dt);
+      const weight = ease(r.left / duration);
+      this.palm.R.lerp(r.at, weight);
+      this.spin.R.premultiply(from.identity().slerp(r.turn, weight));
+    }
+  }
+  /** Fit the Real hand and its item as a unit, keeping the strike on the sight. */
+  private frameHand(side: "R" | "L", a: ActorView, kind: ReturnType<typeof handleOf>, seat: ReturnType<typeof seatOf>, contact: number, lift: number): void {
+    const p = this.palm[side], spin = this.spin[side], sign = side === "R" ? 1 : -1;
+    if (kind === "shield") spin.multiply(BRACE[side]);
+    const narrow = seat.tight * (1 - contact);
+    if (narrow > 0) {
+      if (kind === "handle") p.addScaledVector(v.set(-sign * 0.008, -0.095, -0.18), narrow);
+      else if (kind === "bow") p.addScaledVector(v.set(-sign * 0.008, -0.045, -0.095), narrow);
+      else p.addScaledVector(v.set(-sign * (kind === "shield" ? 0.038 : 0.015), -0.07, -0.08), narrow);
+    }
+    if (kind === "bow" && side === "L") p.y -= seat.up * lift;
+    // Keep the guard outside the raised shield, even when the two share a narrow screen. An edge is on its target all the same.
+    const step = ease(this.guard.up) * (1 - contact);
+    if (step <= 0) return;
+    if (kind === "shield") p.addScaledVector(v.set(sign * 0.024, -0.035, 0), seat.tight * step);
+    else if (side === "R" && kind === "handle" && this.guard.side === "L" && this.guard.aside) {
+      p.x += step * (0.065 - 0.026 * seat.tight);
+      spin.premultiply(from.setFromAxisAngle(Z.set(0, 0, 1), -0.19 * step));
+    }
+  }
+  private away = 0;
+  /** Real: the edges of the picture, and where each sleeve is open. */
+  private lens: Lens | null = null; private readonly rims: { R?: THREE.Vector3[]; L?: THREE.Vector3[] } = {};
+  /** Real: the share of its way that the blow of now goes, and that of the pose which was solved last. */
+  private lands = 1; private goes = 1;
+  /**
+   * Real: how far this arm reaches when the blow lands. It is asked once, as the blow begins, and the fist keeps to it all the way: it goes out,
+   * is furthest at the contact, and comes home. Limited frame by frame it would be furthest before that, and pump.
+   */
+  private landing(one: Arm, a: ActorView, held: string | null, kind: ReturnType<typeof handleOf>, seat: ReturnType<typeof seatOf>): number {
+    const act = { ...a, actionTime: STRIKE_AT }, h = realHolds(act, held, seat.tight, 0).R; if (!h) return 1;
+    const palm = this.palm.R.clone(), spin = this.spin.R.clone(), away = this.lens!.away, bare = !kind || kind === "bow";
+    this.palm.R.set((h.at[0] * seat.wide) / (1 - 0.28 * (1 - seat.size)), h.at[1], -h.at[2]); spinOf(h, this.spin.R); this.frameHand("R", act, kind, seat, 1, 0);
+    const there = this.palm.R.clone(), goes = (share: number): number => { this.palm.R.copy(there).z -= away; this.palm.R.multiplyScalar(share).z += away; this.solve(one, "R", 1, !bare); return this.goes; };
+    // From close by the arm comes up steeper, and that lets it go a little further than it seems from afar.
+    // A bare fist reaches as far whether its fingers have been measured by now or not. They move its wrist by a centimetre at most, and that is left free.
+    const close = one.close; if (bare) one.close = null;
+    let share = goes(1), most = 1; if (share < 0.998) for (let n = 0; n < 6; n++) { const mid = (share + most) / 2; if (goes(mid) > 0.998) share = mid; else most = mid; } else share = 1;
+    one.close = close; this.palm.R.copy(palm); this.spin.R.copy(spin); return bare && share < 1 ? share - 0.012 : share;
+  }
+  /** Real: the haft that one holds, the right one if there are two. */
+  haft(): Haft | null {
+    for (const side of ["R", "L"] as const) {
+      const one = this.arms[side], bar = one.on && one.close?.bar; if (!bar) continue;
+      const end = (z: number): THREE.Vector3 => { const p = new THREE.Vector3(0, 0, z).applyQuaternion(this.spin[side]).add(this.palm[side]); p.z -= this.away; return p.multiplyScalar(this.zoom); }; return { a: end(bar.from), b: end(bar.to), thick: bar.thick * this.zoom };
+    }
+    return null;
   }
   /** The share of their size at which the ends of what both hands hold stay on this side of every wall. */
   private fits(away: number, kinds: Record<"R" | "L", keyof typeof ENDS>, room: (x: number, y: number, z: number, far: number) => number): number {
     let share = 1;
     for (const side of ["R", "L"] as const) {
       if (!this.arms[side].on && kinds[side] === "none") continue;
-      for (const [x, y, z] of ENDS[kinds[side]]) {
-        const p = v.set(side === "R" ? x : -x, y, z); if (kinds[side] !== "hang") p.applyQuaternion(this.spin[side]);
+      for (const [x, y, z] of this.model.level === 5 && kinds[side] === "none" ? OPEN_ENDS : ENDS[kinds[side]]) {
+        const p = v.set(side === "R" ? x : -x, y, z); if (this.model.level === 5 && kinds[side] === "shield") p.applyQuaternion(shieldFace[side]);
+        if (kinds[side] !== "hang") p.applyQuaternion(this.spin[side]);
         p.add(this.palm[side]); p.z -= away;
         const long = p.length() * this.zoom; if (p.z > -0.05) continue;
         p.normalize().applyQuaternion(this.eye);
@@ -231,9 +321,69 @@ export class OwnArms {
     }
     return Math.max(LEAST, share);
   }
+  /** Real: turns fist and haft together, so nothing changes in how one lies in the other. */
+  private show(one: Arm, side: "R" | "L", tight: number, blow: boolean, dt: number): void {
+    const wide = one.close?.wide, was = this.shown[side], to = wide !== undefined && !blow ? 1 : 0, now = (this.shown[side] = was < 0 || wide === undefined ? to : was + (to - was) * (1 - Math.exp(-dt * (to < was ? LEADS : SHOWS)))), way = side === "R" ? 1 : -1;
+    if (wide === undefined || now <= 0) return;
+    const broad = ease((wide.both - 0.15) / 0.13);
+    const angle = SHOWN + (SHOWN_BROAD - 0.26 * tight - SHOWN) * broad;
+    this.spin[side].premultiply(from.setFromAxisAngle(v.set(1, 0, 0), UPRIGHT * now))
+      .multiply(from.setFromAxisAngle(v.set(0, 0, 1), way * now * angle));
+    this.palm[side].x += way * now * ASIDE * (1 - 0.85 * tight) * ease((wide.most - 0.13) / 0.1);
+    this.palm[side].y += 0.055 * now * tight * broad;
+  }
+  /** Real: lays the hand round what it holds, or lets an empty one open and close. `idle`: how far an empty one is at rest, 0 to 1, whatever its fingers do. `slip`: how far the fingers are open that go to a string or come from it, 0 to 1; null away from any. */
+  private feel(grips: Grips, one: Arm, side: "R" | "L", held: string | null, blow: boolean, time: number, dt: number, calm: boolean, slip: number | null, idle: number, more: number): void {
+    const nocking = slip !== null;
+    const was = this.fist[side], to = blow ? 1 : 0, shut = (this.fist[side] = was < 0 || held ? to : was + (to - was) * (1 - Math.exp(-dt * (to > was ? SHUTS : OPENS))));
+    if (!held) grips.release(side);
+    const fit = nocking ? grips.string() : held && (grips.on(side, held, more) ?? grips.first(side, held, more) ?? grips.cradle(side, held));
+    const fist = fit || grips.empty(side, true);
+    const open = held || slip === 0 ? fist : grips.empty(side, false);
+    // From the string to a fist for a punch, and back: another hold in the same hand, which goes over into it from whatever its fingers do now.
+    const wasClosed = one.close, swaps = !!wasClosed && !held && nocking !== !!one.cord; one.cord = nocking;
+    one.close = fist && open && fist;
+    if (one.adjust?.target !== fist) one.adjust = undefined;
+    // Until it has been measured an empty hand is the plain fist. From there it opens, and does not leap.
+    if (!fist || !open) { if (!held) this.fist[side] = 1; return; }
+    grips.ready(side);
+    // A first fit and its finished grip share this item's bar, or the way it
+    // is carried. Ease in the small corrections to the fingers and palm if the
+    // item has already risen.
+    const same = wasClosed && ((wasClosed.bar && wasClosed.bar === fist.bar) || (wasClosed.carry && wasClosed.carry === fist.carry));
+    if (!one.adjust && wasClosed && (same || swaps) && wasClosed !== fist) {
+      const before = swaps ? { ...wasClosed, turns: new Map([...one.fingers].map(([bone, turn]) => [bone, turn.clone()])) } : wasClosed;
+      one.adjust = { from: before, target: fist, pose: { ...fist, seat: fist.seat.clone(), lean: fist.lean.clone() }, time: 0 };
+    }
+    let blend = 1;
+    if (one.adjust) {
+      const { from, pose } = one.adjust;
+      one.adjust.time += dt;
+      blend = ease(one.adjust.time / 0.09);
+      if (blend >= 1) one.adjust = undefined;
+      else { pose.seat.lerpVectors(from.seat, fist.seat, blend); pose.lean.slerpQuaternions(from.lean, fist.lean, blend); one.close = pose; }
+    }
+    for (const [bone, turn] of open.turns) {
+      const q = one.fingers.get(bone) ?? new THREE.Quaternion();
+      if (held) q.copy(turn);
+      else if (slip !== null) q.copy(fist.turns.get(bone)!).slerp(turn, slip);
+      else q.copy(turn).slerp(fist.turns.get(bone)!, shut);
+      const before = one.adjust?.from.turns.get(bone); if (before) q.copy(before).slerp(other.copy(q), blend);
+      one.fingers.set(bone, q);
+      // Nobody's fingers are ever quite still. On a haft they are, or they would sink into it.
+      const f = this.model.bones[bone].finger!; if (!calm && !held && !nocking) q.multiply(from.setFromAxisAngle(v.set(...f.axis).normalize(), Math.sin(time * (0.9 + f.nth * 0.13) + f.nth * 1.7 + (f.thumb ? 3 : 0)) * 0.016 * (1 - shut) * (f.link ? 1 : 0.6)));
+    }
+    if (!held && !nocking && side === "R") {
+      const rest = (1 - shut) * idle;
+      this.spin.R.multiply(from.identity().slerp(EASE_TURN, rest));
+      this.palm.R.addScaledVector(EASE_BY, rest);
+    }
+  }
   private solve(one: Arm, side: "R" | "L", way: number, holding: boolean): void {
-    const { J } = this.moves.module, rest = this.model.skeleton.restPos, [a, b, c] = [rest[J[`arm${side}`]]!, rest[J[`forearm${side}`]]!, rest[J[`hand${side}`]]!], socket = this.model.sockets[`hand${side}`], [q0, q1, q2] = one.rot, [p0, p1, p2] = one.at, palm = this.palm[side];
-    q2.copy(this.spin[side]).multiply(from.copy(SOCKET[side]).invert());
+    const { J } = this.moves.module, rest = this.model.skeleton.restPos, [a, b, c] = [rest[J[`arm${side}`]]!, rest[J[`forearm${side}`]]!, rest[J[`hand${side}`]]!], socket = one.close?.seat ?? this.model.sockets[`hand${side}`], [q0, q1, q2] = one.rot, [p0, p1, p2] = one.at, palm = this.palm[side];
+    q2.copy(this.spin[side]);
+    if (one.close?.turn) q2.multiply(from.setFromAxisAngle(v.set(0, 0, 1), way * one.close.turn));
+    q2.multiply(from.copy(SOCKET[side]).invert()); if (one.close) q2.multiply(from.copy(one.close.lean).invert());
     if (this.model.level === 1) {
       // One stiff box from beyond the corner of the picture. The back of the hand and the sleeve look up and inward, to the eye.
       if (holding) d.copy(palm).sub(s.set(way * 0.8, -0.8, -0.3)).normalize(); else d.set(way * -0.36, 0.64, -0.7).normalize();
@@ -257,10 +407,17 @@ export class OwnArms {
     if (this.model.level === 5) {
       // A bent wrist pinches the sleeve that is so close before the eye. First the haft lies aslant in the palm, as it does in anybody's; the wrist
       // gives way by so much and no more; past that the whole forearm comes round, and the shoulder, which nobody sees, with it.
-      const toward = new THREE.Vector3(0, 1, 0).applyQuaternion(this.spin[side]), goes = new THREE.Vector3(), turned = (): number => Math.acos(Math.min(1, Math.max(-1, goes.copy(e).sub(wrist).normalize().dot(toward)))), over = turned() - WRIST;
-      if (over > 0 && holding) { const lean = new THREE.Quaternion().setFromAxisAngle(v.crossVectors(toward, goes).normalize(), Math.min(ASLANT, over)); q2.premultiply(lean); toward.applyQuaternion(lean); reach(); }
+      const toward = new THREE.Vector3(way, 0, 0).applyQuaternion(q2), goes = new THREE.Vector3(), turned = (): number => Math.acos(Math.min(1, Math.max(-1, goes.copy(e).sub(wrist).normalize().dot(toward)))), over = turned() - WRIST;
+      // A hand that has felt for the haft lies aslant on it already.
+      if (over > 0 && holding && !one.close) { const lean = new THREE.Quaternion().setFromAxisAngle(v.crossVectors(toward, goes).normalize(), Math.min(ASLANT, over)); q2.premultiply(lean); toward.applyQuaternion(lean); reach(); }
       if (turned() > WRIST) {
         const old = s.clone(); goes.addScaledVector(toward, -goes.dot(toward)).normalize().multiplyScalar(Math.sin(WRIST)).addScaledVector(toward, Math.cos(WRIST)); e.copy(wrist).addScaledVector(goes, l2); s.copy(e).addScaledVector(old.sub(e).normalize(), l1);
+      }
+      // A blow goes further than the arm is long. Its open end stays out of the picture all the same.
+      this.goes = 1;
+      if (this.lens) {
+        const upper = e.clone().sub(s); turnTo(b.clone().sub(a), new THREE.Vector3(0, way, 0), upper, wrist.clone().sub(e).cross(upper).negate(), q0);
+        this.goes = hideShoulder({ palm, hand: wrist, elbow: e, shoulder: s, turn: q0 }, toward, WRIST + (one.gives ?? 0), (this.rims[side] ??= rimOf(this.model, side)), this.lens, side === "R" ? 1 : -1, !!one.hangs, one.slope);
       }
     }
     const wr = wrist.clone(), el = e.clone(), sh = s.clone(), upper = el.clone().sub(sh), lower = wr.clone().sub(el), hinge = new THREE.Vector3().crossVectors(upper, lower), up = new THREE.Vector3(0, way, 0);
@@ -277,7 +434,7 @@ export class OwnArms {
       const q = (turns[n] = new THREE.Quaternion()), o = (places[n] = new THREE.Vector3());
       if (b.finger) {
         const up = turns[b.parent] ?? one.rot[2], base = places[b.parent] ?? one.at[2];
-        q.copy(up).multiply(local.setFromAxisAngle(axis.set(...b.finger.axis).normalize(), bend(b.finger, one.grip)));
+        q.copy(up).multiply((one.close && one.fingers.get(n)) || local.setFromAxisAngle(axis.set(...b.finger.axis).normalize(), bend(b.finger, one.grip)));
         o.set(...b.at).applyQuaternion(up).add(base).sub(v.set(...b.at).applyQuaternion(q));
       } else { const k = part === "hand" ? 2 : part === "forearm" ? 1 : 0; q.copy(one.rot[k]); o.copy(one.at[k]); }
       const k = one.on && (b.finger || /^(shoulder|arm|forearm|hand|spine2)/.test(b.name)) ? this.zoom : 0;

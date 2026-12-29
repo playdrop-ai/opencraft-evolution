@@ -23,7 +23,7 @@ import { FakeDatabase } from "../server/testing/fake-mongo";
 import { openBox } from "../server/testing/hall";
 import { Bot, Line, sleep, until } from "../server/testing/bots";
 import { openHost, type Host } from "../server/testing/host";
-import type { Tuning } from "../server/tuning";
+import { TUNING, type Tuning } from "../server/tuning";
 
 let host: Host | null = null;
 const bots: Bot[] = [];
@@ -238,20 +238,27 @@ describe("a shared world", () => {
 
   it("is given up when nothing more of it comes, but not while it is on its way, and begins anew once the line is back", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { bytes } = await heavy(), code = Bot.code(), db = new FakeDatabase();
-    await start(db, { bringMs: 1000 });
+    const { solo, bytes } = await heavy(), code = Bot.code(), db = new FakeDatabase();
+    await start(db);
     const line = await Line.open(host!.url);
     try {
       line.breakAt = { up: 1_000_000, after: 1100, ms: 2500 };
       const why = Bot.join(line.url, "Ann", code, { ...make("journey"), bring: bytes }).then((ann) => { bots.push(ann); return "in"; }, (e: { why?: string }) => e.why);
-      await until("the first slices", () => (WorldRoom.open.get(code)?.["brought"]?.got ?? 0) > 0);
-      const room = WorldRoom.open.get(code)!;
-      room["startedAt"] -= 2000;                                             // opened long ago, and the last slice is only now here
-      await sleep(500);
+      await until("the cut partway through", () => line.breakAt === null && (WorldRoom.open.get(code)?.["brought"]?.got ?? 0) > 0);
+      const room = WorldRoom.open.get(code)!, partial = room["brought"]!;
+      expect(partial.got).toBeLessThan(bytes.length);
+      // Use the production timeout. Age the room and then its last slice separately, without racing the first
+      // upload against a one-second timer on a busy machine. The cut and the return still use real sockets.
+      room["startedAt"] -= TUNING.bringMs * 2;
+      room["step"]();
       expect(room.phase).toBe("waiting");
-      await until("the room to give up", () => room.phase === "closing", 5000);
+      partial.at -= TUNING.bringMs + 1;
+      room["step"]();
+      expect(room.phase).toBe("closing");
       await until("the world to be gone", () => db.table("worlds").size === 0);
       expect(await why).toBe("in");
+      expect(bots.at(-1)!.world.hash()).toBe(solo.hash());
+      expect(bots.at(-1)!.sim.player.slots[0]).toEqual({ item: "poppy", count: 7 });
       expect(WorldRoom.open.get(code)).not.toBe(room); expect(db.table("worlds").size).toBe(1);
       expect(host!.log.some((l) => l.includes("upload_failed"))).toBe(true);
     } finally { line.close(); }

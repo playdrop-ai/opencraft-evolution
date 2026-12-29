@@ -6,7 +6,7 @@ import { tileOf } from "../../src/art/tiles";
 import { CraftTable, crafted, craftedKeys, dressedKeys } from "../../src/render/styles/real/ground/craft";
 import { meanOf, wished } from "../../src/render/styles/real/ground/maps";
 import { clumpParts, completePlants } from "../../src/render/styles/real/ground/plants";
-import { cookbook, CUT, KINDS, PARTS, ROWS, TEXELS } from "../../src/render/styles/real/ground/recipes";
+import { cookbook, CUT, GORES, KINDS, PARTS, ROWS, TEXELS } from "../../src/render/styles/real/ground/recipes";
 import { SLACK, STEP, countedFrom, reachOf, slidesOf } from "../../src/render/styles/real/ground/sheets";
 import { TILES } from "../../src/render/styles/real/stuff";
 import type { QualityProfile } from "../../src/render/types";
@@ -88,20 +88,29 @@ describe("the parts of the photo ground", () => {
     for (const m of MATTERS) for (const c of meanOf(m)) { expect(c, m).toBeGreaterThan(0.005); expect(c, m).toBeLessThan(m === "snow" || m === "snowy_grass" ? 0.9 : 0.68); }
   });
 
-  it("thins a carrot bed by whole plants, so roots never lose their tops", () => {
-    const { count } = cookbook();
+  it("thins a carrot bed leaf by leaf and keeps all four plants, so roots never lose their tops", () => {
+    const { count, data, width } = cookbook();
     for (const name of ["carrot_shoot", "carrot_leaves", "carrot_green", "carrot"] as const) {
-      const row = ROWS.indexOf(name);
+      const row = ROWS.indexOf(name), ripe = name === "carrot";
       for (let i = 0; i < KINDS; i++) {
-        const n = count[row * KINDS + i];
+        const line = row * KINDS + i, n = count[line], cut = (p: number) => data[(line * width + p * TEXELS) * 4 + 11];
+        const crown = (p: number) => { const o = (line * width + p * TEXELS) * 4; return (data[o] > 0 ? 1 : 0) + (data[o + 2] > 0 ? 2 : 0); };
         expect(n).toBeGreaterThan(0);
-        expect(n % 4).toBe(0);
-        for (let k = 0; k <= n; k++) {
-          const keep = completePlants(row, k, n);
-          expect(keep).toBeGreaterThanOrEqual(k);
-          expect(keep).toBeLessThanOrEqual(n);
-          expect(keep % (n / 4)).toBe(0);
+        expect(completePlants(row, 0, n)).toBe(0);
+        let before = 0;
+        for (let k = 1; k <= n; k++) {
+          const keep = completePlants(row, k, n), kept = Array.from({ length: keep }, (_, p) => p);
+          expect(keep).toBeGreaterThanOrEqual(before); expect(keep).toBeLessThanOrEqual(n); before = keep;
+          for (let c = 0; c < 4; c++) {
+            const own = kept.filter((p) => crown(p) === c), of = (what: number) => own.filter((p) => cut(p) === what).length;
+            expect(own.length).toBe(keep / 4);
+            expect(of(CUT.lace)).toBeGreaterThanOrEqual(3);
+            expect(of(CUT.ball)).toBe(ripe ? 1 : 0);
+            // The round root of close by is whole, or not there yet.
+            expect([0, ripe ? GORES : 0]).toContain(of(CUT.dome));
+          }
         }
+        expect(before).toBe(n);
       }
     }
   });

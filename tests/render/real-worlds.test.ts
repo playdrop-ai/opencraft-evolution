@@ -8,7 +8,6 @@ import { buildLooks } from "../../src/render/styles/real/looks";
 import { buildNoiseTexture } from "../../src/render/styles/real/noise-texture";
 import { Occupancy } from "../../src/render/styles/real/occupancy";
 import { skyOn } from "./real-sky";
-import { uniform } from "../../src/render/core/tsl";
 import type { RenderContext } from "../../src/render/types";
 
 const STONE = makeState(BLOCK.stone);
@@ -43,6 +42,12 @@ describe("the blocks that the light tracer holds", () => {
     for (let f = 0; f < (told ? 20 : 512); f++) o.findEdits(w.view, 0, 42, 0, f, () => undefined);
     expect(ghosts(o, w.view)).toBe(0);
   });
+  it("follow what is dug far below the player, and what a friend builds while the player never stops", () => {
+    const w = land(80), o = load(new Occupancy(), w.view); for (let x = 20; x < 28; x++) w.put(x, 10, 30, 0); w.put(-9, 81, 31, STONE); o.rebuilt(0, 0, 32); o.rebuilt(-32, 0, 32);
+    // Twelve frames go by from block to block for somebody who holds the button, and each time the mesh of the same square is new.
+    for (let f = 0; f < 90; f++) { if (f % 12 === 0) { w.put(4, 81, 1, f % 24 ? 0 : STONE); o.rebuilt(0, 0, 32); } o.findEdits(w.view, 0, 82, 0, f, () => undefined); }
+    expect(o.idAt(24, 10, 30)).toBe(0); expect(o.idAt(-9, 81, 31)).toBe(BLOCK.stone);
+  });
   it("stay while a piece of land is away for a moment", () => {
     const w = land(40), o = load(new Occupancy(), w.view); w.gone.add(1); o.rebuilt(16, 0, 16);
     for (let f = 0; f < 512; f++) o.findEdits(w.view, 0, 42, 0, f, () => undefined);
@@ -50,10 +55,17 @@ describe("the blocks that the light tracer holds", () => {
   });
 });
 
+it("reads the land anew after bounced light was switched off for a while", () => {
+  const eye = new THREE.Vector3(0.5, 42, 0.5), w = land(40), volume = new BounceVolume({ world: w.view, renderer: { compute: () => undefined } } as unknown as RenderContext, skyOn(buildNoiseTexture()), buildLooks().mean, true);
+  for (let i = 0; i < 60; i++) volume.update(eye, 1 / 60); expect(volume.share.value).toBe(1);
+  volume.enabled = false; w.put(20, 5, 20, 0); w.put(20, 60, 20, STONE); volume.rebuilt(0, 0, 32); for (let i = 0; i < 9; i++) volume.update(eye, 1 / 60); expect(volume.share.value).toBe(0);
+  volume.enabled = true; for (let i = 0; i < 60; i++) volume.update(eye, 1 / 60); expect(volume.share.value).toBe(1); expect(volume.occupancy.idAt(20, 5, 20)).toBe(0); expect(volume.occupancy.idAt(20, 60, 20)).toBe(BLOCK.stone); volume.dispose();
+});
+
 it("starts the bounced light over in another world", () => {
   const eye = new THREE.Vector3(0.5, 62, 0.5), a = land(60), b = land(40); a.put(3, 61, 3, makeState(BLOCK.lantern));
   const ctx = { world: a.view, renderer: { compute: () => undefined } } as unknown as { world: WorldView };
-  const volume = new BounceVolume(ctx as unknown as RenderContext, skyOn(buildNoiseTexture()), buildLooks().mean, uniform(1), true);
+  const volume = new BounceVolume(ctx as unknown as RenderContext, skyOn(buildNoiseTexture()), buildLooks().mean, true);
   for (let i = 0; i < 80; i++) volume.update(eye, 1 / 60);
   expect(volume.share.value).toBe(1);
   ctx.world = b.view; volume.update(eye, 1 / 60);

@@ -20,7 +20,7 @@ and published. Our thanks to them. If you know a source that is missing here, pl
 
 | Formula | From | For example in |
 | --- | --- | --- |
-| Interleaved gradient noise, `52.9829189` | Jorge Jimenez, SIGGRAPH 2014 | `src/render/styles/real/tsl.ts`, `src/actors/draw/materials.ts`, `src/actors/dangers/nodes.ts` |
+| Interleaved gradient noise, `52.9829189` | Jorge Jimenez, SIGGRAPH 2014 | `src/render/styles/real/tsl.ts`, `src/actors/draw/materials.ts` |
 | Three random numbers from three integers, `1664525` | Mark Jarzynski and Marc Olano, "Hash Functions for GPU Rendering", 2020 | `src/render/styles/real/tsl.ts` |
 | Factors for hashing on the graphics card, `1597334673` | Dave Hoskins, "Hash without Sine" (MIT license) | `src/render/core/tsl.ts` |
 | Measured values for air, dust and ozone, `5.802e-3` | Sébastien Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020 | `src/render/styles/real/atmosphere.ts` |

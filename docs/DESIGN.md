@@ -196,7 +196,7 @@ part of the hash, and nobody has to listen. Each has a place `x, y, z`.
 | `flameGold` | A deep flame turned to gold, the `gold`-th of four |
 | `stormBreath` | A gust comes from here after `secs` |
 | `woken`, `befriended` | Which creature, and its kind |
-| `digStroke` | The `block` under the pick and how far it is, five times a second |
+| `digStroke` | The `block` under the pick and the progress when the tool makes contact |
 | `footfall` | The `block` stepped on |
 | `warmAir` | The air of the Well has caught somebody who fell at `speed` |
 | `waycampLit` | An old camp beside the trail of `lamp` is awake |

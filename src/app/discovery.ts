@@ -119,7 +119,7 @@ export class Discovery {
 
   /** Allow time to decline any switch. No timed lock, lost progress, forced
    * renderer download, camera reset or world reload. Offers pause with the game. */
-  view(seconds: number): DiscoveryView | undefined {
+  view(seconds: number, offerVisible = true): DiscoveryView | undefined {
     const s = this.saves;
     if (!this.guided || s.goal(GUIDE) !== 1) return;
     const dug = s.goal(DUG), placed = s.goal(SET), creative = this.sim.mode === "workshop";
@@ -132,7 +132,7 @@ export class Discovery {
     const shown = s.goal(SHOWN);
     if (shown < unlocked) {
       const pending = STYLES[shown + 1];
-      this.offerTime += seconds;
+      if (offerVisible) this.offerTime += seconds;
       if (this.style !== pending && this.offerTime < OFFER_SECONDS) {
         return { unlocked, target: pending, ready: true, done: 1, need: 1, hint: "try" };
       }

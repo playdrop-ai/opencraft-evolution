@@ -13,8 +13,8 @@ const REST = 3, HURRY = 0.25;
 const PATIENCE = 500;
 /** Bound the cost and number of short pieces even on a display with plenty of frame time. */
 const BURST_MS = 7, BURST_LIMIT = 5;
-/** Without a new picture for this long nobody is watching one: a hidden page, a paused host, a lost device. */
-const UNSEEN = 250;
+/** A paused host stops sending frames. A slow shader link can cause the same gap. */
+const UNSEEN = 250, RETRY = 8;
 
 /**
  * Lets warm-up work in the time that frames leave over, one piece at a time. A piece cannot be interrupted, and some
@@ -32,7 +32,7 @@ export class Breather {
 
   breathe(): Promise<void> {
     return new Promise((done) => {
-      if (this.unseen) { setTimeout(done, 0); return; }
+      if (this.lastFrame === -Infinity) { setTimeout(done, 0); return; }
       this.waiting.push(done);
       this.guard();
     });
@@ -60,14 +60,21 @@ export class Breather {
     };
     run();
   }
-  /** Frames may stop at any moment. Then everything that waits goes on by itself. */
+  /** Frames may stop at any moment. Let a paused renderer finish. If just one
+   * frame ran long, give the browser a chance to paint before the next job.
+   * Waking every job here used to put a whole style in a single long frame. */
   private guard(): void {
     if (this.timer || !this.waiting.length) return;
     this.timer = setTimeout(() => {
       this.timer = 0;
-      if (this.unseen) for (const done of this.waiting.splice(0)) done();
+      if (this.unseen && this.waiting.length) {
+        this.lastWork = performance.now(); this.since = 0;
+        if (typeof document !== "undefined" && document.hidden) {
+          for (const done of this.waiting.splice(0)) done();
+        } else this.waiting.shift()!();
+      }
       this.guard();
-    }, UNSEEN) as unknown as number;
+    }, this.unseen ? RETRY : UNSEEN) as unknown as number;
   }
 }
 
@@ -106,15 +113,26 @@ function start(renderer: Compiler, object: THREE.Object3D, scene: THREE.Scene | 
 export async function compileObjects(
   renderer: THREE.WebGPURenderer, objects: readonly THREE.Object3D[], scene: THREE.Scene | null, camera: THREE.Camera,
   target: THREE.RenderTarget | null, breathe: () => Promise<void>, lanes: number, worn: THREE.Material | null = null,
+  progress?: (done: number) => void,
 ): Promise<void> {
+  const count = objects.length;
+  if (!count) { progress?.(1); return; }
   const queue = [...objects];
-  // Safari's engine only builds shaders in parallel when several requests are in flight together.
-  await Promise.all(Array.from({ length: Math.min(lanes, queue.length) }, async () => {
-    for (let o = queue.shift(); o; o = queue.shift()) {
-      await breathe();
-      await start(renderer as Compiler, o, scene, camera, target, worn);
-    }
+  let completed = 0, failed = false;
+  // Safari builds in parallel when several requests are in flight. After
+  // a failure let those finish before the caller can dispose the target.
+  const results = await Promise.allSettled(Array.from({ length: Math.min(lanes, count) }, async () => {
+    try {
+      for (let o = queue.shift(); o; o = queue.shift()) {
+        await breathe();
+        if (failed) return;
+        await start(renderer as Compiler, o, scene, camera, target, worn);
+        if (failed) return;
+        progress?.(++completed / count);
+      }
+    } catch (error) { failed = true; throw error; }
   }));
+  for (const result of results) if (result.status === "rejected") throw result.reason;
 }
 
 /** Every material that something in these scenes wears, once. */
@@ -152,7 +170,7 @@ export const throughWith = async (ctx: Pace): Promise<void> => {
  * compiled pipelines here. Probe with one material, then group short draws so the
  * game does not pay for a full frame and a GPU fence per piece of an outfit.
  */
-export async function inPieces(ctx: Pace, materials: readonly THREE.Material[], draw: () => void): Promise<void> {
+export async function inPieces(ctx: Pace, materials: readonly THREE.Material[], draw: () => void, progress?: (done: number) => void): Promise<void> {
   const limit = ctx.caps?.backend === "webgpu" ? (ctx.caps.mobile ? 2 : 6) : 1;
   let batch = 1;
   for (let i = -1; i < materials.length;) {
@@ -170,6 +188,7 @@ export async function inPieces(ctx: Pace, materials: readonly THREE.Material[], 
       else if (cpu < 5 && elapsed < 14) batch = Math.min(limit, batch * 2);
     }
     i += count;
+    progress?.(Math.min(1, (i + 1) / (materials.length + 1)));
   }
 }
 

@@ -18,25 +18,25 @@ export function stage(shut = false): SyntheticWorld {
     for (let z = -h; z < h; z++) for (let x = -h; x < h; x++) {
       // Flat in the middle, hills around it.
       const far = Math.max(0, Math.hypot(x, z) - 60) / 30, top = Math.min(HEIGHT - 30, Math.floor(FLOOR + Math.max(0, far * 7 * (0.7 + wave(x, z)))));
-      for (let y = 30; y <= top; y++) w.set(x, y, z, y === top ? "mossturf" : y > top - 4 ? "loam" : "greyshale");
+      for (let y = 30; y <= top; y++) w.set(x, y, z, y === top ? "grass_block" : y > top - 4 ? "dirt" : "stone");
       const r = (Math.imul(x, 374761393) ^ Math.imul(z, 668265263)) >>> 0;
-      if (top > FLOOR && r % 97 === 0) for (let i = 1; i <= 9; i++) { if (i < 6) w.set(x, top + i, z, "tallspire_trunk"); if (i > 2) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.hypot(a, b) < (10 - i) * 0.36 && (a || b || i > 5)) w.set(x + a, top + i, z + b, "tallspire_leaves"); }
+      if (top > FLOOR && r % 97 === 0) for (let i = 1; i <= 9; i++) { if (i < 6) w.set(x, top + i, z, "spruce_log"); if (i > 2) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.hypot(a, b) < (10 - i) * 0.36 && (a || b || i > 5)) w.set(x + a, top + i, z + b, "spruce_leaves"); }
     }
     // The middle: stone under the cards, a path of sand.
-    box([-6, FLOOR, -2], [6, FLOOR, 2], "greyshale"); box([-6, FLOOR, 3], [6, FLOOR, 3], "palesand");
+    box([-6, FLOOR, -2], [6, FLOOR, 2], "stone"); box([-6, FLOOR, 3], [6, FLOOR, 3], "sand");
     // A row of matters, one cube each, and the corner of two walls.
-    ["loam", "mossturf", "greyshale", "chalkstone", "palesand", "emberbark_trunk", "emberbark_boards", "kiln_brick", "tallspire_leaves"].forEach((k, i) => w.set(-6 + i, FLOOR + 1, -2, k));
-    box([5, FLOOR + 1, -2], [6, FLOOR + 4, -2], "chalkstone"); box([7, FLOOR + 1, -2], [7, FLOOR + 4, 1], "kiln_brick");
+    ["dirt", "grass_block", "stone", "limestone", "sand", "oak_log", "oak_planks", "bricks", "spruce_leaves"].forEach((k, i) => w.set(-6 + i, FLOOR + 1, -2, k));
+    box([5, FLOOR + 1, -2], [6, FLOOR + 4, -2], "limestone"); box([7, FLOOR + 1, -2], [7, FLOOR + 4, 1], "bricks");
     // A tree of the usual size beside it, whose shade falls over the grass.
-    for (let i = 1; i <= 5; i++) w.set(-10, FLOOR + i, -5, "emberbark_trunk");
-    for (let y = 4; y <= 7; y++) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.hypot(a, b) < (y > 5 ? 1.6 : 2.7) && !(a === 0 && b === 0 && y < 6)) w.set(-10 + a, FLOOR + y, -5 + b, "emberbark_leaves");
+    for (let i = 1; i <= 5; i++) w.set(-10, FLOOR + i, -5, "oak_log");
+    for (let y = 4; y <= 7; y++) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.hypot(a, b) < (y > 5 ? 1.6 : 2.7) && !(a === 0 && b === 0 && y < 6)) w.set(-10 + a, FLOOR + y, -5 + b, "oak_leaves");
     // A dark room of stone with one way in and one flame.
-    box([14, FLOOR + 1, -20], [25, FLOOR + 7, -8], "greyshale"); box([15, FLOOR + 1, -19], [24, FLOOR + 5, -9], "air"); if (!shut) box([19, FLOOR + 1, -8], [20, FLOOR + 3, -8], "air");
-    box([14, FLOOR, -20], [25, FLOOR, -8], "greyshale");
-    w.set(23, FLOOR + 1, -18, "post_lamp"); box([16, FLOOR + 1, -18], [16, FLOOR + 1, -18], "chalkstone"); w.set(18, FLOOR + 1, -18, "loam");
+    box([14, FLOOR + 1, -20], [25, FLOOR + 7, -8], "stone"); box([15, FLOOR + 1, -19], [24, FLOOR + 5, -9], "air"); if (!shut) box([19, FLOOR + 1, -8], [20, FLOOR + 3, -8], "air");
+    box([14, FLOOR, -20], [25, FLOOR, -8], "stone");
+    w.set(23, FLOOR + 1, -18, "torch"); box([16, FLOOR + 1, -18], [16, FLOOR + 1, -18], "limestone"); w.set(18, FLOOR + 1, -18, "dirt");
     // A pool: a shelf one deep, then four.
-    for (let z = -4; z <= 9; z++) for (let x = -24; x <= -13; x++) { const deep = z > 5 ? 1 : z > 2 ? 2 : 5; for (let i = 0; i < deep; i++) w.set(x, FLOOR - i, z, i ? "water" : "water"); w.set(x, FLOOR - deep, z, z > 2 ? "palesand" : "greyshale"); }
-    box([-20, FLOOR - 4, -1], [-19, FLOOR + 1, 0], "greyshale"); box([-24, FLOOR + 1, -5], [-20, FLOOR + 3, -5], "chalkstone");
-    for (let x = -28; x < 14; x += 1) for (let z = 4; z < 30; z += 1) if (((Math.imul(x, 7349) ^ Math.imul(z, 9151)) >>> 0) % 13 === 0 && w.get(x, FLOOR, z) !== 0 && w.get(x, FLOOR + 1, z) === 0 && !(x >= -24 && x <= -13 && z < 10)) w.set(x, FLOOR + 1, z, "ribbon_reed");
+    for (let z = -4; z <= 9; z++) for (let x = -24; x <= -13; x++) { const deep = z > 5 ? 1 : z > 2 ? 2 : 5; for (let i = 0; i < deep; i++) w.set(x, FLOOR - i, z, "water"); w.set(x, FLOOR - deep, z, z > 2 ? "sand" : "stone"); }
+    box([-20, FLOOR - 4, -1], [-19, FLOOR + 1, 0], "stone"); box([-24, FLOOR + 1, -5], [-20, FLOOR + 3, -5], "limestone");
+    for (let x = -28; x < 14; x += 1) for (let z = 4; z < 30; z += 1) if (((Math.imul(x, 7349) ^ Math.imul(z, 9151)) >>> 0) % 13 === 0 && w.get(x, FLOOR, z) !== 0 && w.get(x, FLOOR + 1, z) === 0 && !(x >= -24 && x <= -13 && z < 10)) w.set(x, FLOOR + 1, z, "short_grass");
   });
 }

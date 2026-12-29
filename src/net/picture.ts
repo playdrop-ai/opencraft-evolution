@@ -97,6 +97,8 @@ export interface ThingState {
   action: ActionId; /** Server tick the action, or the life of a dropped item, began. */ since: number;
   stride: number; hurt: number; tint: number;
   item: string | null; count: number;
+  /** A shot still in the air, taken from the same stream as dropped items. */
+  inFlight?: boolean;
   /** A drop travelling with this wolf. Free drops keep their original packet size. */
   carrier?: number;
   friend: boolean;
@@ -132,12 +134,13 @@ export function encodeCreature(c: Creature, rider = 0, owner = 0): Uint8Array {
     .byte((c.friend ? 1 : 0) | (c.fire > 0 ? 2 : 0) | (c.bare > 0 && CREATURES[c.kind].shear ? 4 : 0) | (c.health < mostHealth(c) ? 8 : 0) | (c.young > 0 ? 16 : 0) | (c.fond > 0 ? 32 : 0) | (c.rest > 0 ? 64 : 0))
     .byte(Math.round(c.tint * 255)).uint(rider).uint(owner).done();
 }
-/** Dropped items and shot in flight look the same from here. */
-export function encodeThing(d: Pick<Drop, "id" | "item" | "x" | "y" | "z" | "fetch">, count: number, born: number): Uint8Array {
+/** A stack always has at least one item. Zero marks a flying shot without
+ * growing the packet. Earlier readers still draw a single copy. */
+export function encodeThing(d: Pick<Drop, "id" | "item" | "x" | "y" | "z" | "fetch">, count: number | "flight", born: number): Uint8Array {
   const w = new ByteWriter(24);
   const wolf = d.fetch?.carrying ? d.fetch.wolf : 0;
   w.uint(d.id).byte(wolf ? CARRIED : THING); place(w, d);
-  w.uint(itemNumber(d.item)).uint(count).uint(born);
+  w.uint(itemNumber(d.item)).uint(count === "flight" ? 0 : count).uint(born);
   if (wolf) w.uint(wolf);
   return w.done();
 }
@@ -149,6 +152,7 @@ function readThing(r: ByteReader): ThingState {
   };
   if (kind === THING || kind === CARRIED) {
     base.item = itemOf(r.uint()); base.count = r.uint(); base.since = r.uint();
+    if (base.count === 0) { base.inFlight = true; base.count = 1; }
     if (kind === CARRIED) base.carrier = r.uint();
     return base;
   }

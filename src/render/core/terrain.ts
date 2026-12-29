@@ -7,7 +7,8 @@
  */
 import * as THREE from "three/webgpu";
 import { REGION, CHUNK, type RegionMesh, type Vec3 } from "../../contract";
-import { BLOCKS } from "../../content/blocks";
+import { BLOCK, BLOCKS } from "../../content/blocks";
+import { LADDER_QUADS, writeLadder } from "./ladder";
 import { LEAVES, MATTER, PLANTS as GROWTH } from "../../world/matter";
 import { SHADOW_LAYER, type BucketName, type TerrainSource, type TerrainVertex, type TerrainView, type TerrainViewOptions, type LandRegion } from "../types";
 import { decodeTerrain } from "./decode";
@@ -71,24 +72,36 @@ interface Region {
 
 /** The Real surface pass and sun maps draw natural ground separately. A handful of props should not
  * keep the entire terrain mesh on the card. Extract the visible quads once per edit, only for those views.
- * Dense builds use the original mesh. Both retain the original corners, diagonals and drawing order. */
+ * Retain the original corners and drawing order, except for ladder cards
+ * that become solid wood. Dense builds can still use the shared mesh. */
 interface Built { sheet: Sheet; far: Extent; whole: Extent }
 function madeGeometry(r: Region, bucket: "opaque" | "cutout"): Built | null {
   const count = bucket === "opaque" ? r.skin?.built : r.skin?.cut, solid = r.sheets[bucket];
-  if (!count || !solid || count * 12 >= r.whole[bucket]!.count) return null;
-  const data = new Uint32Array(count * 16), index = new Uint32Array(count * 6);
+  if (!count || !solid) return null;
+  // Bound extra detail per region. A ladder tower can't force a duplicate of
+  // a huge build. Dense regions retain the flat cutout as the fallback.
+  const ladders = bucket === "cutout" ? r.skin?.ladders ?? 0 : 0;
+  const detailed = ladders > 0 && ladders <= 64 && count <= 2048;
+  if (!detailed && count * 12 >= r.whole[bucket]!.count) return null;
+  const total = count + (detailed ? ladders * (LADDER_QUADS - 1) : 0);
+  const data = new Uint32Array(total * 16), index = new Uint32Array(total * 6);
   let written = 0, far = 0;
   for (let i = 0; i < r.whole[bucket]!.count; i += 6) {
     const v = (solid.indices[i] & ~3) * 4;
     const id = solid.data[v + 1] & 1023;
     if (bucket === "opaque" ? MATTER[id] : LEAVES[id] || GROWTH[id]) continue;
-    if (written >= count) return null;
-    data.set(solid.data.subarray(v, v + 16), written * 16);
-    for (let j = 0; j < 6; j++) index[written * 6 + j] = written * 4 + (solid.indices[i + j] & 3);
-    written++;
-    if (i < r.far[bucket]!.count) far += 6;
+    if (written >= total) return null;
+    if (detailed && id === BLOCK.ladder) {
+      writeLadder(solid.data, v, data, index, written);
+      written += LADDER_QUADS;
+    } else {
+      data.set(solid.data.subarray(v, v + 16), written * 16);
+      for (let j = 0; j < 6; j++) index[written * 6 + j] = written * 4 + (solid.indices[i + j] & 3);
+      written++;
+    }
+    if (i < r.far[bucket]!.count) far = written * 6;
   }
-  if (written !== count) return null;
+  if (written !== total) return null;
   const whole = extent(data, index, index.length);
   return { sheet: Sheet.of(data, index, far, solid.shell.boundingSphere!), whole, far: far === index.length ? whole : extent(data, index, far) };
 }

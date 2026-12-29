@@ -89,7 +89,7 @@ export class Hands {
 
 const line = (d: string, cls = "l") => svg("path", { d, class: cls });
 /** A mouse seen from above, with the button in question filled. */
-function mouse(what: "left" | "right" | "move"): Node {
+export function mouse(what: "left" | "right" | "move"): Node {
   const body = "M12 19C12 5 32 5 32 19v9c0 15-20 15-20 0Z";
   return svg("svg", { viewBox: "0 0 44 44", class: `oc-hand is-${what}` },
     ...(what === "move" ? [line("M7 17l-4 5 4 5M37 17l4 5-4 5", "l go")] : [line(what === "left" ? "M22 8.500C15.500 8.500 12 12.500 12 19v1.500h10Z" : "M22 8.500c6.500 0 10 4 10 10.500v1.500H22Z", "fill go")]),

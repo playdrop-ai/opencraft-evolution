@@ -5,7 +5,7 @@ import * as THREE from "three/webgpu";
 import type { FrameView } from "../../src/contract";
 import { FrameUniforms } from "../../src/render/core/frame-nodes";
 import { profileFor } from "../../src/render/core/quality";
-import { RAYS, raysFor } from "../../src/render/styles/real/bounce";
+import { EFFORT, effortFor } from "../../src/render/styles/real/bounce";
 import { CUT, TALL, billows } from "../../src/render/styles/real/clouds";
 import { DEEP, SHELF } from "../../src/render/styles/real/fluids";
 import { Grass, PLAIN, tuftInSnow, type GrassDeps } from "../../src/render/styles/real/grass";
@@ -70,9 +70,9 @@ describe("what Real spends on growth", () => {
     const phone = mapsOf(profileFor("high", true)), desk = mapsOf(profileFor("high", false));
     expect(phone.near.radius).toBeLessThanOrEqual(14); expect(desk.near.radius).toBe(20);
   });
-  it("sends fewer rays for bounce light once a place is lit, and all of them after a block changed", () => {
-    expect(raysFor(0, 0)).toBe(RAYS.first); expect(raysFor(1e6, 0)).toBe(RAYS.kept); expect(raysFor(1e6, 1)).toBe(RAYS.first);
-    expect(RAYS.kept).toBeLessThanOrEqual(RAYS.first * 0.6);
+  it("looks for bounced light less once a place is lit, whatever happens in it, and half as much on medium settings", () => {
+    expect(effortFor(false, true)).toEqual(EFFORT.first); expect(effortFor(true, true)).toEqual(EFFORT.kept); expect(effortFor(true, false)).toEqual(EFFORT.kept.map((n) => n / 2));
+    EFFORT.kept.forEach((n, i) => { expect(n).toBeLessThanOrEqual(EFFORT.first[i] * 0.6); });
   });
 });
 

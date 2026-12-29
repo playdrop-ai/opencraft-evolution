@@ -5,14 +5,19 @@ what it does and which options it knows. Run them from the project folder, after
 
 | Tool | What it does | Needs |
 | --- | --- | --- |
+| `node tools/listing/gallery.mjs` | Captures the two rows of the README gallery in all four looks. Add `--out <folder>` to preview them. | Local Chrome with WebGPU, FFmpeg |
+| `node tools/light-room.mjs` | Opens and closes a skylight, lights and removes a torch, swaps coloured walls and carries a torch through detail changes. Checks the light received by two white columns and the floor. Add `--webgl2` to test the fallback and `--out captures/light` for screenshots and RGB readings. | Local Chrome with desktop WebGPU or WebGL2 |
+| `node tools/light-room.mjs --cards` | Measures the three upright noon cards before and after tone mapping on WebGPU and WebGL2. Add `--out captures/cards` to save images and readings. | Local Chrome with desktop WebGPU and WebGL2 |
 | `node tools/package.mjs` | Packs the finished game for PlayDrop and checks the limits. `npm run package` does the builds first | |
 | `node tools/rehearse.mjs` | Plays the finished package from `dist/package`, page and room server, inside a pretend PlayDrop | Chrome, a package |
+| `node tools/rehearse.mjs mixed` | Puts three players in one room, switching styles and building on WebGPU and WebGL 2 at the same time | Chrome with WebGPU, a package |
 | `node tools/rehearse.mjs --webkit` | Checks the matching player avatar and both cameras for every look on WebGPU and WebGL 2, plus retries and icons. Install the matching runtime with `node node_modules/playwright-core/cli.js install webkit` | Playwright WebKit, a package |
 | `node tools/rehearse.mjs --firefox` | Checks all four looks, cameras, avatars, texture units and the inventory icon fallback on WebGL 2 at low detail. Install Firefox with `node node_modules/playwright-core/cli.js install firefox`. | Playwright Firefox, a package |
 | `node tools/rehearse.mjs --firefox guest account party invite` | Walks and reloads a solo world, checks every saved edit on another device before play resumes and tests joining friends. Add `--headed` under a virtual display if needed. | Playwright Firefox, WebGL 2, an audio output, a package |
 | `node tools/rehearse.mjs --webkit room party invite` | Exercises joining, reconnecting, saved worlds and returning keyboard focus after a host declines an invitation. A local Colyseus header probe only passes if that page receives room data. | Playwright WebKit, a package |
 | `node tools/play.mjs` | Presses the real buttons in the real game, alone and with friends, and says what worked | Chrome |
 | `node tools/parity.mjs` | Plays the same minute in every look and compares the results | Chrome, macOS |
+| `node tools/gpu-time.mjs --view forest --size 1600x900 --frames 120` | Measures the interval between completed frames and the time spent in each GPU pass at full resolution. Passes can overlap. Use `--out file.json` for the samples. | Chrome with WebGPU timestamp queries |
 | `node tools/memory.mjs` | Says how much memory of the graphics card each look holds once all are warm, and fails above the budget. `--webgl` for the other backend, `--size 1920x1080` | Chrome |
 | `node tools/shot.mjs` | Takes repeatable pictures of the game | Chrome |
 | `node tools/ui-shots.mjs "pack?look=pixel"` | Takes pictures of the pages of the interface at 1920x1080, 844x390 and 390x844, without a world | Chrome |
@@ -25,7 +30,9 @@ what it does and which options it knows. Run them from the project folder, after
 | `node tools/ticks/run.mjs` | Plays small scenes and names the longest single step of the simulation, and who spent it | |
 | `node tools/listen/run.mjs clips` | Renders the sounds, measures them and draws them. Other words listen to music, scenes and whole evenings | Chrome |
 | `node tools/badges/build.mjs` | Draws the fourteen achievement badges | Chrome |
-| `node tools/listing/shoot.mjs` | Takes [all eight screenshots](listing/art.md) from the running game | Chrome, ffmpeg, macOS |
+| `node tools/listing/gallery.mjs` | Repeats the farm and mine in four styles for the README | Chrome, FFmpeg, macOS |
+| `node tools/listing/previews.mjs` | Renders the style cards for the menu, hints and settings | Chrome, FFmpeg, cwebp, macOS |
+| `node tools/listing/shoot.mjs` | Takes [all twelve screenshots](listing/art.md) from the running game | Chrome, ffmpeg, macOS |
 | `node tools/film/film.mjs` | Films the game frame by frame and cuts the trailer, see [its own readme](film/README.md) | Chrome, ffmpeg, macOS |
 | `python3 -I tools/materials/build.py <photos> --scans <scans>` | Makes all photo materials of the Real look again: colour, height, normals, roughness and occlusion of 46 surfaces and 10 sheets of plants. Half an hour on a free machine. `tiles.py` and `cards.py` hold one recipe each; `geo.py` builds leaves, blades, straws and lumps and `blend.py` has Blender draw them from above; `pack.py` writes `public/stuff` and the table of numbers | Python 3 with numpy, opencv, pillow, Blender 4 or later (`BLENDER` names it if it is not in Applications), and the photos named in `docs/CREDITS.md` |
 | `node tools/ground/serve.mjs 5341` | A dev server for the pictures of the Real look that reads every file anew for each page | |

@@ -22,10 +22,10 @@ import { FPS, playerPictures } from "./shot.mjs";
 const FIRST_TICK = 1_200_000;
 const DAY_TICKS = 57_600;
 
-export async function recordTogether(print, name, shot, { folder, size, only, from = 0, to = shot.frames, lang, say = () => undefined }) {
+export async function recordTogether(print, name, shot, { folder, size, only, compact, from = 0, to = shot.frames, lang, say = () => undefined }) {
   const began = Date.now(), fresh = `${folder}.new`, since = () => `${((Date.now() - began) / 1000).toFixed(1)} s`;
   await rm(fresh, { recursive: true, force: true }); await mkdir(fresh, { recursive: true });
-  const take = new Take(fresh, size), logs = shot.players.map(() => []), digests = shot.players.map(() => createHash("sha1"));
+  const take = new Take(fresh, size, compact), logs = shot.players.map(() => []), digests = shot.players.map(() => createHash("sha1"));
   const web = await servePrint(print, recorder(take, fresh));
   // If a renderer stops responding mid-capture, close our browser so the caller can retry.
   let rooms, browser, alarm, stalled;

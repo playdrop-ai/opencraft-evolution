@@ -25,7 +25,7 @@ const JUMP = Math.cos(0.006);
 const BODY_UP = 1.5, BODY = 3;
 
 /** The player's own body, which first person hides. The same rule as the layer that draws the bodies. */
-function ownBody(frame: FrameView): number {
+export function ownBody(frame: FrameView): number {
   let id = NaN, least = 1.4;
   if (frame.firstPerson) for (const a of frame.actors) if (a.kind === "maker") { const d = Math.hypot(a.x - frame.camera.x, a.z - frame.camera.z); if (d < least) { least = d; id = a.id; } }
   return id;

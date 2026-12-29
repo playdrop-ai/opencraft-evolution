@@ -35,6 +35,14 @@ export class ProfileRig {
     if (avatar.level > 1) {
       // Keep finger chains, so a bare hand closes around an equipped tool.
       avatar.object.traverseVisible((node) => {
+        // The kit stores its arm joints in the bind pose. Its presented neutral
+        // pose can raise a wrist by over a tenth of a metre. Use the same pose
+        // for the elbow and wrist as for their vertices and the finger joints.
+        const part = names.get(shortName(node.name));
+        if (avatar.level === 5 && part && /^(arm|forearm|hand)[LR]$/.test(part)) {
+          const i = this.joint.get(part);
+          if (i !== undefined) this.bones[i].at = point(node.getWorldPosition(new THREE.Vector3()));
+        }
         if (!fingerOf(node.name) || this.joint.has(node.name) || !node.parent) return;
         this.joint.set(node.name, this.bones.length);
         this.bones.push({
@@ -52,6 +60,61 @@ export class ProfileRig {
       if (known !== undefined) return known;
     }
     return this.joint.get("head")!;
+  }
+}
+
+/**
+ * A glove may bind the whole end of a finger to the middle joint, even with
+ * a working tip in the skeleton. Split those weights once when fitting it.
+ * Only a chain with no weighted tip is eligible. Keep every other joint's
+ * share, the total of 255 and the artist's original neutral pose.
+ */
+export class GloveTips {
+  private readonly ends: { middle: number; tip: number; slots: number[] }[] = [];
+  private readonly slots: number[][] = [];
+  private readonly used = new Uint8Array(256);
+
+  constructor(private readonly bones: readonly FileBone[]) {
+    bones.forEach(({ name, parent }, tip) => {
+      const f = fingerOf(name), middle = parent >= 0 && fingerOf(bones[parent].name);
+      if (f?.link !== 2 || !middle || middle.link !== 1) return;
+      const slots: number[] = [];
+      this.slots[parent] = slots;
+      this.ends.push({ middle: parent, tip, slots });
+    });
+  }
+
+  /** Slot with most weight on each vertex, while the profile is being fitted. */
+  add(joints: Uint8Array, slot: number): void {
+    const bone = joints[slot];
+    this.slots[bone]?.push(slot);
+    this.used[bone] = 1;
+  }
+
+  fit(joints: Uint8Array, weights: Uint8Array, positions: Float32Array): void {
+    const p = new THREE.Vector3();
+    for (const { middle, tip, slots } of this.ends) {
+      if (this.used[tip] || !slots.length) continue;
+      const end = new THREE.Vector3(...this.bones[tip].at);
+      const axis = end.clone().sub(new THREE.Vector3(...this.bones[middle].at));
+      const radius = Math.min(0.008, axis.length() * 0.4);
+      if (radius < 0.001) continue;
+      axis.normalize();
+      for (const slot of slots) {
+        const start = slot - slot % 4, distance = p.fromArray(positions, start / 4 * 3).sub(end).dot(axis);
+        if (distance <= -radius) continue;
+        let to = -1;
+        for (let i = start; i < start + 4; i++) {
+          if (joints[i] === tip) { to = i; break; }
+          if (weights[i] === 0) to = i;
+        }
+        if (to === -1) continue;
+        const share = Math.round(weights[slot] * THREE.MathUtils.smoothstep(distance, -radius, radius));
+        joints[to] = tip;
+        weights[to] += share;
+        weights[slot] -= share;
+      }
+    }
   }
 }
 

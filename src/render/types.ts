@@ -13,6 +13,7 @@
  */
 import type * as THREE from "three/webgpu";
 import type { FrameView, RegionMesh, StyleId, Tier, Vec3, WorldView } from "../contract";
+import type { Tones } from "./core/far-tile";
 
 /** A TSL node. three's node typings are too narrow for chained maths, so styles pass nodes around as this. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -24,6 +25,8 @@ export interface RenderCaps {
   compute: boolean;
   /** True when the canvas really runs in extended range. Only the Real style should write above 1. */
   hdr: boolean;
+  /** Live display range for an extended canvas moved between screens. */
+  hdrDisplay?: Pick<MediaQueryList, "matches">;
   mobile: boolean;
   maxTextureSize: number;
   /** When available, the device can sample compressed character maps at their original resolution. */
@@ -68,7 +71,7 @@ export interface FrameNodes {
   cameraPos: N;       // vec3, world
   viewDistance: N;    // float, blocks
   resolution: N;      // vec2, pixels of the style's render size
-  /** 0..1 flash of Waylamp lighting and similar events; styles may add it to ambient. */
+  /** vec3 linear radiance from a Waylamp or post lamp wave. Styles can add it to ambient light. */
   pulse: N;
   /** vec4: the block being dug (world cell x, y, z) and its dig progress 0..1. Progress 0 means none. */
   dig: N;
@@ -231,9 +234,9 @@ export interface RenderContext {
    * its own camera for full-screen passes. three's built-in shadow maps are not covered; draw one frame for those.
    * `worn` is one material for all of them, as movable things wear in a shadow map; the scene may be drawn meanwhile.
    */
-  compile(objects: readonly THREE.Object3D[], scene: THREE.Scene | null, target: THREE.RenderTarget | null, camera?: THREE.Camera, worn?: THREE.Material): Promise<void>;
+  compile(objects: readonly THREE.Object3D[], scene: THREE.Scene | null, target: THREE.RenderTarget | null, camera?: THREE.Camera, worn?: THREE.Material, progress?: (done: number) => void): Promise<void>;
   /** `compile` for one of every kind of drawable in a scene, including overlays, particles and SceneLayers. */
-  compileScene(scene: THREE.Scene, target: THREE.RenderTarget | null): Promise<void>;
+  compileScene(scene: THREE.Scene, target: THREE.RenderTarget | null, progress?: (done: number) => void): Promise<void>;
 }
 
 export interface StyleOutput {
@@ -266,8 +269,13 @@ export interface StyleRenderer {
   readonly ownAimMarks?: boolean;
   /** A material of the style's own for the land beyond the blocks. `tone`: what core/far-land.ts holds for every corner; `light`: vec4 as in ObjectLook. */
   farMaterial?(tone: N, light: N): THREE.Material;
+  /** The style's own colours for that land where it is round (core/far-round.ts). Left out, it has those of the drawings. */
+  readonly farTones?: Tones;
   /** Scene that core adds overlays, particles, drops and SceneLayers to. */
   readonly scene: THREE.Scene;
+
+  /** Additional draws to split across the invisible WebGL2 warm-up. */
+  warmScenes?(): readonly THREE.Object3D[];
 
   /** Build the scene, materials and targets. Keep each call short; no drawing here. */
   create(ctx: RenderContext): void | Promise<void>;

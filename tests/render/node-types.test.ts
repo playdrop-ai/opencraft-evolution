@@ -1,6 +1,6 @@
 /** Shader text written by three, with and without our memory for node types. Runs without a graphics card. */
 import * as THREE from "three/webgpu";
-import { beforeAll, expect, it } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
 import { decodeTerrain, swayPosition } from "../../src/render/core/decode";
 import { rememberNodeTypes } from "../../src/render/core/node-types";
 import { Fn, If, float, mix, select, sin, vec3, vec4 } from "../../src/render/core/tsl";
@@ -34,6 +34,31 @@ beforeAll(() => {
   proto.getNodeType = function (...a) { worked++; return work.apply(this, a); };
   for (const webgl of shaders) before.push([write(short, webgl), write(middle, webgl)]);
   rememberNodeTypes();
+});
+
+it("indexes nodes by identity per builder and preserves the order of hash registration", () => {
+  const builder = (): THREE.NodeBuilder => Object.assign(Object.create(THREE.NodeBuilder.prototype), { nodes: [], hashNodes: {} });
+  const first = builder(), next = builder(), scans = vi.spyOn(first.nodes, "includes");
+  const a = float(13), b = float(17), seed = float(19);
+  // Equal hashes are not equal nodes. A revisit must not replace the last registration.
+  const hash = vi.spyOn(a, "getHash").mockReturnValue("same");
+  const other = vi.spyOn(b, "getHash").mockReturnValue("same");
+  try {
+    first.nodes.push(seed);
+    for (const node of [seed, a, b, a, b, a]) first.addNode(node);
+    next.addNode(a);
+    expect(scans).not.toHaveBeenCalled();
+    expect(first.nodes).toEqual([seed, a, b]);
+    expect(next.nodes).toEqual([a]);
+    expect(first.getNodeFromHash("same")).toBe(b);
+    expect(next.getNodeFromHash("same")).toBe(a);
+    expect(hash).toHaveBeenCalledTimes(2);
+    expect(other).toHaveBeenCalledTimes(1);
+  } finally {
+    scans.mockRestore();
+    hash.mockRestore();
+    other.mockRestore();
+  }
 });
 
 it("changes no letter of a shader, in WebGPU and in WebGL 2", () => {

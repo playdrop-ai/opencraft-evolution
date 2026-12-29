@@ -85,6 +85,18 @@ describe("things on the ground", () => {
 
 describe("an arrow somebody paid for", () => {
   const arrow = { item: "arrow", y: FLOOR + 5, z: 0.5, vx: 40, vy: 4, vz: 0, damage: 2, light: false, weight: 12, keep: true }, lying = (sim: Sim) => sim.drops.filter((d) => d.item === "arrow").reduce((n, d) => n + d.count, 0);
+  it("shows the velocity of a shot and clears it when the same view is reused for a loose arrow", () => {
+    const sim = newSim(new FakeWorld());
+    sim.addShot({ ...arrow, x: 12, from: sim.player.id });
+    expect(sim.view(0).drops[0].flight).toEqual([40, 4, 0]);
+    run(sim, 3);
+    const s = sim.shots[0];
+    expect(sim.view(.5).drops[0].flight).toEqual([s.vx, s.vy, s.vz]);
+    sim.shots.length = 0;
+    lay(sim, "arrow");
+    expect(sim.view(0).drops[0].flight).toBeUndefined();
+  });
+
   it("lies where it leaves the land that is there, and falls once somebody comes for it", () => {
     const world = new FakeWorld(), sim = newSim(world); world.loaded = (x) => x < 32;
     sim.addShot({ ...arrow, x: 20.5, from: sim.player.id }); sim.addShot({ ...arrow, x: 20.5, keep: undefined, from: sim.player.id }); sim.addShot({ ...arrow, x: 20.5, item: "glow_arrow", light: true, from: sim.player.id });

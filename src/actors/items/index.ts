@@ -59,7 +59,7 @@ const cut = (tile: () => Tile, turn: IconCut["turn"], at: readonly [number, numb
 /** Where each drawing is taken hold of. */
 const GRASP: Partial<Record<ToolKind, readonly [number, number]>> = { rod: [3.5, 3.5], sword: [3.4, 3.4], shovel: [5.2, 5.2], hoe: [4.6, 4.6], pickaxe: [4.4, 4.4], axe: [4.4, 4.4], grapple: [7, 6], glider: [8, 5], shears: [4, 4], flint_and_steel: [7, 6] };
 /** Goods by a handle: they lie in the fist like a tool, and their drawings run up a diagonal. */
-const SHAFTS: Readonly<Record<string, readonly [number, number]>> = { stick: [6, 6], bone: [5, 5], arrow: [6.5, 6.5], glow_arrow: [6.5, 6.5] };
+const SHAFTS: Readonly<Record<string, readonly [number, number]>> = { stick: [6, 6], bone: [5, 5], arrow: [7.5, 8.5], glow_arrow: [7.5, 8.5] };
 /**
  * Toon: a texel of a painted thing in the hand, and how much of its painted depth it has. Its people have slim arms and small
  * fists, where Pixel holds a texel as large as one of its sleeves. What lies on a palm is about 25 cm across.
@@ -67,11 +67,11 @@ const SHAFTS: Readonly<Record<string, readonly [number, number]>> = { stick: [6,
 const TOON: Readonly<Record<string, readonly [texel: number, deep: number, at?: readonly [number, number], yaw?: number]>> = {
   rod: [0.047, 0.8], pickaxe: [0.031, 0.85], axe: [0.031, 0.85], shovel: [0.031, 0.85], hoe: [0.031, 0.85], sword: [0.033, 0.8], bow: [0.0575, 0.7], shield: [0.048, 0.6], glider: [0.045, 1], grapple: [0.029, 1], shears: [0.027, 1], flint_and_steel: [0.024, 1],
   carrot: [0.0138, 1, [2.6, 2.1], 0.14], roast_carrot: [0.0138, 1, [2.6, 2.1], 0.14],
-  torch: [0.028, 1], stick: [0.03, 0.9], bone: [0.027, 1], arrow: [0.032, 0.9],
+  torch: [0.028, 1], stick: [0.03, 0.9], bone: [0.027, 1], arrow: [0.032, 0.9, [8, 8]],
   // These hang from the fist by the ring and by the bail. A fist turns what hangs from it sideways, so they are painted on the side that then looks at the eye.
   lantern: [0.022, 1, [8, 3.4], 1.85], bucket: [0.024, 0.9, [8, 3], 1.85],
 };
-const toonSize = (kind: string, block: boolean, cut: IconCut): Omit<NonNullable<IconCut["painted"]>, "name"> => { const [texel, deep, at = cut.at, yaw = 0] = TOON[kind] ?? [cut.texel * (block ? 0.88 : 0.8), 1]; return { texel, deep, at, yaw, lies: kind === "arrow" }; };
+const toonSize = (kind: string, block: boolean, cut: IconCut): Omit<NonNullable<IconCut["painted"]>, "name"> => { const [texel, deep, at = cut.at, yaw = 0] = TOON[kind] ?? [cut.texel * (block ? 0.88 : 0.8), 1]; return { texel, deep, at, yaw }; };
 const cache = new Map<string, ItemModel>();
 const wing = (): ItemModel => ({ key: "wing", grip: "tool", sculpt: { key: "item:wing", bones: ONE, groups: T.wing(), voxel: 1 / 24, cell: 0.02, texel: 1 / 16, scale: 0.6 }, drop: { zoom: 1, mid: [0, 0, 0], turn: [0, 0, 0] }, held: { at: [0, 0, 0], turn: [0, 0, 0], zoom: 1, foot: [0, 0, 0] } });
 
@@ -99,7 +99,7 @@ function make(key: string): ItemModel {
   if (key === "torch") return model("tool", T.torch(), {}, { zoom: 0.8, mid: [0, 0.1, 0], turn: [0, 0, 0] }, { voxel: 1 / 48, icon: cut(() => tileOf("torch"), "front", [8, 3.2], 0.048, 2) });
   if (key in SHAFTS && GOODS[key]) {
     const arrow = key.endsWith("arrow");
-    return model("tool", GOODS[key](), arrow ? { turn: [-Math.PI / 2, 0, 0], zoom: 0.9 } : {}, { zoom: 0.8, mid: arrow ? [0, 0, 0] : [0, 0.1, 0], turn: arrow ? [-Math.PI / 4, BROAD, 0] : leans }, { voxel: 1 / 56, slim: true, icon: { ...cut(() => tile!, "haft", SHAFTS[key], arrow ? 0.044 : 0.036) } });
+    return model("tool", GOODS[key](), arrow ? { turn: [-Math.PI / 2, 0, 0], zoom: 0.9 } : {}, { zoom: 0.8, mid: arrow ? [0, 0, 0] : [0, 0.1, 0], turn: arrow ? [-Math.PI / 4, BROAD, 0] : leans }, { voxel: 1 / 56, slim: true, icon: { ...cut(() => tile!, arrow ? "shaft" : "haft", SHAFTS[key], arrow ? 0.044 : 0.036) } });
   }
   const boxes = block ? boxesOf(key) : null;
   if (block && boxes && block.key !== "lantern") {

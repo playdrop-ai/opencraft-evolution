@@ -98,8 +98,8 @@ class VoxelStyle implements StyleRenderer {
   async warm(progress: (done: number) => void): Promise<void> {
     const { ctx } = this;
     await ctx.compile(this.heaven.children, this.heaven, this.far);
-    await ctx.compileScene(this.scene, this.solid);
-    progress(0.6);
+    progress(0.08);
+    await ctx.compileScene(this.scene, this.solid, (p) => progress(0.08 + p * 0.52));
     // Each crop stage and each limb used to wait a separate turn for a pipeline
     // shared by the whole row or outfit. Keep layer membership in the key so
     // a non-casting copy can never displace the copy the light actually sees.

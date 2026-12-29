@@ -13,6 +13,7 @@ export function objectMaterial(look: ObjectLook, nodes: FrameNodes): THREE.Mater
   const m = new THREE.MeshStandardNodeMaterial(), solid = look.opacity === undefined || look.opacity >= 1;
   m.name = `real-object${solid ? "" : "-veil"}`;
   if (look.diffuseOnly) m.userData.diffuseOnly = true;
+  m.userData.loose = true; // No face of a block: light.ts asks for its light where it stands.
   const light: N = look.lightNode ?? perObject(OPEN.clone(), (o) => (o.userData.light as THREE.Vector4 | undefined) ?? OPEN);
   const hurt: N = perObject(0, (o) => (o.userData.hurt as number | undefined) ?? 0);
   const hex = typeof look.color === "number" ? `#${look.color.toString(16).padStart(6, "0")}` : look.color;
@@ -23,7 +24,8 @@ export function objectMaterial(look: ObjectLook, nodes: FrameNodes): THREE.Mater
     if (look.vertexColors) paint = paint.mul(vec4(vertexColor().rgb, 1));
     paint = paint.toVar();
     // The same step from paint to matter as the ground takes, plus a trace of unevenness so skin and cloth are not plastic.
-    const grain = fract(positionWorld.dot(vec3(12.9, 78.2, 37.7)).sin().mul(43758.5)).sub(0.5).mul(0.03);
+    // It stands still in the world, so on one's own hands, which bring a grain of their own, it would crawl over the skin at every step.
+    const mine = (look as { actor?: { own?: N } }).actor?.own, grain = fract(positionWorld.dot(vec3(12.9, 78.2, 37.7)).sin().mul(43758.5)).sub(0.5).mul(mine ? mine.oneMinus().mul(0.03) : 0.03);
     const matter = mix(paint.rgb.mul(metal > 0.4 ? 1 : 0.72), vec3(0.5, 0.03, 0.02), hurt.mul(0.6));
     const view = normalize(transformNormalToView(normalLocal)).mul(look.doubleSided ? faceDirection : 1), n = normalize(view.x.mul(row(0)).add(view.y.mul(row(1))).add(view.z.mul(row(2)))).toVar();
     cell.sky.assign(light.x); cell.lamp.assign(light.yzw); cell.open.assign(1); cell.thin.assign(solid ? (look.doubleSided ? 0.18 : 0.04) : 0.5); cell.relief.assign(1);

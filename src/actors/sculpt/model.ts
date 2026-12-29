@@ -117,12 +117,12 @@ export interface IconCut {
   texel: number;
   /** The place of the drawing that lies at the origin, in texels from its left lower corner. */
   at: readonly [number, number];
-  /** "haft": the diagonal of the drawing becomes +Y and its upper left side +Z. "side": right becomes +Z. "front": as it is drawn, looking along +Z. */
-  turn: "haft" | "side" | "front";
+  /** "haft": the diagonal of the drawing becomes +Y and its upper left side +Z. "shaft": the diagonal becomes +Z. "side": right becomes +Z. "front": as it is drawn, looking along +Z. */
+  turn: "haft" | "shaft" | "side" | "front";
   /** Texels it is thick. */
   thick: number;
   /** Toon: the painting of its own that it is cut out of there (src/art/styles/toon-things.ts), the size of a texel for the smaller hands of that look, how much of its painted depth it has, where it is held, and how far it is turned about its upright axis. */
-  painted?: { name: string; texel: number; deep: number; at: readonly [number, number]; yaw: number; lies: boolean };
+  painted?: { name: string; texel: number; deep: number; at: readonly [number, number]; yaw: number };
   /** Share of the second bone, for a string that is drawn. Counted from the lower left corner of the drawing. */
   pull?(x: number, y: number): number;
 }

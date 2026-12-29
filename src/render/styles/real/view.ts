@@ -1,6 +1,6 @@
 /** The style's own camera: core's camera plus a sub-pixel shift, and the numbers full-screen passes need from it. */
 import * as THREE from "three/webgpu";
-import { screenUV, select, uniform, vec2, vec3, vec4, type N } from "./tsl";
+import { clamp, float, max, min, packHalf2x16, screenUV, select, uint, uniform, unpackHalf2x16, vec2, vec3, vec4, type N } from "./tsl";
 
 const halton = (i: number, base: number): number => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / base)) { f /= base; r += f * (i % base); } return r; };
 
@@ -9,14 +9,29 @@ const before = uniform(new THREE.Matrix4());
 /** Where a world point was in the last picture, or far outside of it for what lay behind that camera. */
 const placeBefore = (world: N): N => { const p = (before as N).mul(vec4(world, 1)).toVar(); return select(p.w.greaterThan(1e-3), vec2(p.x.div(p.w).mul(0.5).add(0.5), p.y.div(p.w).mul(-0.5).add(0.5)), vec2(-9)); };
 /**
- * What a body adds to the movement of the camera, in shares of the picture. The land writes 0. A body never does, not even
- * one that stands still, so the average can tell the two apart.
+ * Beside its colour the solid world leaves two half floats a pixel, for two readers. Steadying asks how far a body has gone by itself. The short shadows ask which
+ * share of the light that is not soft comes from the sun or the moon, for they may take that and nothing else: a torch shines on in the shade of a pebble.
+ *
+ * The sky leaves 0 and 0. What stands still leaves a mark, farther than anything can go within one picture, and the share. A body needs both numbers for its
+ * way, which it never leaves at 0, not even when it stands. Of the ten binary digits that a half float has, it gives the last three of each to the share.
  */
-const BODY = 1 / 8192;
-export const ownWay = (was: N, is: N): N => placeBefore(was).sub(placeBefore(is)).add(BODY);
-/** What the bent land writes there: farther than anything can go within one picture. The short shadows ask for it. */
-export const LAND = 8;
-export const readWay = (stored: N): { body: N; way: N } => { const body = stored.x.notEqual(0).or(stored.y.notEqual(0)).and(stored.x.lessThan(LAND / 2)).toVar(); return { body, way: select(body, stored.xy.sub(BODY), vec2(0)) }; };
+const BODY = 1 / 8192, STILL = 8, LAND = 16, FURTHEST = 3;
+/** The digits that hold the share, and half of what they are worth, which rounds the way. */
+const DIGITS = 0x00070007, ROUND = 0x00040004;
+/** Smaller numbers than this a graphics card may take for 0, and the digits would go with them. */
+const LEAST = 1 / 16384, apart = (x: N): N => select(x.lessThan(0), min(x, -LEAST), max(x, LEAST));
+
+/** What a still surface leaves. `land`: the bent land, which the short shadows treat in a way of its own. */
+export const stillWay = (sun: N, land: boolean): N => vec2(land ? LAND : STILL, sun);
+/** What a body leaves: its way on top of that of the camera, in shares of the picture. More than a whole picture is all the same, for nothing of it was seen before. */
+export const ownWay = (was: N, is: N, sun: N): N => {
+  const way = clamp(placeBefore(was).sub(placeBefore(is)), -FURTHEST, FURTHEST).add(BODY).toVar(), share = uint(clamp(sun, 0, 1).mul(63).add(0.5)).toVar();
+  return unpackHalf2x16(packHalf2x16(vec2(apart(way.x), apart(way.y))).add(uint(ROUND)).bitAnd(uint(~DIGITS >>> 0)).bitOr(share.bitAnd(uint(7))).bitOr(share.shiftRight(uint(3)).shiftLeft(uint(16))));
+};
+export const readWay = (stored: N): { body: N; way: N } => { const body = stored.x.notEqual(0).or(stored.y.notEqual(0)).and(stored.x.lessThan(STILL / 2)).toVar(); return { body, way: select(body, unpackHalf2x16(packHalf2x16(stored.xy).bitAnd(uint(~DIGITS >>> 0))).sub(BODY), vec2(0)) }; };
+/** Share of the sun or the moon in the light of a pixel that is not soft light, 0 to 1. */
+export const sunIn = (stored: N): N => { const held = packHalf2x16(stored.xy).bitAnd(uint(DIGITS)).toVar(); return select(stored.x.lessThan(STILL / 2), float(held.bitOr(held.shiftRight(uint(13))).bitAnd(uint(63))).div(63), stored.y); };
+export const isLand = (stored: N): N => stored.x.greaterThan((STILL + LAND) / 2);
 
 export class View {
   readonly camera = new THREE.PerspectiveCamera();
@@ -58,6 +73,8 @@ export class View {
 
   /** Metres along the view axis for a stored depth. */
   metres(depth: N): N { const { x: near, y: far } = this.planes as N; return near.mul(far).div(far.sub(far.sub(near).mul(depth))); }
+  /** The other way round: the depth that is stored for so many metres. Over the picture of a plane it changes evenly, which metres do not. */
+  depth(metres: N): N { const { x: near, y: far } = this.planes as N; return far.mul(metres.sub(near)).div(far.sub(near).mul(metres)); }
   /** View ray through a point of the picture, one metre deep. */
   ray(at: N = screenUV): N { const p = at.add(this.shift).mul(2).sub(1); return vec3(p.x.mul((this.spread as N).x), p.y.mul((this.spread as N).y).negate(), -1); }
   place(at: N, metres: N): N { return this.ray(at).mul(metres); }

@@ -108,15 +108,21 @@ export class HandFeel {
 
 export interface DropMemory { /** Which way it was turned when it came into view. */ yaw: number; x: number; y: number; z: number; time: number; air: number; seen: number; last: { m: Float32Array; ready: boolean } }
 /** A dropped thing never lies edge-on to whoever comes upon it: it shows its broad side, turned a little its own way. */
-export const newDrop = (d?: DropView, eye?: { x: number; z: number }): DropMemory => {
+export const newDrop = (d?: DropView, eye?: { x: number; z: number }, bones = 1): DropMemory => {
   const own = ((d?.id ?? 0) * 0.618034) % 1;
-  return { yaw: d && eye ? Math.atan2(eye.x - d.x, eye.z - d.z) + (own < 0.5 ? -0.25 - own * 1.1 : 0.25 + (own - 0.5) * 1.1) : own * Math.PI * 2, x: 0, y: 0, z: 0, time: -1, air: 0, seen: -1, last: memory(1) };
+  return { yaw: d && eye ? Math.atan2(eye.x - d.x, eye.z - d.z) + (own < 0.5 ? -0.25 - own * 1.1 : 0.25 + (own - 0.5) * 1.1) : own * Math.PI * 2, x: 0, y: 0, z: 0, time: -1, air: 0, seen: -1, last: memory(bones) };
 };
 /** How high above the ground the middle of a thing hangs, and how many copies of it a stack shows. */
 const HANGS = 0.27;
 export const copiesOf = (count = 1): number => (count > 32 ? 4 : count > 16 ? 3 : count > 1 ? 2 : 1);
 /** Things on the ground hang a little above it, turn slowly and bob. In flight they tumble. A stack shows some copies, `copy` tells which. */
 export function placeDrop(d: DropView, m: DropMemory, time: number, item: ItemModel, copy = 0): Placed {
+  if (d.flight) {
+    // The shaft is modelled along +Z. Keep its centre on the simulated path,
+    // including steep shots whose feathers are closest to the eye.
+    const [x, y, z] = d.flight;
+    return { place: [d.x, d.y, d.z], spin: eulerQ(-Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0), zoom: item.drop.zoom };
+  }
   const dt = m.time < 0 ? 0 : time - m.time, speed = dt > 1e-4 ? Math.hypot(d.x - m.x, d.y - m.y, d.z - m.z) / dt : 0;
   if (dt > 1e-4) m.air += (Math.min(1, Math.max(0, (speed - 3) / 4)) - m.air) * Math.min(1, dt * 14);
   if (dt > 1e-4 || m.time < 0) { m.x = d.x; m.y = d.y; m.z = d.z; m.time = time; }

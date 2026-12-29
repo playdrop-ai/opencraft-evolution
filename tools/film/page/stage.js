@@ -86,6 +86,9 @@ export class Stage {
           window.cancelAnimationFrame = cancel;
         }
       } else await styles.prepare(id);
+      // The avatar wardrobe loads independently of the creature and item orders.
+      // Start the first pose only once the arm and hand mesh for this style is present.
+      await app.actors.ready(id);
       await this.dressed();
       looks = [id];
       for (let i = 0; i < 2; i++) clock.pass(0);

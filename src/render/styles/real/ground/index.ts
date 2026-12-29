@@ -14,6 +14,9 @@ import type { QualityProfile, RenderContext, TerrainVertex } from "../../../type
 import type { Sky } from "../sky";
 import { Stuff } from "../stuff";
 import { drawCracks } from "../cracks";
+import type { KeyLamps } from "../key-lamp";
+import type { Leads } from "../lead";
+import { strikeAt } from "../strike";
 import { paintLamps } from "../lamp-paint";
 import type { LookTables } from "../looks";
 import { useCell } from "../surface";
@@ -61,10 +64,12 @@ export class Ground {
   private readonly uniforms = groundUniforms();
   private readonly reach: N = uniform(12);
   private readonly materials: THREE.Material[] = [];
+  /** Who tells from where the soft light of caves comes, where that is known. To be set before anything is compiled. */
+  leads: Leads | null = null;
   form: GroundForm;
 
-  constructor(private readonly ctx: RenderContext, scene: THREE.Scene, noise: THREE.Texture, sky: Sky, looks: LookTables, shadow: boolean, frame: N | null = null) {
-    const q = ctx.quality, steps = q.reliefDistance <= 0 ? 0 : q.mobile || q.tier === "low" ? 6 : q.tier === "high" ? 12 : 9;
+  constructor(private readonly ctx: RenderContext, scene: THREE.Scene, noise: THREE.Texture, sky: Sky, looks: LookTables, shadow: boolean, frame: N | null = null, lamps: KeyLamps | null = null) {
+    const q = ctx.quality, steps = q.reliefDistance <= 0 ? 0 : q.mobile || q.tier === "low" ? 6 : q.tier === "high" ? 12 : 9, key = steps > 0 && lamps ? lamps : undefined;
     this.form = firstForm(); this.uniforms.form.value = this.form === "b" ? 1 : 0;
     // Both desktop backends stream a small set of 1K layers on large High canvases.
     // Every other surface, and every phone, uses the same smaller base maps.
@@ -72,19 +77,20 @@ export class Ground {
     this.table = new MatterTable(this.stuff);
     this.meadow = new Meadow({ nodes: ctx.nodes, noise, terrain: ctx.terrain, ground: this.uniforms }, q);
     this.crowns = new Crowns({ sun: sky.lightDir, nodes: ctx.nodes, noise, terrain: ctx.terrain, ground: this.uniforms, stuff: this.stuff, frame }, q);
-    this.plants = new Plants({ nodes: ctx.nodes, terrain: ctx.terrain, ground: this.uniforms, stuff: this.stuff }, q);
+    this.plants = new Plants({ nodes: ctx.nodes, noise, terrain: ctx.terrain, ground: this.uniforms, stuff: this.stuff }, q);
     const marks = { nodes: ctx.nodes, noise };
     this.made = new Made({
-      vertex: ctx.terrain.vertex, nodes: ctx.nodes, noise, sky, stuff: this.stuff, reach: this.reach,
-      dig: (color, open, normal, rough, ...at) => drawCracks(marks, ownerCell(ctx.terrain.vertex), color, open, normal, rough, ...at), lamps: (...what) => paintLamps(ctx.terrain.vertex, ...what),
+      buffered: ctx.caps.backend === "webgpu" && !!this.stuff.detail,
+      vertex: ctx.terrain.vertex, nodes: ctx.nodes, noise, sky, stuff: this.stuff, reach: this.reach, key,
+      dig: (color, open, normal, rough, face, wp, patch, fine, depth) => drawCracks(marks, ownerCell(ctx.terrain.vertex), color, open, normal, rough, face, wp, patch, fine, undefined, depth), lamps: (...what) => paintLamps(ctx.terrain.vertex, ...what),
     }, steps === 0 ? 0 : Math.max(5, steps - 3));
     if (this.stuff.detail) this.nearby = new Nearby(this.made.table);
     this.made.table.paint(looks.mean); this.feet = new Footing(ctx.terrain);
     const make = (kind: "near" | "far"): THREE.Material => {
       const m = new THREE.MeshStandardNodeMaterial(), v = sheetVertex(kind, this.uniforms); m.name = `real-ground-${kind}`; m.fog = false;
       m.positionNode = v.local; m.vertexNode = v.clip;
-      m.colorNode = shadeGround({ maps: this.stuff, table: this.table.texture, noise, sky, nodes: ctx.nodes, ground: this.uniforms, reach: this.reach, blades: this.meadow.reach, dig: kind === "near" ? (color, open, normal, rough, face, wp, patch, fine, own, share) => drawCracks(marks, own, color, open, normal, rough, face, wp, patch, fine, share) : undefined }, v.pixel, kind === "near", kind === "near" ? steps : 0);
-      useCell(m, ctx.nodes, true, undefined, true); this.materials.push(m); return m;
+      m.colorNode = shadeGround({ maps: this.stuff, table: this.table.texture, noise, sky, nodes: ctx.nodes, ground: this.uniforms, reach: this.reach, blades: this.meadow.reach, key, leads: () => this.leads, dig: kind === "near" ? (color, open, normal, rough, face, wp, patch, fine, own, share, depth) => drawCracks(marks, own, color, open, normal, rough, face, wp, patch, fine, share, depth) : undefined }, v.pixel, kind === "near", kind === "near" ? steps : 0);
+      m.userData.keyLamp = kind === "near" && !!key; useCell(m, ctx.nodes, true, undefined, true); this.materials.push(m); return m;
     };
     const cast = (): THREE.Material => {
       const m = new THREE.NodeMaterial(), v = sheetVertex("shadow", this.uniforms); m.name = "real-ground-shadow"; m.lights = m.fog = false; m.positionNode = v.local; m.vertexNode = v.clip; m.colorNode = vec4(0, 0, 0, 1); m.colorWrite = false;
@@ -106,7 +112,9 @@ export class Ground {
   /** Brings the photo materials, and is through when those of the ground are there. The others follow while the game runs. */
   async load(progress?: (done: number) => void): Promise<void> { const need = groundTiles(); void this.stuff.load({ first: [...need, "oak_leaves", "oak_boughs", "birch_boughs", "spruce_boughs"], progress }); await this.stuff.when(...need); }
   footing(x: number, y: number, z: number): number { return this.feet.under(x, y, z, this.uniforms.form.value as number); }
-  update(frame: FrameView, camera: THREE.PerspectiveCamera, inside: boolean): void { this.sheets.update(frame, camera, this.ctx.quality.viewDistance, inside); this.meadow.update(frame, camera); this.crowns.update(frame, camera, this.ctx.quality.viewDistance); this.plants.update(frame, camera);
+  update(frame: FrameView, camera: THREE.PerspectiveCamera, inside: boolean): void {
+    strikeAt(this.ctx.nodes).tell(frame, camera, this.ctx.world);
+    this.sheets.update(frame, camera, this.ctx.quality.viewDistance, inside); this.meadow.update(frame, camera); this.crowns.update(frame, camera, this.ctx.quality.viewDistance); this.plants.update(frame, camera);
     if (this.ctx.world && this.nearby && this.stuff.detail?.full) {
       this.stuff.detail.tend(this.nearby.find(this.ctx.world, camera.position, performance.now(), frame.target));
     }

@@ -5,7 +5,6 @@
  */
 import * as THREE from "three/webgpu";
 import { describe, expect, it } from "vitest";
-import { uniform } from "../../src/render/core/tsl";
 import { BounceVolume } from "../../src/render/styles/real/bounce";
 import { buildLooks } from "../../src/render/styles/real/looks";
 import type { RenderContext } from "../../src/render/types";
@@ -23,7 +22,8 @@ function walks(text: string): string[] {
 }
 
 describe("the light tracer of Real", () => {
-  const volume = new BounceVolume({ world: null, renderer: {} } as unknown as RenderContext, skyOn(new THREE.DataTexture(new Uint8Array(4), 1, 1)), buildLooks().mean, uniform(1), true), found = walks(computeText((volume as any).slice));
-  it("walks for the ray, for the sun on what it met, and for each lamp", () => { expect(found).toHaveLength(3); });
-  it("chooses the next cell for each direction on its own", () => { for (const body of found) expect(body).not.toMatch(/\ball\(/); });
+  const volume = new BounceVolume({ world: null, renderer: {} } as unknown as RenderContext, skyOn(new THREE.DataTexture(new Uint8Array(4), 1, 1)), buildLooks().mean, true), text = (["faces", "rooms"] as const).map((k) => computeText((volume as any).relight[k]));
+  it("walks once for all kinds of rays, on faces and in open cells", () => { for (const t of text) expect(walks(t)).toHaveLength(1); });
+  it("chooses the next cell for each direction on its own", () => { for (const body of text.flatMap(walks)) expect(body).not.toMatch(/\ball\(/); });
+  it("gets along with the eight buffers that every graphics card has", () => { for (const t of text) expect([...t.matchAll(/var<storage/g)].length).toBeLessThanOrEqual(8); });
 });

@@ -2,10 +2,12 @@
  * Worn, slumped and chipped blocks near the camera, in one draw. Every face whose surroundings bend within reach is drawn
  * a second time as a fine sheet, and the ground shader leaves the flat original out (`rim-reach.ts`).
  *
- * The shape: think of the blocks as full or empty space and blur that a little. The sheet moves to where the blurred
- * space is half full. Outer edges wear round, inner corners fill with what has run down, and because the result hangs on
- * the place alone, sheets that meet always agree and no crack opens. How far the blur reaches belongs to the matter:
- * sand slumps, rock only loses chips, made things stay crisp.
+ * The shape is that of `rim-cuts.ts`: it only takes away. Free edges break and wear round, open sides get shallow bowls, and
+ * nothing ever fills a corner or leaves its block. It hangs on the place and the blocks around alone, so sheets that meet
+ * always agree and no crack opens. How much goes belongs to the matter: sand slumps, rock loses pieces, made things stay crisp.
+ * Here, unlike in `rim-cuts.ts`, it also runs out slowly toward the end of the reach, where the plain blocks take over.
+ *
+ * The game does not draw these sheets: its ground is `ground/sheets.ts`, which asks `rim-cuts.ts` too. `WEAR` is used by others.
  */
 import * as THREE from "three/webgpu";
 import * as TSL from "three/tsl";
@@ -13,11 +15,11 @@ import type { FrameView, WorldView } from "../../../contract";
 import { BLOCKS } from "../../../content/blocks";
 import type { FrameNodes, QualityProfile, TerrainVertex } from "../../types";
 import { facesOf, type Growth, type Plot } from "./growth";
+import { cutRim } from "./rim-cuts";
 import { RIM_SPAN, rimEnd, rimOrigin, rimShare, rimTable } from "./rim-reach";
 import type { SurfaceShader } from "./surface";
 import {
-  Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, float, floor, int, length, max, mix, normalize, positionGeometry, select, smoothstep, texture, uint,
-  uniform, vec2, vec3, vec4, type N,
+  Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, float, floor, int, length, max, min, mix, positionGeometry, select, smoothstep, uint, uniform, vec2, vec3, vec4, type N,
 } from "./tsl";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -35,6 +37,10 @@ const BY_KEY: Record<string, Wear> = {
 /** What each block does at its open edges. */
 export const WEAR: readonly Wear[] = BLOCKS.map((b) => (b.shape !== "cube" || b.bucket !== "opaque" ? NONE : BY_KEY[b.key] ?? (b.key.endsWith("_log") ? { blur: 0.5, split: 0.12 } : b.key.endsWith("_ore") ? { blur: 0.34, split: 1 } : NONE)));
 const MOST = 0.5;
+/** Blur from which on a matter gives way as far as `rim-cuts.ts` lets it. */
+const WHOLE = 0.3;
+/** How each block breaks, in the four steps of `rim-cuts.ts`: 0 slumps, 1/3 crumbles, 2/3 lies in beds, 1 splits. */
+const BREAKS = Float32Array.from(BLOCKS, (b, i) => (/sandstone$/.test(b.key) ? 2 : WEAR[i].split > 0.5 ? 3 : WEAR[i].split >= 0.3 || b.key === "gravel" ? 1 : 0) / 3), SANDSTONE = BLOCKS.findIndex((b) => b.key === "sandstone");
 
 /** What a cell means for the surface around it: open air (0), matter that wears (its blur), or matter that must stay as it is. */
 const FIXED = -1, WET = -2;
@@ -50,23 +56,24 @@ const KIND = Float32Array.from({ length: 1024 }, (_, id) => {
 });
 const TRUNK = Uint8Array.from({ length: 1024 }, (_, id) => (BLOCKS[id]?.key.endsWith("_log") ? 1 : 0));
 
-/** Space around a block: which of its 27 cells are full, blur and split at its eight lattice corners (four bits each), and which corners touch trunk only. */
-export interface Around { full: number; blur: number; split: number; lone: number }
+/** Space around a block: which of its 27 cells are full, blur and split at its eight lattice corners (four bits each), and which corners touch trunk only, and which lie in beds of sandstone. */
+export interface Around { full: number; blur: number; split: number; lone: number; beds: number }
 export function around(get: (x: number, y: number, z: number) => number, x: number, y: number, z: number): Around {
-  const kind = new Float32Array(27), wood = new Uint8Array(27), hard = new Float32Array(27); let full = 0, blur = 0, split = 0, lone = 0;
-  for (let i = 0; i < 27; i++) { const id = get(x - 1 + (i % 3), y - 1 + (Math.floor(i / 3) % 3), z - 1 + Math.floor(i / 9)) & 1023; kind[i] = KIND[id]; wood[i] = TRUNK[id]; hard[i] = WEAR[id]?.split ?? 0; if (kind[i] > 0 || kind[i] === FIXED) full |= 1 << i; }
+  const kind = new Float32Array(27), wood = new Uint8Array(27), hard = new Float32Array(27); let full = 0, blur = 0, split = 0, lone = 0, beds = 0;
+  for (let i = 0; i < 27; i++) { const id = get(x - 1 + (i % 3), y - 1 + (Math.floor(i / 3) % 3), z - 1 + Math.floor(i / 9)) & 1023; kind[i] = KIND[id]; wood[i] = TRUNK[id]; hard[i] = BREAKS[id] ?? 0; if (kind[i] > 0 || kind[i] === FIXED) full |= 1 << i; }
   for (let c = 0; c < 8; c++) {
-    let sum = 0, rough = 0, count = 0, limit = MOST, trunk = true;
+    let sum = 0, rough = 0, count = 0, laid = 0, limit = MOST, trunk = true;
     for (let o = 0; o < 8; o++) {
       const i = (c & 1) + (o & 1) + ((c >> 1) & 1) * 3 + ((o >> 1) & 1) * 3 + ((c >> 2) & 1) * 9 + ((o >> 2) & 1) * 9, k = kind[i];
-      if (k === FIXED) limit = 0; else if (k === WET) limit = Math.min(limit, 0.24); else if (k > 0) { sum += k; rough += hard[i]; count++; if (!wood[i]) trunk = false; }
+      if (k === FIXED) limit = 0; else if (k === WET) limit = Math.min(limit, 0.24); else if (k > 0) { sum += k; rough += hard[i]; count++; if (hard[i] === BREAKS[SANDSTONE]) laid++; if (!wood[i]) trunk = false; }
     }
     // Every block that shares this corner works out the same number.
     blur |= Math.round((Math.min(limit, count ? sum / count : 0) / MOST) * 15) << (c * 4);
-    split |= Math.round((count ? rough / count : 0) * 15) << (c * 4);
-    if (trunk && count) lone |= 1 << c;
+    // Where half of it is sandstone all of it lies in beds.
+    const bedded = laid > 0 && laid * 2 >= count; split |= Math.round((bedded ? BREAKS[SANDSTONE] : count ? rough / count : 0) * 15) << (c * 4);
+    if (trunk && count) lone |= 1 << c; if (bedded) beds |= 1 << c;
   }
-  return { full, blur: blur >>> 0, split: split >>> 0, lone };
+  return { full, blur: blur >>> 0, split: split >>> 0, lone, beds };
 }
 
 /**
@@ -102,7 +109,8 @@ const FLAT = DIR.map((n) => {
   for (let c = 0; c < 8; c++) if ((n[0] + n[1] + n[2] > 0 ? 1 : 0) === ((c >> (n[0] ? 0 : n[1] ? 1 : 2)) & 1)) corners |= (15 << (c * 4)) >>> 0;
   return { beside, before, corners: corners >>> 0 };
 });
-export const bends = (a: Around, face: number): boolean => ((a.blur & FLAT[face].corners) >>> 0) !== 0 && ((a.full & FLAT[face].beside) !== FLAT[face].beside || (a.full & FLAT[face].before) !== 0);
+/** Whether a face has to be drawn as a sheet. Walls that wear always do: they have dents and beds far from any edge too, and would part from a plain face beside them. */
+export const bends = (a: Around, face: number): boolean => ((a.blur & FLAT[face].corners) >>> 0) !== 0 && ((face !== 2 && face !== 3) || (a.full & FLAT[face].beside) !== FLAT[face].beside || (a.full & FLAT[face].before) !== 0);
 
 /**
  * Rows of a sheet from edge to edge, closer together where it bends. Further off a sheet needs only some of them: `far`
@@ -119,7 +127,7 @@ export const REACH = { high: [30, 31, 11], medium: [22, 26, 8], low: [14, 18, 5]
 const STEP = 0.75, CORNER = 0.87;
 export const reachFor = (q: QualityProfile): readonly [number, number, number] => (q.mobile ? (q.tier === "low" ? REACH.phoneLow : REACH.phone) : REACH[q.tier]);
 
-export interface RimDeps { nodes: FrameNodes; noise: THREE.Texture; growth: Growth; surface: SurfaceShader; /** Leave the plain faces out, so that edges may be worn away and not only built up. */ cut: boolean }
+export interface RimDeps { nodes: FrameNodes; noise: THREE.Texture; growth: Growth; surface: SurfaceShader; /** Leave the plain faces out, so that edges may be worn away. Without it the sheets lie flat on the plain blocks and only the light sees them worn. */ cut: boolean }
 
 /** Sheets of one fineness, eight whole numbers each. */
 class Band {
@@ -218,7 +226,7 @@ export class Rims {
           if (behind > 0.9) { const gap2 = qx * qx + qy * qy + qz * qz; if (behind * behind > (gap2 > 40 ? 0.76 : 0.92) * gap2) continue; }
           const band = gap3 > fine2 ? far : near, at = band.next(), L = band.list;
           L[at] = (bx - ox + 512) | ((bz - oz + 512) << 10) | (by << 20); L[at + 1] = block | (((faces[i + 1] >>> 10) & 255) << 10) | (face << 24); L[at + 2] = faces[i + 2]; L[at + 3] = faces[i + 3];
-          L[at + 4] = a.blur; L[at + 5] = a.full; L[at + 6] = ((w >>> 21) & 255) | (a.lone << 8); L[at + 7] = a.split;
+          L[at + 4] = a.blur; L[at + 5] = a.full; L[at + 6] = ((w >>> 21) & 255) | (a.lone << 8) | (a.beds << 16); L[at + 7] = a.split;
         }
       }
       (this.origin.value as THREE.Vector3).set(ox, 0, oz); for (const m of [this.mesh, this.farMesh]) { m.position.set(ox, 0, oz); m.updateMatrixWorld(); }
@@ -228,7 +236,7 @@ export class Rims {
 
   /** Works out the sheet in the vertex step and stands in for the decoded vertex of the shared mesh. */
   private vertex(): ShapedVertex {
-    const { noise, cut } = this.d, bits = (w: N, from: number, mask: number): N => (from ? w.shiftRight(uint(from)) : w).bitAnd(uint(mask));
+    const { cut } = this.d, bits = (w: N, from: number, mask: number): N => (from ? w.shiftRight(uint(from)) : w).bitAnd(uint(mask));
     const vPlace = shared("vec3", "vRimPlace"), vShape = shared("vec4", "vRimShape"), vUv = shared("vec4", "vRimUv"), vLight = shared("vec4", "vRimLight"), vCell = shared("vec3", "vRimCell"), vFlat = shared("vec3", "vRimFlat");
     const light4 = (w: N, from: number): N => vec4(bits(w, from + 12, 15), bits(w, from + 8, 15), bits(w, from + 4, 15), bits(w, from, 15)).div(15);
 
@@ -242,59 +250,31 @@ export class Rims {
       const n = vec3(float(axis.equal(int(0))), float(axis.equal(int(1))), float(axis.equal(int(2)))).mul(select(plus, float(1), float(-1))).toVar();
       const T = select(axis.equal(int(0)), vec3(0, 0, 1), vec3(1, 0, 0)).toVar(), Bt = select(axis.equal(int(1)), vec3(0, 0, 1), vec3(0, 1, 0)).toVar();
       // Rows slide by the distance of the place they start from, the same for every sheet that shares it.
-      const on = (v: N): N => max(n, vec3(0)).add(T.mul(v.x)).add(Bt.mul(v.y)), begun = along(positionGeometry.xy).toVar(), slid = smoothstep(this.ends.z.mul(0.55), this.ends.z.sub(STEP + CORNER), length(cameraPosition.sub(corner.add(on(begun)))));
+      const on = (v: N): N => max(n, vec3(0)).add(T.mul(v.x)).add(Bt.mul(v.y)), begun = along(positionGeometry.xy).toVar(), slid = smoothstep(min(this.ends.z.mul(0.55), this.ends.z.sub(STEP + CORNER + 0.3)), this.ends.z.sub(STEP + CORNER), length(cameraPosition.sub(corner.add(on(begun)))));
       const st = mix(begun, along(rest), slid).toVar(), s = st.x, t = st.y;
       const inside = on(st).toVar(), at = corner.add(inside).toVar(), away = length(cameraPosition.sub(at)).toVar();
 
-      // Noise that belongs to the place, the same for every sheet that touches it.
-      const key = vec2(at.x.add(at.y.mul(0.71)), at.z.add(at.y.mul(0.53))).toVar(), slow: N = texture(noise, key.mul(0.21)).level(2).toVar(), quick: N = texture(noise, key.mul(0.62).add(0.4)).level(1.5).toVar();
-
-      // Blur here, from the four lattice corners of the face. It runs out before the end of the reach.
+      // How far it gives way here, from the four lattice corners of the face. It runs out before the end of the reach.
       const first = select(plus, uint(1), uint(0)), cornerAt = (u: number, v: number): N => {
         const x = select(axis.equal(int(0)), first, uint(u)), y = select(axis.equal(int(1)), first, uint(v)), z = select(axis.equal(int(0)), uint(u), select(axis.equal(int(1)), uint(v), first));
         return x.add(y.mul(uint(2))).add(z.mul(uint(4))).toVar();
       };
       const corners = [cornerAt(0, 0), cornerAt(1, 0), cornerAt(1, 1), cornerAt(0, 1)], nibble = (word: N, c: N): N => float(word.shiftRight(c.mul(uint(4))).bitAnd(uint(15))).div(15), spread = (a: N[]): N => mix(mix(a[0], a[1], s), mix(a[3], a[2], s), t);
-      const blurAt = (c: N): N => {
+      const givesAt = (c: N): N => {
         const end = select(more.z.shiftRight(c.add(uint(8))).bitAnd(uint(1)).equal(uint(1)), this.ends.y, this.ends.x);
-        return nibble(more.x, c).mul(MOST).mul(rimShare(away, end));
+        return clamp(nibble(more.x, c).mul(MOST / WHOLE), 0, 1).mul(rimShare(away, end));
       };
-      // How sharply it breaks belongs to the corners too, or two matters would part where they meet.
-      const even = spread(corners.map(blurAt)).toVar(), split = spread(corners.map((c) => nibble(more.w, c))).toVar();
-      // Soft matter slumps by a smooth, uneven measure. Rock keeps most of its edge and loses a piece here and there.
-      const slump = slow.r.mul(0.8).add(quick.r.sub(0.5).mul(0.55)).add(0.42), chipped = smoothstep(0.42, 0.62, slow.r.add(quick.r.sub(0.5).mul(0.6))).mul(0.85).add(0.25);
-      const w = clamp(even.mul(mix(slump, chipped, split)), 0.004, 0.5).toVar();
-
-      const full = (i: N): N => float(more.y.shiftRight(uint(i)).bitAnd(uint(1)));
-      /** How full the blurred space is at a point of the block, and which way it empties. */
-      const field = (p: N): N => {
-        const high = vec3(p.greaterThan(vec3(0.5))).toVar(), side = high.mul(2).sub(1).toVar(), gap = mix(p, p.oneMinus(), high).toVar(), f = clamp(w.sub(gap).div(w.mul(2)), 0, 1).toVar();
-        const step = ivec3of(side).mul(ivec3of(vec3(1, 3, 9))).toVar(), cell = (x: number, y: number, z: number): N => full(int(13).add(x ? step.x : int(0)).add(y ? step.y : int(0)).add(z ? step.z : int(0)));
-        const c = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => cell(i & 1, (i >> 1) & 1, i >> 2).toVar());
-        const x00 = mix(c[0], c[1], f.x), x10 = mix(c[2], c[3], f.x), x01 = mix(c[4], c[5], f.x), x11 = mix(c[6], c[7], f.x);
-        const gx = mix(mix(c[1].sub(c[0]), c[3].sub(c[2]), f.y), mix(c[5].sub(c[4]), c[7].sub(c[6]), f.y), f.z), gy = mix(x10.sub(x00), x11.sub(x01), f.z), gz = mix(x01, x11, f.y).sub(mix(x00, x10, f.y));
-        const active = vec3(f.greaterThan(vec3(0))).mul(vec3(f.lessThan(vec3(1))));
-        return vec4(vec3(gx, gy, gz).mul(side).mul(active), mix(mix(x00, x10, f.y), mix(x01, x11, f.y), f.z));
-      };
-      const g0 = field(inside).toVar(), off = g0.w.sub(0.5).toVar(), walk = (g: N): N => g.xyz.mul(g.w.sub(0.5)).mul(w.mul(-2)).div(max(dot(g.xyz, g.xyz), 0.12));
-      const p1 = inside.add(walk(g0)).toVar(), g1 = field(p1).toVar(), p2 = p1.add(walk(g1)).toVar(), g2 = field(p2).toVar();
-      // A corner may have walked right onto the flat of the block, where nothing slopes any more. Then the slope it came from
-      // counts, which all sheets that meet there share. With the side of its own face each, they would part and leave a hole.
-      const slope = select(length(g2.xyz).greaterThan(0.05), g2.xyz, select(length(g1.xyz).greaterThan(0.05), g1.xyz, g0.xyz)).toVar();
-      const out = select(length(slope).greaterThan(0.05), normalize(slope.negate()), n).toVar();
-      const worn = clamp(off.mul(-4), 0, 1).toVar(), filled = clamp(off.mul(4), 0, 1).toVar();
-      // Lumps and crumbs along the bend.
-      const lump = quick.g.mul(0.7).add(quick.b.mul(0.5)).sub(cut ? 0.5 : 0.25).mul(w).mul(mix(float(0.5), float(0.62), split)).mul(worn.add(filled.mul(0.8)));
-      const moved = (cut ? p2 : mix(inside, p2, float(off.greaterThan(0)))).add(out.mul(cut ? lump : max(lump, 0.004))).toVar();
-
-      const place = corner.add(moved).toVar();
+      // How it breaks belongs to the corners too, or two matters would part where they meet.
+      const soft = spread(corners.map(givesAt)).toVar(), split = spread(corners.map((c) => nibble(more.w, c))).toVar(), beds = spread(corners.map((c) => float(more.z.shiftRight(c.add(uint(16))).bitAnd(uint(1))))).toVar();
+      const taken = cutRim({ cell: corner, inside, normal: n, full: more.y, soft, split, beds, wet: float(0) }), out = taken.out;
+      const worn = clamp(taken.bend.negate(), 0, 1).toVar(), filled = clamp(taken.bend, 0, 1).toVar(), place = (cut ? at.add(taken.move) : at).toVar();
       vPlace.assign(place); vShape.assign(vec4(out, worn)); vCell.assign(corner); vFlat.assign(vec3(float(block), float(face), float(more.z.bitAnd(uint(255)))));
       const level = (a: N, b: N, c: N, d: N): N => mix(mix(a, b, s), mix(d, c, s), t), dim = (i: number): N => float(bits(spot.y, 10 + i * 2, 3)).div(3);
       vLight.assign(level(light4(spot.z, 0), light4(spot.z, 16), light4(spot.w, 0), light4(spot.w, 16)));
-      vUv.assign(vec4(select(axis.equal(int(1)), at.xz, select(axis.equal(int(0)), at.zy, at.xy)), mix(level(dim(0), dim(1), dim(2), dim(3)), float(1), max(filled, worn).mul(0.7)), filled));
-      // For the light: on the plain block, before it where matter has gathered, and off it where an edge has gone, or the
-      // corner that the maps still hold would throw a square shadow over the round one.
-      return select(off.greaterThan(0.01), place.add(out.mul(0.03)), at.add(out.mul(worn.mul(w).mul(0.6)))).sub(this.origin);
+      vUv.assign(vec4(select(axis.equal(int(1)), at.xz, select(axis.equal(int(0)), at.zy, at.xy)), mix(level(dim(0), dim(1), dim(2), dim(3)), float(1), worn.mul(0.7)), filled));
+      // For the light: on the plain block, and off it where an edge has gone, or the corner that the maps still hold would
+      // throw a square shadow over the broken one.
+      return at.add(out.mul(length(taken.move).mul(0.6))).sub(this.origin);
     })();
 
     const whole = (x: N): N => int(floor(x.add(0.5))), face = whole(vFlat.y), masks = whole(vFlat.z), axis = face.shiftRight(int(1)), bit = (i: number): N => float(masks.shiftRight(int(i)).bitAnd(int(1)));
@@ -310,14 +290,12 @@ export class Rims {
   get sheets(): number { return this.bands.reduce((n, b) => n + b.count, 0); }
   dispose(): void { (rimTable.image.data as unknown as Uint8Array).fill(0); rimTable.dispose(); rimTable.needsUpdate = true; (rimOrigin.value as THREE.Vector3).set(0, -9999, 0); for (const b of this.bands) b.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ivec3of = (v: N): N => (TSL as any).ivec3(v);
 
 /** A decoded vertex that also knows the shape it was given. */
 export interface ShapedVertex extends TerrainVertex {
-  /** Smooth direction out of the shaped surface. */
+  /** Direction out of the shaped surface. */
   shape: N;
-  /** 0..1: how much has been worn away here, and how much has gathered. */
+  /** 0..1: how much has been worn away here, and how close the foot of a wall is, where dust gathers. */
   worn: N; filled: N;
   /** World cell of the block. */
   cell: N;

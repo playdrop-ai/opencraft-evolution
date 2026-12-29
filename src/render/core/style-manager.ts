@@ -121,8 +121,16 @@ export class StyleManager {
       // The tier may have changed while the style was being made. Changes from here on reach it like any other.
       style.setQuality?.(this.qualityOf(slot));
       this.sizeSlot(slot);
-      await style.warm((p) => report(0.1 + p * 0.85));
-      await this.rehearse(slot);
+      // WebGL drivers can defer most of Real's compilation to the first
+      // draw. Allow for those draws on a switch, when we actually do them.
+      const deferred = slot.small && slot.id === "real" && this.ctx.caps.backend === "webgl2";
+      const compiled = deferred ? 0.56 : 0.95;
+      await style.warm((p) => report(0.1 + p * (compiled - 0.1)));
+      await this.rehearse(slot, (p) => {
+        // The first few draws include the full pipeline and terrain.
+        const done = deferred ? Math.sqrt(p) : p;
+        report(compiled + done * (0.99 - compiled));
+      });
       if (this.closed) return;
       slot.state = "ready"; report(1);
     } catch (error) {
@@ -161,10 +169,14 @@ export class StyleManager {
    *
    * It is drawn in pieces (see `inPieces`), and every piece has to be through before the style counts as ready.
    */
-  private async rehearse(slot: Slot): Promise<void> {
+  private async rehearse(slot: Slot, progress: (done: number) => void): Promise<void> {
     if (!this.active || this.active === slot.id) return;
     const picture = () => { if (this.lastFrame && !this.closed) this.draw(slot, withStandIn(this.lastFrame), null, true); };
-    await inPieces(this.ctx, materialsIn(slot.style!.scene), picture);
+    // GL drivers can defer a program's compilation to its first draw. Keep
+    // water, fire and full-screen passes out of the same first frame.
+    const style = slot.style!;
+    const extra = this.ctx.caps?.backend === "webgl2" ? style.warmScenes?.() : undefined;
+    await inPieces(this.ctx, materialsIn(style.scene, ...(extra ?? [])), picture, progress);
     for (let i = 0; i < 2 && !this.closed; i++) { await this.ctx.breathe(); picture(); await throughWith(this.ctx); }
     if (!this.closed) this.rest(slot);
   }

@@ -30,6 +30,13 @@ export const STRIKE_TICKS = 5;
 export const STRIKE_AT = STRIKE_TICKS / TICK_HZ;
 export const STRIKE_SECONDS = .35;
 
+/** Local and guest miners share this cycle. Seconds since the start of the gesture drive both camera rigs. */
+export const DIG_SWING = 0.42, DIG_AT = 0.18;
+export function digBlows(seconds: number): number {
+  // Some contacts fall exactly on a tick. Round off floating point noise at that boundary.
+  return Math.max(0, 1 + Math.floor((seconds - DIG_AT + 1e-8) / DIG_SWING));
+}
+
 export const SLOW_TICK = 3;       // creatures, liquids and growth run every third tick (20 Hz)
 export const DAY_TICKS = 20 * 60 * TICK_HZ;
 
@@ -71,7 +78,7 @@ export interface RegionMesh {
   minY: number; maxY: number;
   opaque: MeshBucket; cutout: MeshBucket; glass: MeshBucket; liquid: MeshBucket;
   /** Natural surfaces, leaves and plants one by one, for looks that give them shapes of their own. Records: src/world/skin.ts. */
-  skin?: { ground: Uint32Array; open: number; leaves: Uint32Array; plants: Uint32Array; built: number; cut: number };
+  skin?: { ground: Uint32Array; open: number; leaves: Uint32Array; plants: Uint32Array; built: number; cut: number; ladders?: number; fixtures?: Uint32Array };
 }
 
 export interface WorldView {
@@ -202,7 +209,11 @@ export interface ActorView {
   burning?: boolean;               // a zombie or skeleton in the sun, or anybody in fire
   rider?: number;                  // id of the maker on its back
 }
-export interface DropView { id: number; item: string; x: number; y: number; z: number; age: number; count?: number }
+export interface DropView {
+  id: number; item: string; x: number; y: number; z: number; age: number; count?: number;
+  /** Only for a shot in flight, its velocity in metres per second. */
+  flight?: [number, number, number];
+}
 
 /** What did it. "hit" is a blow, "shot" an arrow or spark. */
 export type HurtBy = "hit" | "shot" | "fall" | "drown" | "fire" | "lava" | "thorns" | "hunger" | "blast";
@@ -246,9 +257,11 @@ export interface FrameView {
   underwater: boolean;
   region: string;                  // a RegionId
   camera: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number; /** Radians the view leans to the side, for a moment after a blow. */ roll?: number };
+  /** When a player has a target, their maker comes first, also in a guest's view. */
   actors: readonly ActorView[];
   drops: readonly DropView[];
-  target: { x: number; y: number; z: number; face: Face; dig: number } | null;
+  /** During mining, point is the first contact on this face in world space. */
+  target: { x: number; y: number; z: number; face: Face; dig: number; point?: Vec3 } | null;
   held: string | null;
   offhand?: string | null;
   firstPerson: boolean;

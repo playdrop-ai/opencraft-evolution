@@ -101,7 +101,7 @@ export class GameUI {
     if (d.ready) this.pickLook(d.target);
     else if (d.hint === "craft" || d.hint === "timber") { this.go("pack"); (this.pages.pack as PackPage).toggleBook(true); }
     else this.go("looks");
-  });
+  }, () => this.ctx.cue("make"));
   private readonly vitals = new Vitals(); private readonly bar: Hotbar; private readonly goal = new Goal(() => { this.goal.toggle(this.el.classList.contains("is-crowded")); this.ctx.cue("move"); });
   /** The way back to things that a faint has cost. */
   private readonly lost = new Pin("pack", " is-lost", 52);
@@ -240,7 +240,7 @@ export class GameUI {
       if (this.goal.update(state.goal, this.width, this.height, this.safe, now, this.boxes) || said || stood !== this.goal.up) this.moved = true;
       const task = this.ctx.settings.hints && !state.hideDiscovery && !this.asking && !this.ctx.queued && !this.goal.requested ? state.discovery : undefined;
       const guided = this.discovery.up;
-      if (this.discovery.update(task, this.hub)) this.moved = true;
+      if (this.discovery.update(task, this.hub, this.ctx.look)) this.moved = true;
       // Make a clean handoff to the survival goal, even if its first hint expired behind the guide.
       if (guided && !state.discovery && this.ctx.settings.hints && !state.resting && !state.hideDiscovery) this.goal.ask(now);
       flag(this.goal.el, "is-covered", this.discovery.up);
@@ -460,6 +460,7 @@ export class GameUI {
   /** Device recovery can deliberately stop retrying an expensive look. */
   cancelPendingLook(): void { this.ctx.queued = null; }
   get preparingLook(): boolean { return this.ctx.queued !== null; }
+  get showingOffer(): boolean { return this.discovery.up && !!this.ctx.state.discovery?.ready && !this.goal.requested; }
   /** True while a screen is open. Solo worlds should pause then. */
   get blocking(): boolean { return this.screen !== "" || this.asking !== null; }
   /** Whether a world of one's own should wait. It goes on behind the pack: a furnace burns on while one looks at it, and the night does not wait either. */

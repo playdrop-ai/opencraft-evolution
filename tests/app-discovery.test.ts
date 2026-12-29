@@ -85,6 +85,22 @@ it("offers a creative building route, pauses the offer and never sends the playe
   expect(d.view(13)).toBeUndefined();
 });
 
+it("counts only visible time for each reward when another message covers the guide", () => {
+  const { sim, open, dig } = session();
+  const d = open();
+  d.playing("pixel", false);
+  sim.stats.placed = 2;
+  d.after([dig(), dig(), dig()]);
+  const first = { target: "voxel", ready: true };
+  expect(d.view(20, false)).toMatchObject(first);
+  expect(d.view(10, true)).toMatchObject(first);
+  expect(d.view(40, false)).toMatchObject(first);
+  expect(d.view(1, true)).toMatchObject(first);
+  expect(d.view(1, true)).toMatchObject({ target: "toon", ready: true });
+  expect(d.view(11, true)).toMatchObject({ target: "toon", ready: true });
+  expect(d.view(1, true)).toMatchObject({ target: "real", ready: false });
+});
+
 it("remembers progress across visits and respects choosing Real on the title", () => {
   const { open, dig } = session();
   const fresh = open();

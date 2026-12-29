@@ -9,8 +9,8 @@
  * burns by itself (styles/real/ground/fires.ts).
  */
 import * as THREE from "three/webgpu";
-import { stateId, stateVariant, type FrameView, type StyleId, type WorldView } from "../../contract";
-import { BLOCK } from "../../content/blocks";
+import { HEIGHT, stateId, stateVariant, type FrameView, type StyleId, type WorldView } from "../../contract";
+import { BLOCK, blockDef } from "../../content/blocks";
 import { smokeOf } from "../../world/gen/places";
 import type { Landmark } from "../../world/gen/layout";
 import { V_DIMMED } from "../../world/variants";
@@ -85,6 +85,15 @@ const landOf = (world: WorldView | null): Land | null => {
   return w?.landmarksIn ? (w as unknown as Land) : w?.generator?.layout?.landmarksIn ? w.generator.layout : null;
 };
 interface Fire { x: number; y: number; z: number; alive: number }
+
+/** Height of the first solid ceiling, with the sky light at the smoke's foot
+ * in its low four bits. One column serves every wisp of the fire. */
+export function smokeRoom(world: WorldView, x: number, y: number, z: number): number {
+  let gap = 1;
+  while (gap < TALL + 2 && (y + gap >= HEIGHT || !blockDef(world.get(x, y + gap, z)).solid)) gap++;
+  const sky = y + 1 >= HEIGHT ? 15 : (world.light(x, y + 1, z) >>> 12) & 15;
+  return gap * 16 + sky;
+}
 
 export class Smoke implements SceneLayer {
   readonly fires: Fire[] = [];
@@ -182,7 +191,7 @@ export class Smoke implements SceneLayer {
     const position = Fn(() => {
       const beat = style.id === "pixel" ? floor(clock.mul(12)).div(12) : clock;
       // Puffs leave a fire as they like: every one a little sooner or later than its turn.
-      const way = fract(own.x.add(own.y.mul(0.17)).add(beat.div(RISE)).add(own.w)).toVar(), k = way.pow(CROWD).toVar(), a = own.y.mul(6.2832).toVar();
+      const way = fract(own.x.add(own.y.mul(soft ? 0.018 : 0.17)).add(beat.div(RISE)).add(own.w)).toVar(), k = way.pow(CROWD).toVar(), a = own.y.mul(6.2832).toVar();
       // Seen from far away the column is a sign in the sky; who stands beside the fire sees a loose string of small puffs.
       const slim = clamp(foot.xyz.sub(cameraPosition).length().div(FULL), soft ? 0.42 : 0.3, 1).toVar();
       // There a puff wears away on its first metres, or a chain of balloons would hang over the fire.
@@ -192,14 +201,19 @@ export class Smoke implements SceneLayer {
       const side = vec2(wind.y.negate(), wind.x), about = side.mul(sin(a)).add(wind.mul(cos(a))).toVar(), aside = side.mul(snake).add(wind.mul(bow)).add(about.mul(wide).mul(slim).mul(BESIDE[style.id]));
       const smoke = vec3(aside.x, k.mul(TALL - CLEAR).add(CLEAR), aside.y);
       // Born small over the embers, whole after a metre, worn away higher up, every one at a height of its own, so that the column thins out.
-      const puff = wide.mul(mix(float(0.6), float(0.95), fract(own.y.mul(7.3)))).mul(BODY[style.id]).mul(slim).mul(mix(step(fract(own.x.mul(PUFFS / THIRD).add(0.5 / THIRD)), 1 / THIRD).mul(1.6), float(1), whole.mul(3).min(1))).mul(smoothstep(0, 0.02, k)).mul(smoothstep(ends, wears, k)).toVar();
+      const puff = wide.mul(mix(float(0.6), float(0.95), fract(own.y.mul(7.3)))).mul(BODY[style.id]).mul(slim).mul(soft ? 1 : mix(step(fract(own.x.mul(PUFFS / THIRD).add(0.5 / THIRD)), 1 / THIRD).mul(1.6), float(1), whole.mul(3).min(1))).mul(smoothstep(0, soft ? 0.036 : 0.02, k)).mul(smoothstep(ends, wears, k)).toVar();
       const size = puff.mul(foot.w).toVar();
+      if (soft) {
+        const space = floor(own.z.div(16)).sub(EMBERS).sub(smoke.y);
+        size.assign(min(size, max(space, 0)));
+      }
       // -1 on the shaded side of the whole column, 1 on the sunny one: across puffs, so that they melt into one body.
       const lit = (away: N): void => { sunny.assign(about.mul(BESIDE[style.id]).add(away.div(wide)).dot(this.sun).mul(2)); };
       state.assign(vec4(0, k, own.y, foot.w));
       // The fire lights the smoke from below, and by day the sky does the rest.
       const warm = exp(k.mul(-9)).mul(foot.w).mul(this.dusk.mul(0.65).add(0.35));
-      light.assign(vec4(1, warm.mul(0.9), warm.mul(0.42), warm.mul(0.14)));
+      const open = soft ? fract(own.z.div(16)).mul(16 / 15) : float(1);
+      light.assign(vec4(open, warm.mul(0.9), warm.mul(0.42), warm.mul(0.14)));
       const at = foot.xyz.add(smoke).toVar();
       // In Pixel the corners that are out of a puff are one texel of the land wide, or two, three and more high up.
       const whole16 = select(size.lessThan(0.09), float(0), max(floor(size.mul(3.4).add(0.35)).mul(0.25), 0.25));
@@ -221,7 +235,7 @@ export class Smoke implements SceneLayer {
           // Smoke has no bodies, only wisps: every card is torn by a noise of its own that curls on while it climbs, and shows a tenth of itself.
           const far = at.length(), curl = vec3(at.mul(1.15).add(number.mul(37)), clock.mul(0.22).add(number.mul(11))).toVar(), broad = noise(curl).toVar(), wisp = broad.mul(0.62).add(noise(curl.mul(2.6).add(broad.mul(1.7))).mul(0.38));
           const cloud = smoothstep(1, 0.05, far).mul(smoothstep(-0.32, 0.5, wisp.sub(far.mul(0.25)))).mul(mix(float(0.3), float(0.085), state.y.pow(0.6)));
-          return vec4(ash, cloud.mul(state.w));
+          return vec4(ash.mul(mix(vec3(0.6, 0.46, 0.35), vec3(1), light.x)), cloud.mul(state.w).mul(0.76));
         })(),
       });
     } else if (style.id === "toon") {
@@ -242,7 +256,24 @@ export class Smoke implements SceneLayer {
     root.add(mesh); this.meshes.set(style.id, mesh);
     if (style.id !== "real") root.add(this.flames.mesh(style.id));
   }
-  update(style: StyleId, _frame: FrameView): void { const m = this.meshes.get(style); const lit = this.fires.some((f) => f.alive > 0.01); if (m) m.visible = lit; }
+  update(style: StyleId, _frame: FrameView): void {
+    const m = this.meshes.get(style);
+    if (!m) return;
+    m.visible = this.fires.some((f) => f.alive > 0.01);
+    const world = this.world;
+    if (style !== "real" || !m.visible || !world) return;
+    // Reuse the spare component. A newly placed roof can stop the plume
+    // immediately without forcing a mesh or a material change.
+    const data = this.own.array as Float32Array;
+    for (let c = 0; c < this.fires.length; c++) {
+      const f = this.fires[c], head = c * PUFFS * 4 + 2;
+      if (f.alive <= 0.01) continue;
+      const room = smokeRoom(world, f.x, f.y, f.z);
+      if (data[head] === room) continue;
+      for (let i = 0; i < PUFFS; i++) data[head + i * 4] = room;
+      this.own.needsUpdate = true;
+    }
+  }
   detach(style: StyleId): void { this.meshes.delete(style); }
   dispose(): void { for (const g of this.bodies.values()) g.dispose(); this.bodies.clear(); this.flames.dispose(); }
 }

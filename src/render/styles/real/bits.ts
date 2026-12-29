@@ -154,7 +154,7 @@ export class Bits {
   }
 
   private material(): THREE.MeshStandardNodeMaterial {
-    const { nodes } = this.d, m = new THREE.MeshStandardNodeMaterial(); m.name = "real-bits"; m.side = THREE.DoubleSide; m.fog = false;
+    const { nodes } = this.d, m = new THREE.MeshStandardNodeMaterial(); m.name = "real-bits"; m.side = THREE.DoubleSide; m.fog = false; m.userData.loose = true; // see objects.ts
     const vNormal = shared("vec4", "vBitNormal"), vColor = shared("vec4", "vBitColor"), vLight = shared("vec4", "vBitLight"), vPlace = shared("vec4", "vBitPlace");
     const bits = (w: N, from: number, mask: number): N => (from ? w.shiftRight(uint(from)) : w).bitAnd(uint(mask)), part = (w: N, from: number): N => float(bits(w, from, 255)).div(255);
     m.positionNode = Fn(() => {

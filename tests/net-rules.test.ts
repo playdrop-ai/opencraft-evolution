@@ -5,7 +5,8 @@
 import { FastRooms } from "../server/testing/fast-room";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import "../server/testing/quiet";
-import { DAY_TICKS, MOST, makeState, type CreatureKind, type SimEvent } from "../src/contract";
+import { bladeTime } from "../src/net/guest-sim";
+import { DAY_TICKS, MOST, STRIKE_AT, STRIKE_SECONDS, makeState, type CreatureKind, type SimEvent } from "../src/contract";
 import { BLOCK } from "../src/content/blocks";
 import { itemDef } from "../src/content/items";
 import { partner } from "../src/sim/laying";
@@ -174,13 +175,35 @@ describe("living", () => {
     await until("the end of the way", () => !m.maker.fallen && !b.sim.player.fallen);
   }, 300_000);
 
+  it("keeps party blade contact on time and finishes the swing even without a reply", () => {
+    for (const reply of [0, STRIKE_AT, 0.13, 0.2, 0.8, Infinity]) {
+      expect(bladeTime(STRIKE_AT, reply)).toBeCloseTo(STRIKE_AT);
+      expect(bladeTime(STRIKE_SECONDS, reply)).toBeCloseTo(STRIKE_SECONDS);
+      let previous = 0;
+      for (let i = 1; i <= 96; i++) {
+        const age = i / 240, phase = bladeTime(age, reply);
+        expect(phase).toBeGreaterThan(previous);
+        expect(phase - previous).toBeLessThan(2.1 / 240);
+        if (age < STRIKE_AT || age > STRIKE_SECONDS || reply <= STRIKE_AT) expect(phase).toBeCloseTo(age);
+        if (age > STRIKE_AT && age <= Math.min(reply, STRIKE_AT + 0.15)) expect(phase).toBeLessThan(STRIKE_AT + 0.026);
+        previous = phase;
+      }
+    }
+  });
+
   it("strikes a creature where the client saw it, and only the room keeps score", async () => {
     const { sim, members: [m], bots: [b, o], floor } = await stage(["Ann", "Bo"]);
+    const received: number[] = [];
     const own: SimEvent[] = [], heard = listen(o), c = spawn(sim, "sheep", 0.5, floor + 1, -2.2);
     give(m, 0, "stone_sword");
     await until("the creature", () => b.sim.creatures.some((k) => k.id === c.id) && b.sim.player.slots[0]?.item === "stone_sword");
     b.plan = () => {
-      own.push(...b.sim.drain());
+      const now = b.sim.drain();
+      if (now.some(e => e.type === "hit" && e.target === c.id && e.striker === b.sim.player.id)) {
+        const me = b.sim.view(0).actors[0];
+        if (me.action === "strike") received.push(me.actionTime);
+      }
+      own.push(...now);
       const k = b.sim.creatures.find((t) => t.id === c.id), p = b.sim.player;
       if (!k) { b.hold(STILL); return; }
       const dx = k.x - p.x, dz = k.z - p.z, d = Math.hypot(dx, dz);
@@ -188,6 +211,13 @@ describe("living", () => {
     };
     await until("the end of it", () => !sim.creatures.some((k) => k.id === c.id), 12000);
     await until("both to see it gone", () => [b, o].every((x) => !x.sim.creatures.some((k) => k.id === c.id)));
+    // At 100 ms round trip, the response used to arrive during the return.
+    // The blade should still be crossing the target when the hit is shown.
+    expect(received.length).toBeGreaterThan(0);
+    for (const t of received) {
+      expect(t).toBeGreaterThanOrEqual(STRIKE_AT);
+      expect(t).toBeLessThan(0.188);
+    }
     expect(own.some(e => e.type === "hit" && e.target === c.id && e.striker === b.sim.player.id)).toBe(true);
     expect(heard.some(e => e.type === "hit" && e.target === c.id && e.striker === 0)).toBe(true);
     expect(heard.some((e) => e.type === "defeated")).toBe(true);

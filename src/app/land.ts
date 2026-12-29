@@ -4,7 +4,7 @@ import { blockDef } from "../content/blocks";
 import type { RegionMesh } from "../contract";
 import type { RenderCore } from "../render/core";
 import { isFenced } from "../sim/variants";
-import { WorldClient } from "../world";
+import { WorldClient, prepareWorldWorker } from "../world";
 
 /** What the sound hears at a place. Air is nothing at all, or nobody could tell it from water. */
 export const familyAt = (world: { get(x: number, y: number, z: number): number } | undefined, x: number, y: number, z: number): string => { const s = world?.get(x, y, z) ?? 0; return s ? feltAs(blockDef(s)) : ""; };
@@ -14,19 +14,62 @@ export const tallAt = (world: { get(x: number, y: number, z: number): number } |
 /** Milliseconds of a frame that new regions may cost during play. */
 const PLAY_BUDGET = 2.5;
 
+interface PendingLand { world: WorldClient; waiting: Map<string, RegionMesh> }
+
+/** The first columns can grow on the worker while the GPU compiles its
+ * shaders. Only warm a new, unedited world. If a save or party turns up
+ * instead, drop the speculative world before sending the new seed. */
+export class LandLoader {
+  private readonly worker: ReturnType<typeof prepareWorldWorker>;
+  private opening?: PendingLand & { detach: () => void };
+
+  constructor(make?: () => Worker) { this.worker = prepareWorldWorker(make); }
+
+  prepare(seed: number, radius: number, at?: { x: number; z: number }): void {
+    if (!this.worker || this.opening) return;
+    const world = new WorldClient(seed, { worker: this.worker.take });
+    const waiting = new Map<string, RegionMesh>();
+    const put = world.onRegion((m) => waiting.set(`${m.rx},${m.rz}`, m));
+    const gone = world.onRegionGone((x, z) => waiting.delete(`${x},${z}`));
+    this.opening = { world, waiting, detach: () => { put(); gone(); } };
+    if (world.fallback) return;
+    const { x, z } = at ?? world.spawn;
+    world.bend(import.meta.env.DEV);
+    world.stream(x, z, radius, world.look);
+  }
+
+  take(seed: number | string, edits: string | null): PendingLand {
+    const first = this.opening;
+    this.opening = undefined;
+    if (first) {
+      first.detach();
+      if (first.world.seed === seed && edits === null) return first;
+      first.world.dispose();
+    }
+    return { world: new WorldClient(seed, { edits, worker: this.worker?.take }), waiting: new Map() };
+  }
+
+  dispose(): void {
+    this.opening?.detach(); this.opening?.world.dispose(); this.opening = undefined;
+    this.worker?.dispose();
+  }
+}
+
 export class Land {
   readonly world: WorldClient;
   /** Edits this land started from. With the seed it tells whether a save fits the world that is already running. */
   edits: string | null;
   /** A game runs here and may have changed anything since. */
   inUse = false;
-  private readonly waiting = new Map<string, RegionMesh>();
+  private readonly waiting: Map<string, RegionMesh>;
   private readonly shown = new Set<string>();
   private readonly off: (() => void)[];
 
-  constructor(private readonly core: RenderCore, seed: number | string, edits: string | null = null, worker?: () => Worker) {
+  constructor(private readonly core: RenderCore, seed: number | string, edits: string | null, loader: LandLoader) {
     this.edits = edits;
-    this.world = new WorldClient(seed, { edits, worker });
+    const pending = loader.take(seed, edits);
+    this.world = pending.world;
+    this.waiting = pending.waiting;
     core.setWorld(this.world);
     this.off = [
       this.world.onRegion((mesh) => {

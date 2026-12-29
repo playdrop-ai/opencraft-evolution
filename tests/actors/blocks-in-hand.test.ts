@@ -1,6 +1,6 @@
 /** A block in the hand is the block that will stand there: the same picture in every look, square for square where a look has squares. */
 import * as THREE from "three/webgpu";
-import { uniform, vec3, float } from "three/tsl";
+import { uniform, vec2, vec3, float } from "three/tsl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ActorView, DropView, FrameView, StyleId } from "../../src/contract";
 import { ActorLayer } from "../../src/actors/draw/layer";
@@ -70,7 +70,7 @@ describe("a carried block in the smooth looks", () => {
   } as unknown as FrameView);
   const stage = async (id: StyleId, blockPaint?: (at: BlockPlace) => BlockPaint) => {
     const layer = new ActorLayer({ localId: 1, worker: false }), root = new THREE.Group();
-    layer.attach({ id, blockPaint, objectMaterial: (look) => { const m = new THREE.MeshBasicNodeMaterial(); m.positionNode = look.positionNode as never; m.colorNode = look.colorNode as never; return m; } }, root, {
+    layer.attach({ id, blockPaint, objectMaterial: (look) => { const m = new THREE.MeshBasicNodeMaterial(); m.name = look.key ?? ""; m.positionNode = look.positionNode as never; m.colorNode = look.colorNode as never; return m; } }, root, {
       nodes: { time: uniform(0) } as never, lightAt: (_x: number, _y: number, _z: number, out?: THREE.Vector4) => out ?? new THREE.Vector4(1, 0, 0, 0), quality: { tier: "high", mobile: false, viewDistance: 96, shadowDistance: 36 },
     });
     return { layer, root };
@@ -88,12 +88,24 @@ describe("a carried block in the smooth looks", () => {
     expect(wearing(0, true)).toBeLessThan(0); expect(wearing(0, false)).toBeGreaterThan(1);
   });
   it("is painted by the style itself, face by face", async () => {
+    serve();
     const { renderer } = await mockRenderer(), camera = new THREE.PerspectiveCamera(); camera.position.z = 5;
     for (const id of ["toon", "real"] as const) {
-      const asked: BlockPlace[] = [], paint = (at: BlockPlace): BlockPaint => { asked.push(at); return { color: vec3(1, 0, 0), rough: float(1), metal: float(0), open: float(1), glow: float(0), tilt: vec3(0, 0, 1) } as BlockPaint; };
-      const { root } = await stage(id, paint), scene = new THREE.Scene(); scene.add(root);
-      root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.visible = true; });
-      renderer.render(scene, camera);
+      const asked: BlockPlace[] = [], paint = (at: BlockPlace): BlockPaint => { asked.push(at); return { color: vec3(1, 0, 0), rough: float(1), metal: float(0), open: float(1), glow: float(0), tilt: vec2(0, 0) } as BlockPaint; };
+      const { root, layer } = await stage(id, paint), scene = new THREE.Scene(); scene.add(root);
+      // Every solid item uses this shader. Compile one instance of it instead
+      // of every body, animal, flame and piece of clothing in the layer.
+      let found = false;
+      root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.visible = !found && [mesh.material].flat().some(m => m.name === `actors-${id}-solid`);
+        if (mesh.visible) { mesh.frustumCulled = false; found = true; }
+      });
+      try {
+        expect(found, id).toBe(true);
+        renderer.render(scene, camera);
+      } finally { layer.dispose(); }
       expect(asked.length, id).toBeGreaterThan(0); for (const at of asked) for (const part of ["block", "face", "uv", "dx", "dy"] as const) expect(at[part], part).toBeDefined();
     }
   });

@@ -19,6 +19,24 @@ const tris = (m: LookMesh) => parts(m).reduce((n, d) => n + d.index.length / 3, 
 const keys = [...ITEMS.map((i) => i.key), "ember_spark", "wing", "nothing_known"];
 
 describe("items", () => {
+  it.each(STYLES)("keeps the in-flight shaft parallel to its path in %s", (style) => {
+    for (const item of ["arrow", "glow_arrow"]) {
+      const mesh = makeMesh("item:" + item, style, 0).solid.position;
+      const span = (axis: number) => {
+        const a = mesh.filter((_, i) => i % 3 === axis);
+        return Math.max(...a) - Math.min(...a);
+      };
+      expect(span(2)).toBeGreaterThan(Math.max(span(0), span(1)) * 2);
+      for (const flight of [[12, -3, -17], [-4, 8, 13], [0, -14, 0]] as [number, number, number][]) {
+        const d = { id: 1, item, x: 2, y: 3, z: 4, age: .3, flight }, m = newDrop(d);
+        const p = placeDrop(d, m, .8, itemModel(item));
+        expect(p.place).toEqual([d.x, d.y, d.z]);
+        const axis = rotQ(p.spin, [0, 0, 1]);
+        flight.forEach((v, i) => expect(axis[i]).toBeCloseTo(v / Math.hypot(...flight), 6));
+      }
+    }
+  });
+
   it.each(STYLES.map((s) => [s]))("every item has its own sound model in the %s look", (look: StyleId) => {
     for (const key of keys) {
       const m = makeMesh(`item:${key}`, look, 0), bones = itemModel(key).sculpt.bones.length, n = tris(m);

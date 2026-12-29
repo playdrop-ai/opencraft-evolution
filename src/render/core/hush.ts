@@ -13,7 +13,7 @@ import { cut, screenRay, stepped } from "../moments/view";
 import { waveClear } from "../moments/wave";
 import { moonlit } from "./evening";
 import { cameraOpen, landReach } from "./surroundings";
-import { abs, clamp, dot, exp, float, max, mix, pow, rgb, sin, smoothstep } from "./tsl";
+import { Fn, abs, clamp, dot, exp, float, max, mix, pow, rgb, sin, smoothstep } from "./tsl";
 
 /** Metres that stay clear, and where the last trace is gone. From FADE on, what is left is taken down to nothing. */
 export const HUSH_CLEAR = 9, HUSH_FADE = 70, HUSH_GONE = 90;
@@ -150,14 +150,20 @@ const COVER_SOFT = 0.3;
  * `climb` is 0 where it arrives first and 1 where it arrives last; `total` is `hushCoverAt`.
  */
 export const coverAlong = (total: number, climb: number): number => plain.over(total * (1 + COVER_SOFT) - climb, 0, COVER_SOFT);
-/** Mix every sky and fog colour toward `hushSky` by this: how closed the Hush is where this pixel looks. */
-export const hushCover = (n: FrameNodes): N => {
-  const ray = screenRay().toVar(), high = abs(ray.y), day = clamp(n.dayPhase.sub(0.75).mul(16), -1, 1);
-  const slow = n.time.mul(0.05), lobes = sin(ray.x.mul(5.3).add(ray.z.mul(3.1)).add(slow)).mul(0.05).add(sin(ray.z.mul(9.7).sub(ray.x.mul(4.3)).sub(slow.mul(1.7))).mul(0.03));
+/** Mix every sky and fog colour toward `hushSky` by how closed the Hush is along
+ * the view ray. Pass the unit world direction for partial render targets. */
+export const hushCover = (n: FrameNodes, ray: N = screenRay()): N => skyCover(ray, n.dayPhase, n.time, n.hush, cut.z);
+const skyCover = Fn(([ray, phase, time, hush, steps]: N[]) => {
+  const high = abs(ray.y), day = clamp(phase.sub(0.75).mul(16), -1, 1);
+  const slow = time.mul(0.05), lobes = sin(ray.x.mul(5.3).add(ray.z.mul(3.1)).add(slow)).mul(0.05).add(sin(ray.z.mul(9.7).sub(ray.x.mul(4.3)).sub(slow.mul(1.7))).mul(0.03));
   // The sun sets toward -X and rises toward +X.
   const climb = clamp(high.mul(0.72).add(ray.x.mul(day).mul(0.5).add(0.5).mul(0.28)).add(lobes), 0, 1);
-  return stepped(smoothstep(0, COVER_SOFT, smoothstep(COVER_FROM, COVER_FULL, n.hush).mul(1 + COVER_SOFT).sub(climb)), cut.z);
-};
+  return stepped(smoothstep(0, COVER_SOFT, smoothstep(COVER_FROM, COVER_FULL, hush).mul(1 + COVER_SOFT).sub(climb)), steps);
+}).setLayout({ name: "hushSkyCover", type: "float", inputs: [
+  { name: "ray", type: "vec3" }, { name: "phase", type: "float" }, { name: "time", type: "float" },
+  { name: "hush", type: "float" }, { name: "steps", type: "float" },
+] });
+
 /** Multiply stars, clouds, curtains, sun and moon discs by this: 1 in clear air, 0 once the sky is closed. */
 export const clearSky = (n: FrameNodes): N => hushCover(n).oneMinus();
 

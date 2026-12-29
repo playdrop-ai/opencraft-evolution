@@ -113,12 +113,12 @@ class ToonStyle implements StyleRenderer {
     const stand = new THREE.RenderTarget(16, 16, { depthBuffer: depth, samples: samples === 4 ? 4 : 0, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false });
     const saved: Array<[THREE.Object3D, boolean, boolean, number]> = [];
     try {
-      let finished = 0;
-      const ready = () => progress(++finished * 0.4);
+      let paint = 0, pipelines = 0;
+      const report = () => progress((paint + pipelines) * 0.4);
       // Settle both before throwing so neither can write to a disposed target.
       const results = await Promise.allSettled([
-        this.paint.load(() => ctx.breathe()).then(ready),
-        ctx.compileScene(scene, stand).then(ready),
+        this.paint.load(() => ctx.breathe()).then(() => { paint = 1; report(); }),
+        ctx.compileScene(scene, stand, (p) => { pipelines = p; report(); }),
       ]);
       for (const result of results) if (result.status === "rejected") throw result.reason;
       await ctx.breathe();
@@ -130,7 +130,7 @@ class ToonStyle implements StyleRenderer {
         o.visible = true; o.frustumCulled = false; o.layers.enable(SHADOW_LAYER);
       });
       const picture = () => { this.light.renew(); this.draw(stand); };
-      if (ctx.live) await inPieces(ctx, materialsIn(scene), picture); else picture();
+      if (ctx.live) await inPieces(ctx, materialsIn(scene), picture, (p) => progress(0.8 + p * 0.2)); else picture();
     } finally {
       for (const [o, visible, culled, mask] of saved) { o.visible = visible; o.frustumCulled = culled; o.layers.mask = mask; }
       this.light.renew();

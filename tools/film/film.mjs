@@ -137,12 +137,13 @@ const cutting = async () => { const langs = langsOf(); return { film, line: awai
 const TASKS = {
   async record() {
     const { recordShot } = await import("./lib/record.mjs"), { recordTogether } = await import("./lib/together.mjs"), print = await openFilm(!!options.renew);
+    const compact = process.env.OC_FILM_COMPACT === "1";
     say(`print ${print.name}`);
     for (const own of wantedShots()) for (const lang of tongues(film.shots[own], langsOf())) {
       const shot = film.shots[own], name = takeName(own, lang), folder = takeFolder(own, options.take, lang);
       if (options.keep && !misfit(await cardOf(folder), shot, { print: print.name, size: film.size, lang })) { say(`${name}: kept`); continue; }
       await tellPlace(print, own, true);
-      const card = await withLock(`${folder}.lock`, `the take ${folder}`, () => (shot.players ? recordTogether : recordShot)(print, own, shot, { folder, size: film.size, lang, only: list(options.only), to: options.to ? Number(options.to) : shot.frames, say: (t) => say(`${name}: ${t}`) }), { wait: false, hint: "Record into a folder of your own with --as, or keep both with --take." });
+      const card = await withLock(`${folder}.lock`, `the take ${folder}`, () => (shot.players ? recordTogether : recordShot)(print, own, shot, { folder, size: film.size, lang, compact, only: list(options.only), to: options.to ? Number(options.to) : shot.frames, say: (t) => say(`${name}: ${t}`) }), { wait: false, hint: "Record into a folder of your own with --as, or keep both with --take." });
       say(`${name}: ${card.frames} frames in ${Object.keys(card.streams).join(", ")}, ${card.made.seconds} s in all, ${card.made.msPerFrame} ms a frame\n  ${folder}`);
     }
   },

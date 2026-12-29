@@ -33,7 +33,10 @@ export class SyntheticWorld implements WorldView {
   isLoaded(x: number, z: number): boolean { return this.inside(x, 0, z); }
   top(x: number, z: number): number { for (let y = HEIGHT - 1; y > 0; y--) if (this.get(x, y, z)) return y; return 0; }
   set(x: number, y: number, z: number, key: string | number, variant = 0): void {
-    if (this.inside(x, y, z)) this.cells[this.at(x, y, z)] = makeState(typeof key === "string" ? BLOCK[key] : key, variant);
+    if (!this.inside(x, y, z)) return;
+    const id = typeof key === "string" ? BLOCK[key] : key;
+    if (!Number.isInteger(id) || !BLOCKS[id]) throw new Error(`Unknown block in rendering test world: ${key}`);
+    this.cells[this.at(x, y, z)] = makeState(id, variant);
   }
 
   private hash(x: number, z: number, salt = 0): number {

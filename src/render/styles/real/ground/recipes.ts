@@ -5,8 +5,8 @@
  */
 import { PLANT_KINDS } from "../../../../world/matter";
 
-/** Cuts: blade, round stem, petal, photo of a fern frond, photo of a leafy twig, cap of a mushroom or a pebble, ball, ear, toothed leaf, photo of a fallen leaf, photos of a birch and a spruce twig. */
-export const CUT = { blade: 0, stem: 1, petal: 2, frond: 3, twig: 4, dome: 5, ball: 6, ear: 7, tooth: 8, fallen: 9, birch: 10, spruce: 11 } as const;
+/** Cuts: blade, round stem, petal, photo of a fern frond, photo of a leafy twig, cap of a mushroom or a pebble, ball, ear, toothed leaf, photo of a fallen leaf, photos of a birch and a spruce twig, compound leaf (`lace.ts`). */
+export const CUT = { blade: 0, stem: 1, petal: 2, frond: 3, twig: 4, dome: 5, ball: 6, ear: 7, tooth: 8, fallen: 9, birch: 10, spruce: 11, lace: 12 } as const;
 type Colour = readonly [number, number, number];
 export interface Part {
   at: readonly [number, number, number]; length: number;
@@ -15,6 +15,8 @@ export interface Part {
   cut: number; color: Colour; tip: Colour; thin: number;
 }
 export const PARTS = 60, KINDS = 4, TEXELS = 4;
+/** Carrots to a square, and the gores that round off the root of a ripe one from close by. They are the last parts of its row. */
+export const CROWNS = 4, GORES = 6;
 /** Rows after the plants: a reed and a cactus that go on above, then what lies on the ground. */
 export const EXTRA = ["reed_on", "cactus_on", "pebble", "stick", "fallen_leaf"] as const;
 export const ROWS = [...PLANT_KINDS, ...EXTRA] as const;
@@ -124,27 +126,28 @@ function make(name: RowName, seed: number): Part[] {
       break;
     }
     case "carrot_shoot": case "carrot_leaves": case "carrot_green": case "carrot": {
-      // Four separate crowns at the same spacing as the other looks. Build
-      // each root and its fronds together so thinning never leaves floating tops.
-      const ripe = name === "carrot", young = name === "carrot_shoot";
-      const height = ripe ? 0.47 : name === "carrot_green" ? 0.42 : young ? 0.19 : 0.31;
-      for (const i of [0, 3, 1, 2]) {
-        const x = ((i & 1) - 0.5) * 0.48 + span(-0.034, 0.034), z = ((i >> 1) - 0.5) * 0.48 + span(-0.034, 0.034);
-        const y = ripe ? span(-0.007, 0.012) : -0.065, size = span(0.066, 0.081);
-        if (ripe) {
-          const orange: Colour = [0.56, 0.123, 0.009], russet: Colour = [0.23, 0.037, 0.005];
-          for (let j = 0; j < 8; j++) {
-            put([x, y, z], size * 1.62, j * Math.PI / 4, 1.35, 3.45, size * 0.92, CUT.dome, lit(orange, span(0.94, 1.04)), russet, 0);
-          }
-        }
-        if (ripe) put([x, y - 0.01, z], 0.099, turn(), 0, 0.06, 0.031, CUT.stem, [0.065, 0.093, 0.008], [0.208, 0.285, 0.025], 0.22);
-        const n = young ? 3 : 6;
-        for (let j = 0; j < n; j++) {
-          const tilt = j ? span(0.78, 1.58) : 0.33, hue = span(0.77, 1.1);
-          put([x, y - 0.012, z], height * span(0.79, 1.12), j * 2.4 + span(-0.35, 0.35),
-            span(0.02, 0.26), tilt, height * span(0.24, 0.33), CUT.frond, lit([0.48, 0.72, 0.27], hue), lit([1.2, 1.27, 0.69], hue), 0.67);
-        }
-      }
+      // Four crowns at the same places as in the other looks, grown in rounds: of every four parts in a row each crown has one. So
+      // a bed far off has fewer leaves on each plant, but never a plant less and never a root without its green.
+      const age = ["carrot_shoot", "carrot_leaves", "carrot_green", "carrot"].indexOf(name), ripe = age === 3, leaves = [3, 5, 6, 6][age], height = [0.19, 0.33, 0.44, 0.49][age], broad = [0.34, 0.38, 0.4, 0.4][age];
+      // Young leaves catch the sun in the heart. The spreading canopy is a cooler,
+      // deeper green, with the oldest fronds yellowing at the edges.
+      const stalk: Colour = [0.043, 0.095, 0.02], fresh = mixed([0.137, 0.247, 0.041], [0.083, 0.182, 0.035], age / 3);
+      const outer: Colour = [0.037, 0.115, 0.026], old: Colour = [0.25, 0.258, 0.055], orange: Colour = [0.56, 0.123, 0.009], russet: Colour = [0.23, 0.037, 0.005];
+      const crowns = [0, 3, 1, 2].map((i) => ({ x: ((i & 1) - 0.5) * 0.48 + span(-0.034, 0.034), y: ripe ? span(-0.007, 0.012) : -0.065, z: ((i >> 1) - 0.5) * 0.48 + span(-0.034, 0.034), size: span(0.066, 0.081), turn: turn(), vigour: span(0.81, 1.15), hue: span(0.75, 1.25) }));
+      const round = (grow: (c: (typeof crowns)[number]) => void): void => crowns.forEach(grow);
+      // The heart of the plant stands up, the others arch away from it, and the oldest leaf of a grown one hangs and turns yellow.
+      const leaf = (j: number): void => round((c) => {
+        const last = age > 1 && j === leaves - 1, long = height * c.vigour * (j ? span(0.76, 1.09) : span(0.88, 1.15)), yaw = c.turn + j * 2.4 + span(-0.35, 0.35), hue = c.hue * span(0.85, 1.12);
+        const tip = !j ? fresh : last ? mixed(outer, old, span(0.2, 0.85)) : mixed(fresh, outer, 0.35 + 0.6 * j / leaves);
+        put([c.x + Math.sin(yaw) * 0.009, c.y - 0.012, c.z + Math.cos(yaw) * 0.009], long, yaw, j ? span(0.09, 0.4) : span(0.02, 0.2), last ? span(1.3, 1.69) : j ? span(0.57, 1.34) : span(0.23, 0.7), long * broad * span(0.76, 1.07), CUT.lace, lit(stalk, hue), lit(tip, hue), 0.52);
+      });
+      leaf(0); leaf(1);
+      // From afar the shoulder of the root is one ball. It lies within the gores that take over close by.
+      if (ripe) round((c) => put([c.x, c.y - c.size * 0.82, c.z], c.size, 0, 0, 0, c.size * 1.6, CUT.ball, russet, mixed(orange, russet, 0.2), 0));
+      for (let j = 2; j < leaves; j++) leaf(j);
+      // The two narrow leaves of the seed are still there.
+      if (!age) for (const k of [0, Math.PI]) round((c) => put([c.x, c.y, c.z], span(0.065, 0.09), c.turn + 1.2 + k, 0.25, span(0.9, 1.3), 0.009, CUT.blade, lit(stalk, c.hue), lit(fresh, c.hue), 0.7));
+      if (ripe) for (let g = 0; g < GORES; g++) round((c) => put([c.x, c.y, c.z], c.size * 1.62, c.turn + (g / GORES) * Math.PI * 2, 1.35, 3.45, c.size * 1.27, CUT.dome, lit(orange, span(0.94, 1.04)), russet, 0));
       break;
     }
     case "wheat_short":

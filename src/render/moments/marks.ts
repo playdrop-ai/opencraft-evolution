@@ -1,12 +1,14 @@
 /**
  * Marks that lie flat on something: rings on water, footprints on sand and snow. One draw for all of them, one shader
  * per style. Pixel and Voxel cut a mark out of the same sixteenths of a block their surfaces are made of and let it
- * crumble away; Toon inlays a clean line; Real lays a soft one that fades.
+ * crumble away; Toon inlays a clean line; Real presses footprints into the ground, and of a ring it draws next to nothing:
+ * there the water itself leans (`rings.ts`), and the mark only leaves a little froth along it.
  */
 import * as THREE from "three/webgpu";
 import type { FrameView, StyleId } from "../../contract";
 import type { N, RenderContext, SceneLayer, StyleRenderer } from "../types";
 import { Discard, Fn, abs, attribute, cos, exp, float, floor, hash3, max, mix, normalLocal, positionGeometry, positionWorld, rgb, sin, smoothstep, sqrt, step, varying, vec2, vec3, vec4 } from "../core/tsl";
+import { bendWater } from "./rings";
 
 export type MarkKind = "ring" | "print";
 export const MARKS = 72;
@@ -88,7 +90,7 @@ export class Marks implements SceneLayer {
         Discard(seen.lessThan(0.01));
         // Real presses the print into the ground: its floor lies in shade, and the far rim catches a little of it.
         const pressed = real ? mix(vec3(1), vec3(mix(float(0.3), float(0.62), smoothstep(0.2, 0.9, foot.y))), look.z) : vec3(1);
-        return vec4(inlay ? mix(paint.rgb, rgb("#f4fff6"), look.z.oneMinus().mul(0.5)) : paint.rgb.mul(pressed), seen.mul(mix(float(inlay ? 0.72 : 0.34), float(inlay ? 0.4 : 0.8), look.z)));
+        return vec4(inlay ? mix(paint.rgb, rgb("#f4fff6"), look.z.oneMinus().mul(0.5)) : paint.rgb.mul(pressed), seen.mul(mix(float(inlay ? 0.72 : real ? 0.07 : 0.34), float(inlay ? 0.4 : 0.8), look.z)));
       })(),
     });
     material.polygonOffset = true; material.polygonOffsetFactor = -2; material.polygonOffsetUnits = -2;
@@ -97,7 +99,10 @@ export class Marks implements SceneLayer {
     root.add(mesh);
     this.meshes.set(style.id, mesh);
   }
-  update(style: StyleId, _frame: FrameView): void { const m = this.meshes.get(style); if (m) m.visible = this.count > 0; }
+  update(style: StyleId, frame: FrameView): void {
+    const m = this.meshes.get(style); if (m) m.visible = this.count > 0;
+    if (style === "real") bendWater(this.count, this.rows[0].array, this.rows[1].array, this.rows[2].array, frame.camera);
+  }
   detach(style: StyleId): void { this.meshes.delete(style); }
   dispose(): void { this.geometry.dispose(); }
 }

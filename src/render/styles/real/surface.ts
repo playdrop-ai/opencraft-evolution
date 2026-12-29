@@ -17,7 +17,7 @@ import { grassReach, meadow } from "./grass-reach";
 import type { ShapedVertex } from "./rims";
 import { ROWS, type LookTables } from "./looks";
 import type { Sky } from "./sky";
-import { LAND, ownWay } from "./view";
+import { ownWay, stillWay } from "./view";
 import { throughCrown } from "./through";
 import {
   Break, Discard, Fn, If, Loop, abs, cameraPosition, cameraViewMatrix, clamp, cos, dFdx, dFdy, dot, exp, float, floor, fract, frontFacing, hash33, int, ivec2, ivec3, max, min, mix, mrt, pow, normalize, output, positionWorld,
@@ -295,7 +295,7 @@ export class SurfaceShader {
       glow.mulAssign(awake(v));
 
       cell.sky.assign(v.sky); cell.lamp.assign(v.blockLight); cell.thin.assign(B.z);
-      const corner = v.ao; cell.open.assign(open.mul(mix(float(0.42), float(1), corner)));
+      cell.open.assign(open); cell.corner.assign(v.ao.oneMinus().mul(0.58));
       cell.relief.assign(shade); cell.normal.assign(normal); cell.face.assign(face.mul(facing));
       cell.rough.assign(clamp(rough, 0.06, 1)); cell.metal.assign(metal); cell.glow.assign(glow);
       return vec4(max(color, vec3(0.002)), 1);
@@ -419,13 +419,14 @@ export class SurfaceShader {
 /**
  * Points three's standard material slots at the shared cell, and splits soft light into its own target. Air is laid over
  * solid things in a later pass that no longer knows what a lamp lights, so what the lamps save from the Hush is given here.
- * `was` is where a thing that moves by itself was one frame ago. Only a picture that averages its frames has room for `way`.
+ * `was` is where a thing that moves by itself was one frame ago. Only a picture that averages its frames has room for `way`, which also says
+ * how much of the rest is the sun's: see view.ts.
  */
 export function useCell(m: THREE.MeshStandardNodeMaterial, nodes: FrameNodes, split = true, was?: N, land = false): void {
   const n = m as unknown as Record<string, N>;
   n.normalNode = normalize(cameraViewMatrix.mul(vec4(cell.normal, 0)).xyz);
   n.roughnessNode = cell.rough; n.metalnessNode = cell.metal; n.emissiveNode = cell.glow;
   if (!split) return;
-  const saved = lampGain(nodes, positionWorld.sub(nodes.cameraPos).length(), lampPeak(cell.lamp));
-  m.mrtNode = mrt({ output: vec4(output.rgb.mul(saved), output.a), soft: vec4(cell.soft.mul(saved), 1), way: was ? vec4(ownWay(was, positionWorld), 0, 1) : vec4(land ? LAND : 0, 0, 0, 0) });
+  const saved = lampGain(nodes, positionWorld.sub(nodes.cameraPos).length(), lampPeak(cell.lamp)), sun = clamp(cell.sun.div(max(luminance(max(output.rgb.sub(cell.soft), 0)), 1e-6)), 0, 1);
+  m.mrtNode = mrt({ output: vec4(output.rgb.mul(saved), output.a), soft: vec4(cell.soft.mul(saved), 1), way: vec4(was ? ownWay(was, positionWorld, sun) : stillWay(sun, land), 0, 1) });
 }

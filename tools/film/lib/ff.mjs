@@ -9,6 +9,11 @@ const quiet = ["-hide_banner", "-loglevel", "error", "-nostdin"];
 /** For takes: H.264 in RGB at quality 0 keeps every bit and is written in a few milliseconds a frame. */
 export const TAKE = ["-c:v", "libx264rgb", "-qp", "0", "-preset", "ultrafast", "-g", "60", "-bf", "0", "-pix_fmt", "bgr0", "-video_track_timescale", "15360"];
 
+/** Smaller colour takes for limited scratch space. No subsampling until delivery.
+ * The peak and buffer limit the working set even in fast, detailed scenes. */
+export const COMPACT = ["-c:v", "libx264rgb", "-crf", "11", "-preset", "fast", "-maxrate", "64M", "-bufsize", "16M",
+  "-threads", "4", "-g", "60", "-bf", "0", "-pix_fmt", "bgr0", "-video_track_timescale", "15360"];
+
 function start(args, stdio) {
   const child = spawn("nice", ["-n", "10", "ffmpeg", ...quiet, ...args], { stdio });
   let errors = "";
@@ -70,6 +75,18 @@ export class FrameReader {
     return all.subarray(0, this.bytes);
   }
   async close() { this.child.stdout.destroy(); this.child.kill("SIGKILL"); await this.child.done.catch(() => undefined); }
+}
+
+/** Compact RGB changes pixel values. Fingerprint the decoded frames in exactly
+ * the RGBA format used by FrameReader, without piping whole images through JS. */
+export async function decodedSha1(file, frames) {
+  const child = start(["-threads", "4", "-i", file, ...passthrough(), "-pix_fmt", "rgba", "-f", "framehash", "-hash", "SHA160", "pipe:1"], ["ignore", "pipe", "pipe"]);
+  let output = "";
+  for await (const chunk of child.stdout) output += chunk;
+  await child.done;
+  const hashes = output.split("\n").filter((line) => line && !line.startsWith("#")).map((line) => line.split(",").at(-1).trim());
+  if (hashes.length !== frames || hashes.some((h) => !/^[a-f0-9]{40}$/.test(h))) throw new Error(`Cannot verify ${frames} decoded frames of ${file}`);
+  return hashes;
 }
 
 /** What a finished file really holds: frames counted by decoding them (or only their packets), and the times of all. */

@@ -27,7 +27,7 @@ export class Mirror {
   private stage: Stage | null = null;
   private readonly target = new THREE.RenderTarget(W, H, { samples: 4 });
   private readonly camera = new THREE.PerspectiveCamera(LENS, W / H, 0.1, 40);
-  private readonly head: Header = { tint: 0.5, hurt: 0, cell: 0.03, flutter: 0.04, light: new THREE.Vector4(1, 0, 0, 0), dye: WHITE, glow: 1, stand: 1, phase: 0, lamp: new THREE.Vector4() };
+  private readonly head: Header = { tint: 0.5, hurt: 0, cell: 0.03, flutter: 0.04, light: new THREE.Vector4(1, 0, 0, 0), dye: WHITE, glow: 1, stand: 1, phase: 0, lamp: new THREE.Vector4(0, 0, 0, 0) };
   /** What is painted, whether something is being painted, and what the page wanted last: painting takes a moment, and the page does not ask twice. */
   private said = ""; private busy = false; private asked: [HTMLCanvasElement, StyleId, Sitter] | null = null;
   /** The last picture, and for which look it was painted. */

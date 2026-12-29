@@ -33,6 +33,25 @@ function room(...at: number[]): { sim: SharedSim; all: Member[] } {
   return { sim, all };
 }
 const step = (sim: SharedSim, turns: readonly [Member, Command[]][] = [], input = still()) => { for (const [m, orders] of turns) for (let i = 0; i < 3; i++) sim.play(m, input, i ? [] : orders, i, 0); sim.advance(); };
+it.each([2, 3])("sends one mining contact even with %i inputs in the step of the blow", (count) => {
+  const { sim, all: [ann] } = room(100);
+  const input = still({ pitch: -1.55, primary: true });
+  for (let i = 0; i < 3; ++i) step(sim, [[ann, []]], input);
+  expect(ann.maker.dig).toBeTruthy();
+  expect(ann.digging).toBeNull();
+  // Ages 9 and 10 arrive. The packet for age 11 may be late, or a catch-up
+  // packet can share its server tick. Neither should change the number of hits.
+  for (let i = 0; i < 2; ++i) sim.play(ann, input, [], i, 0);
+  expect(ann.digging).toBeNull();
+  if (count === 2) sim.advance();
+  const at = count === 2 ? 0 : 2;
+  sim.play(ann, input, [], at, 0);
+  expect(ann.digging).toMatchObject({ x: 100, y: F, z: 0, amount: expect.any(Number) });
+  ann.digging = null;
+  sim.play(ann, input, [], at, 0);
+  expect(ann.digging).toBeNull();
+});
+
 it("resolves a single tap on the sixth input even across a short and empty room step", () => {
   const { sim, all: [ann] } = room(100);
   const mob = sim.addCreature("zombie", 100.5, G, -2);

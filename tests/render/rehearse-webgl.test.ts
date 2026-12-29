@@ -23,12 +23,23 @@ function setup() {
     const scene = new THREE.Scene();
     for (const name of ["land", "plants", "water", "glass"]) { const m = new THREE.MeshBasicNodeMaterial(); m.name = name; scene.add(new THREE.Mesh(new THREE.BufferGeometry(), m), new THREE.Mesh(new THREE.BufferGeometry(), m)); }
     const unused = new THREE.MeshBasicNodeMaterial(); unused.name = "unused"; unused.visible = false; scene.add(new THREE.Mesh(new THREE.BufferGeometry(), unused));
+    const fluids = new THREE.Scene();
+    fluids.add(new THREE.Mesh(new THREE.BufferGeometry(), (scene.children[0] as THREE.Mesh).material));
+    const wave = new THREE.MeshBasicNodeMaterial(); wave.name = "foam";
+    fluids.add(new THREE.Mesh(new THREE.BufferGeometry(), wave));
+    const glow = new THREE.MeshBasicNodeMaterial(); glow.name = "glow";
+    const post = new THREE.QuadMesh(glow);
     return {
+      warmScenes: () => [fluids, post],
       id, scene, output: { depth: false, samples: 1, hdr: false }, create: async () => undefined, warm: async () => undefined, resize: () => undefined, dispose: () => undefined, objectMaterial: () => new THREE.MeshBasicNodeMaterial(),
       render: () => {
         if (id !== "toon") return;
         if (card.busy) card.early++;
-        const seen = new Set<string>(); scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m?.visible) seen.add(m.name); });
+        const seen = new Set<string>();
+        for (const root of [scene, fluids, post]) root.traverse((o) => {
+          const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+          if (m?.visible) seen.add(m.name);
+        });
         pictures.push([...seen]); card.busy = true;
       },
     } as unknown as StyleRenderer;
@@ -47,7 +58,9 @@ it("draws one new material at a time on WebGL 2, and is ready only when the grap
   const known = new Set<string>();
   for (const seen of pictures) { expect(seen.filter((m) => !known.has(m)).length, seen.join()).toBeLessThanOrEqual(1); for (const m of seen) known.add(m); }
   expect(pictures[0], "first what a style draws besides its scene").toEqual([]);
-  expect(pictures.slice(-2), "at the end the whole picture, and nothing that was hidden").toEqual([["land", "plants", "water", "glass"], ["land", "plants", "water", "glass"]]);
+  const all = ["land", "plants", "water", "glass", "foam", "glow"];
+  expect(pictures.slice(1, -2).flat(), "only one turn for a material shared by two scenes").toEqual(all);
+  expect(pictures.slice(-2), "at the end the whole picture, and nothing that was hidden").toEqual([all, all]);
 });
 it("paints the surfaces of Real one by one on WebGL 2", async () => {
   const { card, backend } = slowCard(), known = new Set<string>();

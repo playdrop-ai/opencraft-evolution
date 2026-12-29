@@ -57,7 +57,23 @@ export function harvest() {
   };
 }
 
-export function firelight() {
+/** The pig on the style cards. Full-sized and title cards use the same frame
+ * in the same pasture, so switching looks only changes the renderer. */
+export function greeting() {
+  const field = harvest();
+  const eye = [0.55, 45.80, 9.70], focus = [0.72, 45.72, 7.22];
+  const flowers = [[-1, "dandelion"], [2, "poppy"]];
+  const flowersAtTheGate = flowers.map(([x, block]) => ({ put: [x, 45, 7], block, v: 0 }));
+  const byTheGate = field.blocks.filter(({ put: [x, y, z] }) => !(y === 45 && z === 7 && flowers.some(([u]) => u === x)));
+  return {
+    seed: field.seed, time: 0.165, preroll: 60,
+    camera: { path: [eye, eye], look: [focus, focus], fov: 55 },
+    blocks: [...byTheGate, ...flowersAtTheGate],
+    creatures: field.creatures.map((a) => a.kind === "pig" ? { ...a, at: [0.72, 45, 7.22], yaw: 188 } : a),
+  };
+}
+
+export function firelight({ backlight = false } = {}) {
   const { point, fill, put, finish } = set([56, 16, 0]);
   function rock(x, y, z) {
     const grain = Math.abs(x * 157 + y * 29 + z * 67 + x * z * 13) % 17;
@@ -68,6 +84,7 @@ export function firelight() {
   fill([-4, 0, -3], [-2, 2, 1], rock); fill([-4, 0, 2], [-3, 1, 3], rock); fill([2, 0, -2], [3, 1, 0], rock);
   fill([-2, 0, -1], [-2, 1, 1], "diamond_ore"); put(-2, 2, 0, "diamond_ore"); put(-1, 0, 0, "diamond_ore");
   put(-1, 0, 2, "torch"); put(3, 1, 2, "torch");
+  if (backlight) put(1, 0, 5, "torch");
   fill([0, -1, -4], [2, -1, 0], "lava"); fill([2, 0, -4], [2, 3, -4], "lava");
   put(1, 1, -5, "gold_ore"); put(1, 2, -5, "gold_ore"); fill([-1, 2, -5], [0, 3, -5], "coal_ore");
   fill([3, 0, 1], [3, 1, 3], "stone"); put(3, 2, 1, "iron_ore");

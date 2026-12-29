@@ -8,7 +8,10 @@ import { HUSH_CURTAIN, SETTLE_FROM } from "../../src/render/styles/real/air";
 import { NOON_MIST } from "../../src/render/styles/real/post";
 import type { Sky } from "../../src/render/styles/real/sky";
 import { nightHush, sunDirection } from "../../src/sim/clock";
-import { hushCoverAt } from "../../src/render/core/hush";
+import { FrameUniforms } from "../../src/render/core/frame-nodes";
+import { ask } from "./fire-rig";
+import { vec4 } from "../../src/render/styles/real/tsl";
+import { hushCover, hushCoverAt } from "../../src/render/core/hush";
 import { skyOn } from "./real-sky";
 
 const source = (f: string): string => readFileSync(resolve(__dirname, "../../src/render/styles/real", f), "utf8");
@@ -46,7 +49,19 @@ describe("the Hush arriving in Real", () => {
     expect(nightHush(0.47)).toBeGreaterThan(0.1); expect(hushCoverAt(nightHush(0.47))).toBeLessThan(0.1);
     expect(source("air.ts")).toMatch(/light\.addAssign\(mix\(gloom, open, end\)\.mul\(veil\.oneMinus\(\)\)\)/);
   });
-  it("lets no evening light through its mist where it hangs", () => { expect(source("post.ts").match(/hushCover\(nodes\)\.mul\(0\.94\)\.oneMinus\(\)/g)?.length).toBe(2); });
+  it("closes across the horizon before the zenith independently of where a ray is stored", () => {
+    const { nodes } = new FrameUniforms();
+    nodes.hush.value = 0.4;
+    nodes.dayPhase.value = 0.51;
+    const rays = new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0]);
+    const got = ask(3, [rays], r => vec4(hushCover(nodes, r.xyz), 0, 0, 0));
+    expect(got[0]).toBeCloseTo(1);
+    expect(got[4]).toBeCloseTo(0);
+    expect(got[8]).toBe(got[0]);
+  });
+  it("uses the view ray in both the mist and the shafts, even in the corner of a larger target", () => {
+    expect(source("post.ts").match(/hushCover\(nodes, dir\)\.mul\(0\.94\)\.oneMinus\(\)/g)?.length).toBe(2);
+  });
 });
 
 describe("noon in Real", () => {

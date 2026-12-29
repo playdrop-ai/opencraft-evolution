@@ -70,6 +70,8 @@ export class FramePacer {
 
 /** Mean time between pictures, in slots of the cap. Above the first the device cannot keep up, below the second it does. */
 const SLOW = 1.15, STEADY = 1.035;
+/** Three full windows with a busy graphics queue justify a half step, never a change of tier. */
+const TIGHT = 0.98, LATE = 1.02, WINDOWS = 3;
 /** One hitch counts as at most this many slots, so a single stall never looks like a slow scene. */
 const HITCH = 2.5;
 /** Share of a slot that the picture takes. Under the first a late frame has another cause, and fewer pixels would not help. */
@@ -90,14 +92,14 @@ export class DynamicResolution {
   starved = 0;
   /** Seconds in a row at full scale with more than a third of every slot left over. */
   room = 0;
-  private severe = 0;
+  private severe = 0; private tight = 0;
   private sum = 0; private frames = 0; private calm = 0; private wait = 8; private sinceUp = Infinity;
   private work: number[] = [];
   constructor(private min: number, private targetMs: number) {}
 
   configure(min: number, targetMs: number): void { this.min = min; this.targetMs = targetMs; this.scale = Math.max(this.scale, min); this.fresh(); }
   /** Forget the running window, for example after a loading hitch. */
-  settle(): void { this.severe = this.sum = this.frames = 0; }
+  settle(): void { this.severe = this.sum = this.frames = this.tight = 0; }
   /** Another scene is on screen: what a picture took before says nothing any more. */
   fresh(): void { this.settle(); this.work.length = 0; this.room = this.starved = 0; }
 
@@ -113,7 +115,7 @@ export class DynamicResolution {
     // step down, even when GPU timers are unavailable or the main thread is the bottleneck.
     this.severe = ms >= Math.max(100, this.targetMs * 3) ? this.severe + 1 : 0;
     const struggling = this.severe >= 5;
-    if (ms > 250 && !struggling) { this.sum = this.frames = 0; return false; }
+    if (ms > 250 && !struggling) { this.sum = this.frames = this.tight = 0; return false; }
     this.sinceUp += Math.min(ms, 250) / 1000;
     const { targetMs, busy } = this;
     // The screen is the slow one when a picture would fit well inside one of its refreshes.
@@ -121,16 +123,18 @@ export class DynamicResolution {
     this.sum += Math.min(HITCH, ms / slot);
     if (++this.frames < 45 && !struggling) return false;
     const pace = this.sum / this.frames, seconds = (this.sum * slot) / 1000, slow = struggling || (pace > SLOW && (busy === null || busy > targetMs * LOADED));
-    this.settle();
+    this.frames = this.sum = this.severe = 0;
+    this.tight = !slow && pace >= LATE && busy !== null && busy >= slot * TIGHT && this.scale > this.min ? this.tight + 1 : 0;
     this.starved = slow && this.scale <= this.min ? this.starved + 1 : 0;
     this.room = pace < STEADY && this.scale >= 1 && busy !== null && busy < slot * ROOM_FOR_TIER ? this.room + seconds : 0;
-    if (slow && this.scale > this.min) {
+    if ((slow || this.tight >= WINDOWS) && this.scale > this.min) {
+      this.tight = 0;
       if (this.sinceUp < 4) this.wait = Math.min(64, this.wait * 2);
-      this.scale = Math.max(this.min, Math.round((this.scale - 0.1) * 100) / 100);
+      this.scale = Math.max(this.min, Math.round(this.scale * 100 - (slow ? 10 : 5)) / 100);
       this.calm = 0;
       return true;
     }
-    this.calm = pace < STEADY ? this.calm + seconds : 0;
+    this.calm = !this.tight && pace < STEADY ? this.calm + seconds : 0;
     if (this.calm >= this.wait && this.scale < 1 && (busy === null || busy < slot * ROOM_FOR_PIXELS)) {
       this.scale = Math.min(1, Math.round((this.scale + 0.1) * 100) / 100);
       this.calm = 0; this.sinceUp = 0;

@@ -3,11 +3,12 @@ import * as THREE from "three/webgpu";
 import { BLOCKS, type BlockDef } from "../../../../content/blocks";
 import { LEAVES, MATTER, MATTERS, WALL } from "../../../../world/matter";
 import { TILES, type Stuff, type TileFacts, type TileName } from "../stuff";
+import { int, ivec2, storage, textureLoad, type N } from "../tsl";
 import { endOf, pictureOf } from "./maps";
 
 type Colour = readonly [number, number, number];
-/** How the pieces are put together: laid as one wall, boards with gaps and nails, the sawn end of a trunk, cut slabs, boards in a frame, a ladder, bars, one bolt of cloth. */
-export const JOIN = { wall: 0, boards: 1, end: 2, slabs: 3, frame: 4, ladder: 5, bars: 6, cloth: 7 } as const;
+/** How the pieces are put together: laid as one wall, boards with gaps and nails, the sawn end of a trunk, cut slabs, boards in a frame, a ladder, bars, one bolt of cloth, or joined already by the relief they are part of (`relief.ts`). */
+export const JOIN = { wall: 0, boards: 1, end: 2, slabs: 3, frame: 4, ladder: 5, bars: 6, cloth: 7, worked: 8 } as const;
 interface Side { tiles: readonly string[]; join?: number; /** Linear albedo it must have, for stand-ins and with `paint` always. */ mean?: Colour; paint?: boolean; span?: number; /** Boards a metre. */ per?: number; upright?: boolean; dull?: number; metal?: number; relief?: number; tint?: Colour }
 type Sides = readonly [side: Side, top?: Side, bottom?: Side];
 
@@ -40,6 +41,9 @@ const CRAFT: Record<string, Sides> = {
 const PIECES = {
   steel: [{ ...IRON, tint: [1.1, 1.1, 1.12] }], handle: [STAVE("spruce", [1.5, 1.3, 1.1])], stone: [STONE], iron: [{ ...IRON, tint: [0.55, 0.53, 0.51] }], shelf: [boards("oak", { tint: [0.8, 0.72, 0.62] })], leather: [wall("leather", 0.45)], straw: [wall("hay", 0.7)], strawUp: [wall("hay", 0.7, { upright: true })],
   linen: [wool([0.6, 0.57, 0.51])], redCloth: [wool([0.27, 0.021, 0.02])], bark: [wall("oak_bark", 0.85, { upright: true })], barkFlat: [wall("oak_bark", 0.85)], ringed: [end("oak")], coal: [wall("dark_stone", 0.85, { tint: [0.4, 0.38, 0.38] })],
+  // Stock of the furniture that is cut in relief: warm boards, dark timber, a pale working top, dressed and rough stone, forged metal. The number of boards a metre is that of the pieces themselves.
+  plank: [boards("oak", { join: JOIN.worked, per: 6.4, tint: [1.2, 0.88, 0.6] })], walnut: [boards("oak", { join: JOIN.worked, per: 8, tint: [0.64, 0.47, 0.36] })], maple: [boards("oak", { join: JOIN.worked, per: 4.2, tint: [1.42, 1.24, 1.02] })],
+  ashlar: [wall("stone", 0.66, { join: JOIN.worked, span: 1.7, tint: [0.98, 0.94, 0.89] })], rubble: [wall("cobblestone", 0.7)], wrought: [{ ...IRON, join: JOIN.worked, tint: [0.5, 0.49, 0.48] }],
 } as const satisfies Record<string, Sides>;
 const FIRST = 512;
 export const PIECE = Object.fromEntries(Object.keys(PIECES).map((k, i) => [k, FIRST + i])) as Record<keyof typeof PIECES, number>;
@@ -68,7 +72,18 @@ export class CraftTable {
   /** Mean albedo of every block, side, top and bottom. */
   private readonly mean = new Float32Array(BLOCKS.length * 3 * 3);
 
-  constructor(stuff: Stuff) {
+  private readonly words?: N;
+
+  /** With both the streaming and base photos the cutout shader has no
+   * spare sampled textures. WebGPU can read this same table as a flat
+   * buffer. The art and the flags set by the loader stay in one array. */
+  read(block: N, slot: N, line: number): N {
+    const row = int(slot).mul(LINES).add(line);
+    return this.words ? this.words.element(row.mul(WIDE).add(int(block))) : textureLoad(this.texture, ivec2(block, row));
+  }
+  constructor(stuff: Stuff, buffered = false) {
+    const entries = buffered ? new THREE.StorageBufferAttribute(this.data, 4) : null;
+    if (entries) this.words = storage(entries, "vec4", this.data.length / 4).toReadOnly();
     const waits = new Map<string, number[]>(), set = (x: number, y: number, v: readonly number[]): void => this.data.set(v, (y * WIDE + x) * 4);
     this.texture = new THREE.DataTexture(this.data, WIDE, LINES * 3, THREE.RGBAFormat, THREE.FloatType); this.texture.name = "real-craft"; this.texture.minFilter = this.texture.magFilter = THREE.NearestFilter;
     const columns: { id: number; key: string; family: BlockDef["family"]; piece?: Sides }[] = [...BLOCKS, ...Object.entries(PIECES).map(([key, piece]) => ({ id: PIECE[key as keyof typeof PIECE], key, family: "wood" as const, piece }))];
@@ -86,7 +101,7 @@ export class CraftTable {
       waits.set(name, [...(waits.get(name) ?? []), ((y + 2) * WIDE + b.id) * 4 + 3]);
     }
     this.texture.needsUpdate = true;
-    for (const [name, at] of waits) void stuff.when(name as TileName).then((there) => { if (!there) return; for (const i of at) this.data[i] = 1; this.texture.needsUpdate = true; });
+    for (const [name, at] of waits) void stuff.when(name as TileName).then((there) => { if (!there) return; for (const i of at) this.data[i] = 1; if (entries) entries.needsUpdate = true; else this.texture.needsUpdate = true; });
   }
   tile(id: number, face: number): number { return this.data[(face * LINES * WIDE + id) * 4]; }
 

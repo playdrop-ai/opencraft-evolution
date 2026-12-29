@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REGIONS, STYLES, makeState, type FrameView, type SimEvent, type WorldView } from "../../src/contract";
 import { BLOCK, blockDef } from "../../src/content/blocks";
 import { V_DIMMED } from "../../src/world/variants";
@@ -179,6 +179,55 @@ describe("loose pieces", () => {
   let loose: Particles, moments: Moments;
   beforeEach(() => { loose = new Particles(); loose.setLimit(POOL); moments = new Moments(loose, light); moments.asks = false; moments.setWorld(flat()); });
   const alive = (): number => loose.alive;
+
+  it.each(["pixel", "voxel", "toon"] as const)("keeps simultaneous %s strikes on different blocks independent", (look) => {
+    loose.look = look;
+    moments.step(frame(), 0.016, 1);
+    const hit = (x: number) => moments.handle({ type: "digProgress", x, y: 9, z: 0, amount: 0.3 });
+    const start = alive();
+    hit(160);
+    expect(alive()).toBe(start);
+    hit(4);
+    const near = alive();
+    expect(near).toBeGreaterThan(start);
+    hit(0);
+    const mine = alive();
+    expect(mine).toBeGreaterThan(near);
+    hit(4); hit(0);
+    expect(alive()).toBe(mine);
+    moments.step(frame(), 0.12, 1);
+    const later = alive();
+    hit(0);
+    expect(alive()).toBeGreaterThan(later);
+  });
+
+  it("sheds chips at the contact near a block edge, including from the shoulder view", () => {
+    const emit = vi.spyOn(loose, "emit");
+    moments.step(frame({ firstPerson: false, target: { x: 0, y: 9, z: 0, face: 2, dig: 0.42, point: { x: 0.95, y: 10, z: 0.26 } } }), 0.12, 1);
+    moments.handle({ type: "digProgress", x: 0, y: 9, z: 0, amount: 0.42 });
+    const chips = emit.mock.calls.filter(([kind]) => kind === "chip");
+    expect(chips.length).toBeGreaterThan(0);
+    for (const [, x, y, z] of chips) {
+      expect(Math.abs(x - 0.8)).toBeLessThan(0.1);
+      expect(y).toBeCloseTo(10.03);
+      expect(Math.abs(z - 0.26)).toBeLessThan(0.1);
+    }
+  });
+
+  it("leaves rings in water and steam over lava, for drips and larger splashes", () => {
+    moments.setWorld(flat({ "0,10,0": BLOCK.lava, "1,10,0": BLOCK.water }));
+    moments.step(frame(), 1 / 60, 1);
+    const start = alive();
+    loose.onImpact(0.5, 11, 0.5, 2, true);
+    expect(alive() - start).toBe(1);
+    moments.handle({ type: "splash", x: 0.5, y: 10.8, z: 0.5, strength: 0.6 });
+    expect(alive() - start).toBeGreaterThan(1);
+    expect(moments.marks.alive).toBe(0);
+    loose.onImpact(1.5, 11, 0.5, 2, true);
+    expect(moments.marks.alive).toBe(1);
+    moments.handle({ type: "splash", x: 1.5, y: 10.8, z: 0.5, strength: 0.6 });
+    expect(moments.marks.alive).toBe(3);
+  });
 
   it("fly when a block breaks, come to rest and are gone", () => {
     moments.handle(broke()); expect(alive(), "nobody knows yet where the eye is").toBe(0);

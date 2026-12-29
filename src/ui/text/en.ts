@@ -8,9 +8,9 @@ export const en = {
   "save.two": "Two packs changed. Both saves are in Your worlds.",
   "save.swap.note": "Switch to the other world and pack? You can switch back here.",
   "discover.timber": "Get a log to craft or win a fight",
-  "discover.unlock": "Unlock {style}",
-  "discover.unlocked": "{style} unlocked",
-  "discover.try": "Try {style}",
+  "discover.unlock": "Unlock {style} graphics",
+  "discover.unlocked": "New graphics unlocked",
+  "discover.try": "Switch to {style}",
   "discover.break": "Hold to break 3 blocks",
   "discover.pickup": "Walk over the drops",
   "discover.place": "Place 2 blocks",
@@ -48,7 +48,7 @@ export const en = {
 
   // What the hands have still to find out. On glass the second word says how.
   "hand.walk": "Walk", "hand.look": "Look", "hand.dig": "Dig", "hand.place": "Place", "hand.jump": "Jump", "hand.fly": "Fly",
-  "hand.left": "left side\nof the screen", "hand.right": "right side\nof the screen", "hand.hold": "hold a finger\non a block nearby", "hand.tap": "tap", "hand.aim": "aim at a block first",
+  "hand.left": "left side", "hand.right": "right side", "hand.hold": "hold a finger\non a block nearby", "hand.tap": "tap", "hand.aim": "aim at a block first",
   "hand.pack": "Open the pack",
   // Why a block would not go down. {item} is what the player holds.
   "no.far": "That is out of reach. Step closer.", "no.taken": "Something is in the way.", "no.self": "You are standing there yourself. Step aside, or jump and place.", "no.air": "You dig where the mark in the middle of the screen points. Aim it at a block close by.", "no.finger": "That is out of reach. Step closer, then hold a finger on a block.", "no.ground": "{item}: it needs firm ground below.",

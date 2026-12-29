@@ -1,6 +1,6 @@
 # OpenCraft Evolution
 
-[![OpenCraft Evolution cover showing two builders and a wolf running past a cabin in the mountains](listing/social-landscape.jpg)](https://www.playdrop.ai/@mnouz/opencraft-evolution)
+[![OpenCraft Evolution cover showing a pixel cabin by a mountain lake and a pickaxe striking diamond ore](listing/social-landscape.jpg)](https://www.playdrop.ai/@mnouz/opencraft-evolution)
 
 **[Play free in a browser](https://www.playdrop.ai/@mnouz/opencraft-evolution)** · [Run locally](#run-it-on-your-computer) · [Host a world](#play-with-friends) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
 
@@ -50,7 +50,7 @@ For two players on one machine, see [local multiplayer](#local-multiplayer).
 ## Four looks, one world
 
 These two moments come from the [in-game camera](tools/listing/screens.mjs). Each row uses the same seed, camera and action.
-Open a picture to see the crops, torch, ore and tools up close.
+Open a picture to see the crops, torch, ore and tools up close. Run `node tools/listing/gallery.mjs` to capture both scenes again.
 
 | Pixel | Voxel | Toon | Real |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Open a picture to see the crops, torch, ore and tools up close.
 | **Pixel** | Angular characters, crisp blocks and warm torchlight | Original 16 × 16 textures and soft corner shadows | [pixel](src/render/styles/pixel) |
 | **Voxel** | Bark, soil, wheat and tools built from tiny cubes | The shader steps through a 16 × 16 grid to cut relief into block faces. Nearby plants and animals use smaller cubes of their own. | [voxel](src/render/styles/voxel) |
 | **Toon** | Painted surfaces, rounded foliage and bands of shadow | The renderer generates surface patterns from shapes and uses a limited palette for light and shade. | [toon](src/render/styles/toon) |
-| **Real** | Worn stone edges, moving flames and rippling water | Material-specific cuts stay inside each block. Desktop WebGPU can trace indirect light through the grid. Phones, WebGL 2 and the low detail setting use a simpler lighting model. | [real](src/render/styles/real) |
+| **Real** | Worn stone edges, moving flames and rippling water | Material-specific cuts stay inside each block. Desktop WebGPU can trace indirect light through the grid. On mobile, WebGL 2 and Low, the CPU carries daylight between blocks and picks up colour from nearby walls. | [real](src/render/styles/real) |
 
 Starting in Pixel? Try building your first shelter in four looks. Break three blocks for Voxel. Walk over the drops
 and place two blocks for Toon. Craft something or defeat a creature for Real. In Creative, placing twelve blocks
@@ -76,6 +76,9 @@ In a world, open **Looks → Postcard**. Pick up to four looks, then save the pi
 open the share sheet. The link starts a fresh copy of the same terrain in solo play. In a party, the game
 keeps running between shots and the link opens OpenCraft without a room code or seed. Chat, player labels and
 controls stay out of the picture. Closing the postcard restores your original look.
+
+For the full lighting and distant terrain, pick **High** in Settings before entering Real on desktop WebGPU.
+A few effects are built once when the look first loads. If you raise detail later, reload after your world saves to get all of them.
 
 HDR output is experimental on compatible WebGPU displays. It is disabled on macOS Safari.
 
@@ -147,7 +150,7 @@ The package includes the [store art](tools/listing/art.md), screenshots, transla
 The checked-in catalogue defaults to private. To prepare a public copy after building, run
 `node tools/package.mjs --public`. Add `--trailer /path/to/opencraft.mp4` for landscape,
 `--trailer-portrait /path/to/phone.mp4` for portrait, or both.
-The [film rig](tools/film/README.md) records the game. Rendered video stays outside Git.
+The [film rig](tools/film/README.md) records the game. [Reproduce all four trailers](tools/film/AFTERLIGHT.md) from gameplay. Rendered video stays outside Git.
 
 ### Local multiplayer
 
@@ -255,7 +258,7 @@ Bug reports, ideas and changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) s
 OpenCraft's code is available under the [MIT license](LICENSE). Keep the license and copyright notice with copies.
 See [Credits](docs/CREDITS.md) for third-party materials, licensing and acknowledgements.
 
-- We created the [covers and icon](tools/listing/art.md) with AI image generation. All eight screenshots show the running game.
+- We created the [covers and icon](tools/listing/art.md) with AI image generation. All twelve screenshots show the running game.
 - The project generates the blocks, recipes, item icons, Pixel lettering, sounds, music and most surface patterns in code.
   Real also uses processed CC0 photographs.
 - The animal models come from the project's sculpting scripts. The cow, horse and wolf use PlayDrop's wildlife pack.

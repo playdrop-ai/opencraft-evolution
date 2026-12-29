@@ -13,6 +13,11 @@ import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, cos, cross, dot, 
 
 /** Shape numbers an instance can ask for. */
 export const SHAPE = { chip: 0, leaf: 1, bead: 2, streak: 3, puff: 4 } as const;
+/**
+ * What a chip was broken from, as a fraction on top of its shape number: nothing is stone, which breaks into flat shards. Only
+ * Real looks at it. Every other style asks for the nearest whole number, and to it a chip stays a chip.
+ */
+export const CUT = { splinter: 0.15, clod: 0.3, /** A lock of hair that a blow has torn out. */ hair: 0.45 } as const;
 
 type Corner = readonly [number, number, number];
 /** Collects triangles; `smooth` parts share the direction from their middle as normal. */
@@ -94,6 +99,8 @@ export const shapeInputs = (): ShapeInputs => ({ place: attribute("place", "vec4
 /** Camera axes in the world: rows of the view matrix. 0 right, 1 up, 2 toward the viewer. */
 export const viewRow = (i: number): N => vec3(cameraViewMatrix.element(0).element(i), cameraViewMatrix.element(1).element(i), cameraViewMatrix.element(2).element(i));
 const is = (shape: N, which: number): N => step(abs(shape.sub(which)), 0.5);
+/** 1 for a chip with this cut. */
+export const isCut = (shape: N, cut: number): N => step(abs(shape.sub(cut)), 0.05);
 
 /** The turned normal for fragments. A style that reads `normalLocal` there would get the one before the turn. */
 const turnedNormal: N = varyingProperty("vec3", "v_looseNormal");
@@ -142,11 +149,19 @@ export function shapePosition(style: StyleId, { place, turn, fly }: ShapeInputs)
       return place.xyz.add(mix(spin(shaped), along(shaped), follow).mul(size));
     }
     const mine = is(attribute("part", "float"), shape.sub(puff.mul(style === "toon" ? 2 : -9))).toVar();   // Toon's dust are beads, Real's is drawn apart
-    // No two splinters alike: each stretches in its own way.
-    const own = fly.w, uneven = style === "real" ? vec3(own.mul(0.9).add(0.45), own.mul(-0.5).add(0.95), own.mul(2.1).add(0.55)) : vec3(own.mul(0.5).add(0.75), 1, own.mul(0.8).add(0.65));
+    // No two pieces alike: each stretches in its own way. In Real stone breaks into flat shards, wood into splinters no longer than a forearm, and soil stays in lumps.
+    const own = fly.w, real = style === "real";
+    // Hair is long and thin, but never thinner than a point of the screen is wide, or it would come and go as it turns.
+    const lock = real ? isCut(shape, CUT.hair).toVar() : null, thin = real ? place.xyz.sub(cameraPosition).length().mul(0.0016).div(max(size, 0.004)).clamp(0.09, 0.5) : null;
+    const cut = real
+      ? mix(mix(vec3(own.mul(0.75).add(0.6), own.mul(-0.3).add(0.62), own.mul(1.1).add(0.75)), vec3(own.mul(0.16).add(0.2), own.mul(0.1).add(0.13), min(own.mul(1.3).add(1.2), float(0.24).div(max(size, 0.02)))), isCut(shape, CUT.splinter)), vec3(own.mul(0.25).add(0.85), own.mul(-0.2).add(0.9), own.mul(0.3).add(0.85)), isCut(shape, CUT.clod))
+      : vec3(own.mul(0.5).add(0.75), 1, own.mul(0.8).add(0.65));
+    const uneven = lock ? mix(cut, vec3(thin, thin!.mul(0.7), own.mul(0.6).add(1)), lock) : cut;
     const rod = vec3(0.2, 0.2, speed.mul(0.16).add(0.7).min(2)), drop = vec3(1, 1, speed.mul(0.09).add(0.95).min(1.7)), round = vec3(1.05, 0.85, 1.05);
-    const shaped = p.mul(select(streak.greaterThan(0.5), rod, select(bead.greaterThan(0.5), drop, select(puff.greaterThan(0.5), round, select(leaf.greaterThan(0.5), vec3(1.25), uneven))))).toVar();
-    const n = mix(spin(normalLocal), along(normalLocal), follow).toVar();
+    const stretch = select(streak.greaterThan(0.5), rod, select(bead.greaterThan(0.5), drop, select(puff.greaterThan(0.5), round, select(leaf.greaterThan(0.5), vec3(1.25), uneven)))).toVar(), shaped = p.mul(stretch).toVar();
+    if (lock) shaped.y.addAssign(p.z.mul(p.z).mul(own.mul(0.5).add(0.2)).mul(lock));   // it curls
+    // A side that was pressed flat faces another way than before. On a shard or a splinter that decides which of its sides catch the light.
+    const side0 = real ? normalize(normalLocal.div(stretch)).toVar() : normalLocal, n = mix(spin(side0), along(side0), follow).toVar();
     normalLocal.assign(n);
     if (style === "real") turnedNormal.assign(n);
     return place.xyz.add(mix(spin(shaped), along(shaped), follow).mul(size).mul(mine));

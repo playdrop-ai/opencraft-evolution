@@ -7,7 +7,7 @@ import type { BodyFile, FileAttribute, FileMesh } from "../file";
 import type { Moves } from "../kit";
 import type { EquippedCharacter } from "./kit";
 import { Atlas } from "./atlas";
-import { ProfileRig, influences } from "./rig";
+import { GloveTips, ProfileRig, influences } from "./rig";
 
 type Surface = THREE.MeshStandardMaterial;
 interface Piece { mesh: THREE.Mesh; start: number; end: number; material: Surface }
@@ -64,6 +64,7 @@ export async function fitProfile(avatar: EquippedCharacter, moves: Moves, small:
   const parts = piecesOf(avatar.object), count = parts.reduce((n, p) => n + p.end - p.start, 0);
   if (!count || count > 900_000 || parts.length > 256) throw new Error("unsupported_profile_mesh");
   const rig = new ProfileRig(avatar, moves.module);
+  const tips = avatar.level === 5 ? new GloveTips(rig.bones) : null;
   const atlas = new Atlas(parts.map((p) => p.material), avatar.level, small);
   const pictures = atlas.pictures();
   void pictures.catch(() => undefined); // Geometry work may yield while the browser encodes the atlas.
@@ -103,6 +104,7 @@ export async function fitProfile(avatar: EquippedCharacter, moves: Moves, small:
       }
       // Any rounding error left here becomes an offset in world space as the maker walks away.
       weights[4 * v + largest] += remaining;
+      tips?.add(joints, 4 * v + largest);
       point.multiplyScalar(rig.scale).toArray(positions, v * 3);
       dir.normalize();
       normals[4 * v] = Math.round(dir.x * 127); normals[4 * v + 1] = Math.round(dir.y * 127); normals[4 * v + 2] = Math.round(dir.z * 127);
@@ -117,6 +119,7 @@ export async function fitProfile(avatar: EquippedCharacter, moves: Moves, small:
       colors[4 * v + 3] = 255;
     }
   }
+  tips?.fit(joints, weights, positions);
   const body: FileMesh = {
     name: "body", group: 0, index, attributes: {
       POSITION: attribute(positions.subarray(0, vertex * 3), 3, false), NORMAL: attribute(normals.subarray(0, vertex * 4), 4),

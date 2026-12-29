@@ -49,35 +49,64 @@ describe("steadying", () => {
   });
 });
 
-it("borrows only the next history for mist and restores its viewport, even after a failed draw or resize", () => {
-  const writes: { target: THREE.RenderTarget; viewport: number[] }[] = [];
-  let interrupt = false;
+it("borrows only the next history for mist, occlusion and mountains and restores its viewport, even after a failed draw or resize", () => {
+  const writes: { target: THREE.RenderTarget; viewport: number[]; drawn?: string }[] = [];
+  const fire = new THREE.Scene(), far = new THREE.QuadMesh(new THREE.NodeMaterial()); fire.name = "fire"; far.name = "mountains";
+  const ridges = { quad: far, size: uniform(new THREE.Vector2()), shown: true, cover: () => uniform(0), blend: () => undefined };
+  let interrupt = false, fireAt = -1;
   const renderer = {
+    autoClear: true,
     hasFeature: () => true,
+    getRenderTarget: () => out.target, getClearColor: (c: THREE.Color) => c, getClearAlpha: () => 1, setClearColor: () => undefined, clear: () => undefined,
     setRenderTarget(target: THREE.RenderTarget) { writes.push({ target, viewport: target.viewport.toArray() }); },
-    render() { if (interrupt) throw new Error("draw interrupted"); },
+    render(scene: THREE.Object3D) {
+      if (interrupt) throw new Error("draw interrupted");
+      if (scene !== fire) writes.at(-1)!.drawn = scene.name;
+      if (scene === fire) {
+        expect(this.autoClear).toBe(false);
+        fireAt = writes.length - 1;
+      }
+    },
   };
   const ctx = { quality: profileFor("high", false), caps: { backend: "webgpu", hdr: true }, nodes, renderer };
-  const pipeline = new Post(ctx as never, new View(), sky, new Air(sky, nodes as never), {} as never, null);
+  const pipeline = new Post(ctx as never, new View(), sky, new Air(sky, nodes as never), {} as never, null, ridges as never);
   const out = { target: new THREE.RenderTarget(1920, 1080), clip: null };
   try {
     expect(pipeline.misty).toBe(true);
     let previous = pipeline.behind;
     pipeline.finish(out, 1 / 60);
-    for (const [w, h] of [[1920, 1080], [1567, 919], [711, 383]]) {
-      pipeline.resize(w, h);
+    for (const [w, h, mw, mh] of [
+      [1920, 1080, 640, 360], [1567, 919, 522, 306], [1280, 600, 512, 240],
+      [600, 1280, 240, 512], [711, 383, 355, 191], [1, 1, 1, 1],
+    ]) {
+      pipeline.resize(w, h); ridges.size.value.set(Math.ceil(w * 0.68), Math.ceil(h * 0.68));
       const next = pipeline.behind;
       expect(next).not.toBe(previous);
       writes.length = 0; interrupt = true;
       expect(() => pipeline.beforeFluids(true)).toThrow("draw interrupted");
       expect(next.viewport.toArray()).toEqual([0, 0, w, h]);
       writes.length = 0; interrupt = false;
-      pipeline.beforeFluids(true);
+      pipeline.beforeFluids(true, fire);
+      expect(renderer.autoClear).toBe(true);
+      expect(writes[fireAt].target).toBe(pipeline.scene);
+      expect(fireAt).toBe(writes.length - 2);
       expect(writes[0].target).toBe(next);
-      expect(writes[0].viewport).toEqual([0, 0, w >> 1, h >> 1]);
-      expect([writes[1].target.width, writes[1].target.height]).toEqual([w >> 1, h >> 1]);
+      expect(writes[0].viewport).toEqual([0, 0, mw, mh]);
+      expect([writes[1].target.width, writes[1].target.height]).toEqual([mw, mh]);
       expect(writes.at(-1)!.target).toBe(next);
       expect(writes.at(-1)!.viewport).toEqual([0, 0, w, h]);
+      // Each is read by the pass right after it: the next one to borrow the place wipes it.
+      expect(writes.map((q) => q.drawn)).toEqual(["real-mist", "real-mist-soft", "real-ao", "real-ao-soft", "mountains", "real-lit", "real-copy"]);
+      expect(writes.map((q) => q.target === next)).toEqual([true, false, true, false, true, false, true]);
+      const half = [Math.max(1, w >> 1), Math.max(1, h >> 1)];
+      expect(writes[2].viewport).toEqual([0, 0, ...half]);
+      expect([writes[3].target.width, writes[3].target.height]).toEqual(half);
+      expect(writes[4].viewport).toEqual([0, 0, ...ridges.size.value.toArray()]);
+      // On a lower tier, or before a survey is there, nothing is drawn for them.
+      pipeline.setExtras(false); ridges.shown = false; writes.length = 0;
+      pipeline.beforeFluids(false);
+      expect(writes.map((q) => q.drawn)).toEqual(["real-lit"]);
+      pipeline.setExtras(true); ridges.shown = true;
       pipeline.finish(out, 1 / 60);
       expect(writes.some((q) => q.target === previous)).toBe(false);
       expect(pipeline.behind).toBe(previous);

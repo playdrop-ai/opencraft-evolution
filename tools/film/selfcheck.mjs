@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { boxOf, blocks as hides, silhouette } from "./lib/bodies.mjs";
 import { STORE, boxesOf, forStore, pieces, planPieces, room, strung, wrongWith } from "./lib/cut.mjs";
-import { Desk } from "./lib/editor.mjs";
+import { Desk, TakeReader } from "./lib/editor.mjs";
 import { FrameReader, FrameWriter, TAKE, probe } from "./lib/ff.mjs";
 import { FITS, apart, blind, flaws, horizon, shapeLost } from "./lib/alike.mjs";
 import { jobsOf } from "./lib/final.mjs";
@@ -31,7 +31,7 @@ import { Curve, EASE, Follower, cameraMove, routed, track } from "./lib/path.mjs
 import { writePng } from "./lib/png.mjs";
 import { goneFrom } from "./lib/present.mjs";
 import { REPO, makePrint, openPrint, sourceOf } from "./lib/print.mjs";
-import { fullSize, screenOf } from "./lib/record.mjs";
+import { fullSize, screenOf, Take } from "./lib/record.mjs";
 import { readPng } from "./lib/screen.mjs";
 import { places, sheet } from "./lib/sheet.mjs";
 import { readShot } from "./lib/shot.mjs";
@@ -296,6 +296,20 @@ await check("a shot with the words of the game on it is taken once for every lan
   } finally { await rm(folder, { recursive: true, force: true }); }
   // Only the French word is moved, and the English one does not know of it.
   const [en, fr] = LANGUAGES.map((l) => new Words(film.words, l, film.size).words[0]); assert.equal(en.x, 0.17); assert.equal(fr.x, 0.15); assert.ok(!("fr" in en) && !("fr" in fr));
+});
+await check("the titles in the portrait film have room above the browser invitation in English and French", async () => {
+  const { default: film } = await import("./films/afterlight-tall.mjs");
+  for (const lang of LANGUAGES) {
+    const { words } = new Words(film.words, lang, film.size);
+    const rows = (line) => {
+      const w = words.find((word) => word.line === line);
+      assert.equal(w.place, "high");
+      return rowsOf(LINES[line][lang], 0.03 * w.size * film.size[1] / 38, film.size, w.wide).rows;
+    };
+    assert.equal(rows("play").length, 1, lang);
+    // A second English row would run into the invitation. The French block sits further down.
+    assert.equal(rows("browser").length, lang === "en" ? 1 : 2, lang);
+  }
 });
 await check("every line of the tall teaser is whole for a second for every 15 letters, in both languages", async () => {
   const { default: tall } = await import("./films/teaser-tall.mjs");
@@ -610,6 +624,60 @@ try {
     for (const from of [0, 7]) { const reader = new FrameReader({ file, size, fps: 60, from }); for (let f = from; f < 12; f++) assert.ok((await reader.next()).equals(frames[f]), `frame ${f}`); assert.equal(await reader.next(), null); }
     const p = await probe(file);
     assert.equal(p.frames, 12); assert.equal(p.fps, 60); assert.ok(p.worstTimeError < 1e-9);
+  });
+
+  await check("a default still stays lossless when compact film recording is enabled", async () => {
+    const previous = process.env.OC_FILM_COMPACT;
+    try {
+      process.env.OC_FILM_COMPACT = "1";
+      const take = new Take(folder, size), pixels = plain(68);
+      pixels[7 * 4] = 173;
+      take.open("still");
+      await take.put("still", 0, pixels);
+      const { still } = await take.end();
+      assert.equal(still.encoding, undefined);
+      const reader = new FrameReader({ file: join(folder, still.file), size, fps: 60 });
+      try { assert.deepEqual(await reader.next(), pixels); } finally { await reader.close(); }
+    } finally {
+      if (previous === undefined) delete process.env.OC_FILM_COMPACT;
+      else process.env.OC_FILM_COMPACT = previous;
+    }
+  });
+
+  await check("compact takes keep colour timing, raw frame hashes and exact depth for solo and party cameras", async () => {
+    const take = new Take(folder, size, true), keys = ["real", "depth", "Tavi-depth"];
+    for (const k of keys) take.open(k);
+    const frames = Array.from({ length: 9 }, (_, i) => plain(20 + 17 * i));
+    for (const [f, image] of frames.entries()) {
+      image[7 * 4] = 173 + f; // a sharp change to a single channel
+      for (const k of keys) await take.put(k, f, image);
+    }
+    const streams = await take.end();
+    for (const k of keys) {
+      const s = streams[k], file = join(folder, s.file), p = await probe(file);
+      assert.equal(s.encoding, k === "real" ? "compact-rgb" : undefined);
+      assert.deepEqual(s.sha1, streams.depth.sha1);
+      if (k === "real") assert.notDeepEqual(s.decodedSha1, s.sha1);
+      else assert.equal(s.decodedSha1, undefined);
+      assert.equal(p.frames, frames.length); assert.equal(p.fps, 60); assert.ok(p.worstTimeError < 1e-9);
+      const reader = new FrameReader({ file, size, fps: 60, from: 3 });
+      for (const image of frames.slice(3)) {
+        const frame = await reader.next();
+        if (k === "real") assert.ok(Math.abs(frame[0] - image[0]) <= 3);
+        else assert.deepEqual(frame, image);
+      }
+      assert.equal(await reader.next(), null);
+    }
+    const edit = new TakeReader(folder, { streams, size, fps: 60 });
+    try {
+      for (const key of keys) for (const f of [3, 4, 1, 8]) {
+        const frame = await edit.frame(key, f);
+        if (key !== "real") assert.deepEqual(frame, frames[f]);
+        else assert.ok(Math.abs(frame[0] - frames[f][0]) <= 3);
+      }
+      streams.real.decodedSha1[2] = streams.real.decodedSha1[4];
+      await assert.rejects(edit.frame("real", 2), /frame 2 is not the one/);
+    } finally { await edit.closeAll(); }
   });
 
   await check("the limiter brings a hard mix to -14 LUFS under its peak, and the background does not pump", () => {

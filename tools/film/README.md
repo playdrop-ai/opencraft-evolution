@@ -23,6 +23,20 @@ ONLY="entrance|split" node tools/film/selfcheck.mjs           # only the checks 
 
 It needs what the project has (three, vite, playwright-core, esbuild), an installed Chrome, and `ffmpeg` 4.4 or newer.
 
+### Recording with limited disk space
+
+Set `OC_FILM_COMPACT=1` before `film record` to capture colour in high-quality, lossy RGB.
+Allow roughly 8 MB per second per camera and style, plus 2 MB per stream for the encoder buffer.
+Depth stays lossless. Budget separately for depth, sound, copies of the game, cut pieces and finished movies.
+Each compact stream has `encoding: "compact-rgb"` in `take.json`. The `sha1` list describes the original game output.
+For a compact stream the cutter checks `decodedSha1` instead. Record older compact takes again to generate these hashes.
+Unset the variable and record the shots again to return to lossless takes. Changing the setting leaves existing takes untouched.
+
+## The current trailers
+
+[Afterlight](AFTERLIGHT.md) lists the four 2.3 edits, every recording command and the two PlayDrop exports.
+Use those files for this release. The earlier launch and teaser films below are still reproducible.
+
 ## The launch films
 
 YouTube, TikTok and both slots of the PlayDrop listing have cuts of their own: `launch`, `launch-tall`, `store-wide` and `store-tall`.
@@ -441,7 +455,7 @@ gives most of them another lens. These earlier cuts remain available as examples
 - `part(clip, from, frames)` in `lib/timeline.mjs` shows a piece of a clip as another film cuts it; `needed(cut, shots)` keeps the
   shots and the looks that the cut really shows.
 - `borrow: ["trailer"]` in a film uses takes of the trailer in the same `$OC_FILM_DIR` where print, size, words and pictures fit.
-- `store: { mib }` says what the file for the store may weigh.
+- `store: { mib }` sets the target size of the store video in MiB. `store: false` writes just the social master when the store has a separate edit.
 
 ## Other scenes, words and devices
 

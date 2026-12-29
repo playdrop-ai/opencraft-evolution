@@ -9,11 +9,11 @@ import type { QualityProfile, RenderContext, SceneLayer, StyleRenderer } from ".
 beforeEach(() => { vi.useFakeTimers(); vi.spyOn(console, "error").mockImplementation(() => undefined); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-function setup(mobile = false) {
+function setup(mobile = false, webglProgress?: number[]) {
   const sizes: Record<string, number[]> = {}, disposed: string[] = [], tiers: Record<string, string> = {}, views = { alive: 0 }, attached = new Set<string>(), told: string[] = [];
   const wrong = { files: 0, create: 0, warm: 0 }, gate: { open?: Promise<void> } = {}, live = { quality: profileFor("high", false) as QualityProfile };
   const ctx = {
-    caps: { mobile }, nodes: { resolution: { value: new THREE.Vector2() } }, renderer: {}, breathe: async () => undefined, get quality() { return live.quality; },
+    caps: { mobile, backend: webglProgress ? "webgl2" : "webgpu" }, nodes: { resolution: { value: new THREE.Vector2() } }, renderer: {}, breathe: async () => undefined, get quality() { return live.quality; },
     terrain: { createView: () => { views.alive++; let gone = false; return { dispose: () => { if (!gone) { gone = true; views.alive--; } } }; } },
   } as unknown as RenderContext;
   const style = (id: StyleId) => (): StyleRenderer => {
@@ -21,15 +21,21 @@ function setup(mobile = false) {
     return {
       id, output: { depth: false, samples: 1, hdr: false }, scene: new THREE.Scene(),
       async create(c: RenderContext) { tiers[id] = c.quality.tier; view = c.terrain.createView({} as never); if (id === "toon") { await gate.open; if (wrong.create-- > 0) throw new Error("no pipeline"); } made = true; },
-      async warm() { if (id === "toon" && wrong.warm-- > 0) throw new Error("no pipeline"); },
+      async warm(report: (p: number) => void) {
+        if (id === "toon" && wrong.warm-- > 0) throw new Error("no pipeline");
+        report(1);
+      },
       resize: (w: number) => { (sizes[id] ??= []).push(w); }, setQuality: (q: QualityProfile) => { if (!made) throw new Error("not there yet"); tiers[id] = q.tier; },
       render: () => undefined, objectMaterial: () => new THREE.MeshBasicNodeMaterial(), dispose: () => { disposed.push(id); if (!made) throw new Error("nothing there"); view?.dispose(); },
     } as unknown as StyleRenderer;
   };
   let asked = 0;
   const manager = new StyleManager(ctx, { set() {}, present() {} } as never, {
-    loaders: { pixel: async () => style("pixel"), voxel: async () => style("voxel"), toon: async () => { asked++; if (wrong.files-- > 0) throw new TypeError("Failed to fetch"); return style("toon"); } },
-    onStatus: (s) => told.push(`${s.id} ${s.state}`),
+    loaders: { ...(webglProgress && { real: async () => style("real") }), pixel: async () => style("pixel"), voxel: async () => style("voxel"), toon: async () => { asked++; if (wrong.files-- > 0) throw new TypeError("Failed to fetch"); return style("toon"); } },
+    onStatus: (s) => {
+      told.push(`${s.id} ${s.state}`);
+      if (s.id === "real") webglProgress?.push(s.progress);
+    },
   });
   manager.addLayer({ attach: (s: StyleRenderer) => { attached.add(s.id); }, update() {}, detach: (id: StyleId) => { attached.delete(id); } } as unknown as SceneLayer);
   manager.resize(1920, 1080, 1);
@@ -37,6 +43,24 @@ function setup(mobile = false) {
 }
 const frame = { camera: { x: 0, y: 60, z: 0, yaw: 0, pitch: 0, fov: 70 }, actors: [], drops: [], target: null, dt: 1 / 60 } as never;
 const settle = (ms = 10000) => vi.advanceTimersByTimeAsync(ms);
+
+describe("loading Real on WebGL 2", () => {
+  it("keeps room for deferred compilation only on a switch and reaches 100% once", async () => {
+    const cold: number[] = [], a = setup(true, cold);
+    await a.manager.start("real");
+    expect(cold.at(-2)).toBeCloseTo(0.95);
+    expect(cold.at(-1)).toBe(1);
+    const steps: number[] = [], b = setup(true, steps);
+    await b.manager.start("pixel");
+    await b.manager.prepare("real");
+    expect(steps.at(-3)).toBeGreaterThan(0.50);
+    expect(steps.at(-3)).toBeLessThan(0.65);
+    expect(steps.at(-2)).toBeCloseTo(0.99);
+    expect(steps.at(-1)).toBe(1);
+    expect(steps.filter(p => p === 1)).toHaveLength(1);
+    expect(steps).toEqual([...steps].sort((x, y) => x - y));
+  });
+});
 
 describe("a style that fails", () => {
   it("is asked for again when its files do not arrive", async () => {

@@ -6,6 +6,7 @@
  */
 import * as THREE from "three/webgpu";
 import { stateVariant, type ActorView, type BlockState, type FrameView, type SimEvent, type WorldView } from "../../contract";
+import { chipAxis } from "../core/impact";
 import { blockDef, type BlockDef } from "../../content/blocks";
 import { CREATURES } from "../../content/creatures";
 import { V_DIMMED } from "../../world/variants";
@@ -13,6 +14,8 @@ import { gust } from "../core/decode";
 import type { Ground, Particles } from "../core/particles";
 import type { RenderContext } from "../types";
 import { AirLife } from "./air-life";
+import { FINE, meet, spray } from "./blows";
+import { Mining } from "./mining";
 import { Smoke } from "./smoke";
 import { BOOT, Marks } from "./marks";
 import { CREATURE_PAINTS, DEW, DRIP, DUST, FOAM, FOND, HOT, RIPPLE, SOOT, WARM, WATER, blockPaints, itemPaints } from "./paints";
@@ -53,6 +56,8 @@ export class Moments {
   readonly seat = new Settle();
   readonly waves = new Waves();
   readonly veil = new Veil();
+  /** What a tool knocks out of a block while Real is on screen. */
+  readonly mining: Mining;
   /** Less motion: no running front, thinner air, no gusts. */
   calm = false;
   /** Ask the page for that setting now and then, until somebody sets it. */
@@ -67,7 +72,8 @@ export class Moments {
   private frames = 0;
   private clock = 0; private dusted = -9; private open = 1;
   private loud = 0;
-  private sprayed = 0;
+  /** Blows that Real has shown since the last picture. */
+  private blows = 0;
   private foot = 1;
   private breath = 0;
   private spray = 0; private pillar = 0; private dew = 0; private blow = 0;
@@ -82,6 +88,7 @@ export class Moments {
     this.at = { lightAt };
     loose.onImpact = (x, y, z, ground, drip) => this.impact(x, y, z, ground, drip);
     loose.groundAt = (x, y, z) => this.groundAt(x, y, z);
+    this.mining = new Mining(loose, this.at, (x, y, z) => this.groundAt(x, y, z));
   }
 
   /** 0 air, 1 something to land on, 2 water. */
@@ -95,17 +102,17 @@ export class Moments {
   /** Amounts follow the device, but a moment never disappears. */
   private some(n: number): number { return Math.max(1, Math.round(n * this.loose.share)); }
 
-  setWorld(world: WorldView | null): void { this.world = world; this.smoke.setWorld(world); this.tracks.clear(); this.lies = 0; this.falling = 0; this.under = null; this.seat.stop(); this.veil.reset(); for (const s of this.scout.springs) s.live = false; }
+  setWorld(world: WorldView | null): void { this.world = world; this.smoke.setWorld(world); this.mining.setWorld(world); this.tracks.clear(); this.lies = 0; this.falling = 0; this.under = null; this.seat.stop(); this.veil.reset(); for (const s of this.scout.springs) s.live = false; }
 
   // ---- What the game reports --------------------------------------------------------------------------------------
 
   handle(e: SimEvent): void {
     switch (e.type) {
       case "blockChanged": this.blockChanged(e.edit.x, e.edit.y, e.edit.z, e.edit.before, e.edit.state, e.by); break;
-      case "digProgress": this.dig(e.x, e.y, e.z, e.amount); break;
+      case "digProgress": if (this.loose.look !== "real") this.dig(e.x, e.y, e.z, e.amount); else if (this.frame) { this.mining.calm = this.calm; this.mining.strike(e, this.frame); } break;
       case "step": this.stepOn(e.x, e.y, e.z); break;
       case "splash": this.splash(e.x, e.y, e.z, e.strength); break;
-      case "hit": if (e.amount > 0) this.hit(e.target, e.x, e.y, e.z, e.striker !== undefined); break;
+      case "hit": if (e.amount > 0) { if (this.loose.look === "real") this.struck(e); else this.hit(e.target, e.x, e.y, e.z, e.striker !== undefined); } break;
       case "defeated": {
         const big = e.kind === "dimming" ? 3 : 1, p = this.loose;
         p.burst("mote", e.x, e.y + 0.6, e.z, this.some(16 * big), WARM, this.at, 0.5 * big, 1, 0.9);
@@ -128,7 +135,8 @@ export class Moments {
     if (change === "lit" && far < LAMP_FAR && now.key !== "waylamp_lit") this.lampLit(x + 0.5, y + 0.62, z + 0.5);
     else if (change === "out" && far < NEAR) this.loose.burst("smoke", x + 0.5, y + 0.85, z + 0.5, this.some(5), SOOT, this.at, 0.08);
     if (far > NEAR) return;
-    if (state === 0 && before !== 0 && was.shape !== "liquid") this.breakUp(x + 0.5, y + 0.5, z + 0.5, was, by === 0 || ++this.loud > LOUD);
+    if (state === 0 && before !== 0 && was.shape !== "liquid") this.breakUp(x + 0.5, y + 0.5, z + 0.5, was, by === 0 || ++this.loud > LOUD,
+      by === this.frame?.actors[0]?.id ? this.frame.target : null);
     else if (state !== 0 && now.shape !== "liquid" && (before === 0 || was.id !== now.id) && by !== 0) this.settle(x, y, z, now);
   }
 
@@ -140,8 +148,9 @@ export class Moments {
   }
 
   /** A block comes apart: pieces with weight, crumbs, and the dust that was in it. */
-  private breakUp(x: number, y: number, z: number, b: BlockDef, quiet: boolean): void {
+  private breakUp(x: number, y: number, z: number, b: BlockDef, quiet: boolean, target: FrameView["target"]): void {
     const p = this.loose, { bits, dust } = blockPaints(b), light = this.freed(x, y, z), at = { lightAt: () => light }, n = (v: number) => this.some(quiet ? v * 0.3 : v);
+    if (p.look === "real") { this.mining.calm = this.calm; this.mining.crumble(Math.floor(x), Math.floor(y), Math.floor(z), b, quiet, light, target); return; }
     switch (b.family) {
       case "leaf": p.burst("leaf", x, y, z, n(15), bits, at, 0.42, 1); break;
       case "plant": p.burst("leaf", x, y - 0.15, z, n(7), bits, at, 0.22, 0.7, 0.2, 0.8); break;
@@ -180,21 +189,27 @@ export class Moments {
   }
 
   private dig(x: number, y: number, z: number, amount: number): void {
-    if (amount <= 0 || this.clock - this.sprayed < 0.1) return;
-    this.sprayed = this.clock;
+    if (amount <= 0 || !this.frame || !this.mining.due(x, y, z, this.frame.camera)) return;
     const state = this.world?.get(x, y, z) ?? 0, t = this.frame?.target;
     if (!state) return;
     const b = blockDef(state), { bits, dust } = blockPaints(b), p = this.loose;
     // Out of the face that is being worked on; without a target, off the top.
-    const [nx, ny, nz] = NORMAL[t && t.x === x && t.y === y && t.z === z && t.face < 6 ? t.face : 2];
+    const target = t && t.x === x && t.y === y && t.z === z && t.face < 6 ? t : null;
+    const [nx, ny, nz] = NORMAL[target ? target.face : 2];
+    const at = target?.point;
+    // Keep chips on the struck face even at the very edge of the block.
+    const px = chipAxis(x, nx, at?.x);
+    const py = chipAxis(y, ny, at?.y);
+    const pz = chipAxis(z, nz, at?.z);
+    const spread = at ? 0.14 + amount * 0.14 : 0.74;
     const light = this.at.lightAt(x + 0.5 + nx * 0.7, y + 0.5 + ny * 0.7, z + 0.5 + nz * 0.7, this.light);
     const kind = b.family === "sand" ? "grain" : b.family === "leaf" || b.family === "plant" || b.family === "cloth" ? "leaf" : "chip";
     for (let i = this.some(2 + amount * 3); i > 0; i--) {
-      const u = (p.random() - 0.5) * 0.74, v = (p.random() - 0.5) * 0.74, out = 1.1 + p.random() * 1.5, sx = (p.random() - 0.5) * 1.6, sy = 0.5 + p.random() * 1.7, sz = (p.random() - 0.5) * 1.6;
-      p.emit(kind, x + 0.5 + nx * 0.53 + (nx ? 0 : u), y + 0.5 + ny * 0.53 + (ny ? 0 : nx ? u : v), z + 0.5 + nz * 0.53 + (nz ? 0 : v), nx * out + sx, ny * out + sy, nz * out + sz, bits, light, kind === "leaf" ? 0.6 : 1);
+      const u = (p.random() - 0.5) * spread, v = (p.random() - 0.5) * spread, out = 1.1 + p.random() * 1.5, sx = (p.random() - 0.5) * 1.6, sy = 0.5 + p.random() * 1.7, sz = (p.random() - 0.5) * 1.6;
+      p.emit(kind, px + nx * 0.03 + (nx ? 0 : u), py + ny * 0.03 + (ny ? 0 : nx ? u : v), pz + nz * 0.03 + (nz ? 0 : v), nx * out + sx, ny * out + sy, nz * out + sz, bits, light, kind === "leaf" ? 0.6 : 1);
     }
-    if (b.family === "metal" || b.family === "glass") p.burst("spark", x + 0.5 + nx * 0.55, y + 0.5 + ny * 0.55, z + 0.5 + nz * 0.55, 2, HOT, this.at, 0.15, 0.7);
-    else if (kind !== "leaf" && p.random() < 0.6) p.burst("dust", x + 0.5 + nx * 0.6, y + 0.5 + ny * 0.6, z + 0.5 + nz * 0.6, 1, dust, this.at, 0.25, 0.4, 0, 0.75);
+    if (b.family === "metal" || b.family === "glass") p.burst("spark", px + nx * 0.05, py + ny * 0.05, pz + nz * 0.05, 2, HOT, this.at, 0.15, 0.7);
+    else if (kind !== "leaf" && p.random() < 0.6) p.burst("dust", px + nx * 0.1, py + ny * 0.1, pz + nz * 0.1, 1, dust, this.at, 0.25, 0.4, 0, 0.75);
   }
 
   /** A step stirs up sand, snow and earth, and leaves a boot on what is soft enough to keep it. */
@@ -219,12 +234,27 @@ export class Moments {
     return c + 0.885;
   }
 
+  private molten(x: number, y: number, z: number): boolean {
+    return !!this.world && blockDef(this.world.get(Math.floor(x), Math.floor(y), Math.floor(z))).key === "lava";
+  }
+
+  /** Steam rises from hot rock. It never spawns secondary water drops. */
+  private steam(x: number, y: number, z: number): void {
+    const light = this.at.lightAt(x, y + 0.2, z, this.light);
+    this.loose.emit("smoke", x, y + 0.03, z, 0.03, 0.38, 0, DUST, light, 0.8, 0.5);
+  }
+
   private splash(x: number, y: number, z: number, strength: number): void {
     if (this.far(x, y, z) > NEAR) return;
     const top = this.surface(x, y, z), p = this.loose;
     if (top < 0) {
       // The same event tells of a Glow Arrow that bursts. Out of the water that is light, not spray.
       p.burst("spark", x, y, z, this.some(16), HOT, this.at, 0.12, 1.2); p.burst("mote", x, y, z, this.some(10), WARM, this.at, 0.3, 2, 0.3);
+      return;
+    }
+    if (this.molten(x, top, z)) {
+      this.steam(x, top, z);
+      p.burst("spark", x, top + 0.05, z, this.some(2 + Math.min(1, strength) * 6), HOT, this.at, 0.08, 0.75, 0.4);
       return;
     }
     const s = Math.min(1, Math.max(0.08, strength)), light = this.at.lightAt(x, top + 0.6, z, this.light), wide = 0.12 + s * 0.42, n = this.some(9 + s * 30);
@@ -265,6 +295,10 @@ export class Moments {
 
   /** Something small fell on something. */
   private impact(x: number, y: number, z: number, ground: Ground, drip: boolean): void {
+    if (ground === 2 && this.molten(x, y - 0.1, z)) {
+      if (drip) this.steam(x, y - 0.115, z);
+      return;
+    }
     const light = this.at.lightAt(x, y + 0.3, z, this.light), p = this.loose;
     if (ground === 2) this.marks.add("ring", x, y - 0.103, z, drip ? 0.5 : 0.24, 0, RIPPLE, drip ? 0.9 : 0.6, light);
     if (!drip) return;
@@ -294,6 +328,35 @@ export class Moments {
     for (let i = this.some(9); i > 0; i--) p.emit(i % 3 ? "leaf" : "chip", x + (p.random() - 0.5) * 0.3, y + (p.random() - 0.5) * 0.3, z + (p.random() - 0.5) * 0.3, dx / d * (1.5 + p.random() * 2) + p.random() - 0.5, 1.4 + p.random() * 1.6, dz / d * (1.5 + p.random() * 2) + p.random() - 0.5, paints, light, 0.7, 0.7);
   }
 
+  /**
+   * Where a blow came from. One's own comes from one's own eye. Of a friend's the room says only that it was a friend: then it is whoever
+   * stands there and strikes, or else the side of the body on which it landed. An arrow names nobody and is seen from here.
+   */
+  private from(e: Extract<SimEvent, { type: "hit" }>, body: ActorView | undefined, f: FrameView): readonly [number, number, number] {
+    const me = f.actors[0], { eye } = this, mine = (): readonly [number, number, number] => (f.firstPerson === false && me ? [me.x, me.y + 1.55, me.z] : [eye.x, eye.y, eye.z]);
+    if (e.striker === undefined || !me || e.striker === me.id) return mine();
+    let who: ActorView | null = null, near = 5.5;
+    for (const a of f.actors) if (a !== me && a.kind === "maker" && a.action === "strike") { const d = Math.hypot(a.x - e.x, a.z - e.z); if (d < near) { near = d; who = a; } }
+    if (who) return [who.x, who.y + 1.55, who.z];
+    const dx = body ? e.x - body.x : 0, dz = body ? e.z - body.z : 0, l = Math.hypot(dx, dz); return l > 0.05 ? [e.x + dx / l * 1.5, e.y + 0.3, e.z + dz / l * 1.5] : mine();
+  }
+  /** A blow in Real: see `blows.ts`. Whoever stands on the ground is shoved over it as well, and its feet tear that up. */
+  private struck(e: Extract<SimEvent, { type: "hit" }>): void {
+    const f = this.frame, body = f?.actors.find((a) => a.id === e.target); if (!f || (body && body === f.actors[0])) return;
+    const p = this.loose, kind = body?.kind ?? "maker", [fx, fy, fz] = this.from(e, body, f), room = Math.hypot(e.x - fx, e.y - fy, e.z - fz), way = room > 0.05 ? ([(e.x - fx) / room, (e.y - fy) / room, (e.z - fz) / room] as const) : ([0, 0, -1] as const);
+    const { at, out } = body ? meet(kind, body, [e.x, e.y, e.z], way, room) : { at: [e.x, e.y, e.z] as const, out: [-way[0], -way[1], -way[2]] as const }, far = this.far(...at), wet = this.groundAt(Math.floor(at[0]), Math.floor(at[1]), Math.floor(at[2])) === 2;
+    // Whoever is struck first gets the most. Many at once share the pool, and each of them still answers.
+    const share = (this.calm ? 0.6 : 1) * (++this.blows <= 3 ? 1 : this.blows <= 8 ? 0.55 : 0.3), some = (n: number): number => this.some(n * share), light = this.at.lightAt(at[0] + out[0] * 0.2, at[1] + out[1] * 0.2, at[2] + out[2] * 0.2, this.light);
+    spray(kind, { at, out, way, sweeps: e.striker !== undefined, amount: e.amount, far, wet, worn: body?.worn }, some, { random: () => p.random(), emit: (k, x, y, z, vx, vy, vz, paints, scale, last) => { p.emit(k, x, y, z, vx, vy, vz, paints, light, scale, last); } });
+    if (!body || e.striker === undefined || far > FINE || wet || (body.kind !== "maker" && CREATURES[body.kind].flies)) return;
+    const state = this.world?.get(Math.floor(body.x), Math.floor(body.y - 0.1), Math.floor(body.z)) ?? 0, b = blockDef(state); if (!state || !b.solid) return;
+    const ground = blockPaints(b), low = this.at.lightAt(body.x, body.y + 0.3, body.z, this.light);
+    for (let i = some(5); i > 0; i--) {
+      const w = (p.random() - 0.5) * 2.4, c = Math.cos(w), s = Math.sin(w), v = 0.8 + p.random() * 1.3, vx = (way[0] * c - way[2] * s) * v, vz = (way[2] * c + way[0] * s) * v, x = body.x + (p.random() - 0.5) * 0.3, z = body.z + (p.random() - 0.5) * 0.3;
+      p.emit(i % 2 ? "grain" : "dust", x, body.y + 0.06, z, vx, i % 2 ? 1 + p.random() * 1.2 : 0.2, vz, i % 2 ? ground.bits : ground.dust, low, i % 2 ? 1 : 0.7, 0.7);
+    }
+  }
+
   private lampLit(x: number, y: number, z: number): void {
     this.waves.start("small", x, y, z);
     if (this.far(x, y, z) > NEAR) return;
@@ -315,7 +378,7 @@ export class Moments {
    */
   step(frame: FrameView, dt: number, open: number): number {
     const c = frame.camera, world = this.world, p = this.loose;
-    this.frame = frame; this.frames++; this.clock += dt; this.loud = 0; this.open = open;
+    this.frame = frame; this.frames++; this.clock += dt; this.loud = this.blows = 0; this.open = open; this.mining.step(dt);
     this.eye.set(c.x, c.y, c.z);
     if (this.asks && this.frames % 90 === 1) this.calm = this.asked();
     const wave = this.waves.greatFor, hush = this.veil.step(frame.hush, dt, wave, c.x, c.y, c.z);
@@ -365,7 +428,7 @@ export class Moments {
           // Swimmers and waders draw rings behind them while they are at the surface.
           const top = this.surface(a.x, a.y + 0.15, a.z);
           old.ripple = 0.42;
-          if (top > 0 && top - a.y < 2) this.marks.add("ring", a.x, top + 0.012, a.z, 0.85, 0, RIPPLE, 0.55, this.at.lightAt(a.x, top + 0.4, a.z, this.light));
+          if (top > 0 && top - a.y < 2 && !this.molten(a.x, top, a.z)) this.marks.add("ring", a.x, top + 0.012, a.z, 0.85, 0, RIPPLE, 0.55, this.at.lightAt(a.x, top + 0.4, a.z, this.light));
         }
       }
       old.vy = a.vy; old.wet = wet; old.seen = this.frames;

@@ -18,7 +18,7 @@ import { REACH } from "../sim/tuning";
 import { inAir, sets } from "./why";
 import { drawFigure, GameUI, emptyState, hudFromSim, itemName, readSettings, t, type HomeView, type NewWorldChoice, type Question, type Settings, type UiHost } from "../ui";
 import { shareWords, suggestName } from "../ui/words";
-import { EditStore, GENERATOR_VERSION, encodeEdits, prepareWorldWorker, seedOf, toBase64 } from "../world";
+import { EditStore, GENERATOR_VERSION, encodeEdits, seedOf, toBase64 } from "../world";
 import { CameraRig, drowned, overlook, type Shot } from "./camera";
 import { Course, WorldBroken, type Ask, type Gate, type Hands, type Tell } from "./course";
 import { inviteState, PartyWatch } from "./party-watch";
@@ -27,7 +27,7 @@ import { Helper } from "./helper";
 import { Discovery } from "./discovery";
 import { handsFree, marksOf, letsGo } from "./hold";
 import { importLocal } from "./import-local";
-import { Land, familyAt, tallAt } from "./land";
+import { Land, LandLoader, familyAt, tallAt } from "./land";
 import { landOf } from "./land-version";
 import { LaySwitch } from "./lay";
 import { keepShared, readShared } from "./lessons";
@@ -97,7 +97,7 @@ export class App {
   actors: ActorLayer | null = null;
   core: RenderCore | null = null;
   land: Land | null = null;
-  private terrain?: ReturnType<typeof prepareWorldWorker>;
+  private terrain!: LandLoader;
   session: Session | null = null;
   /** Where the player is and what comes next. */
   readonly course: Course;
@@ -158,7 +158,7 @@ export class App {
       pref: (key) => this.saves.pref(key), setPref: (key, value) => this.saves.setPref(key, value), say: (text) => this.ui.answer(text), announce: (text) => this.ui.announce(text),
       changed: () => this.showFriends(), moved: () => this.course.note(), ended: (why, code) => { console.warn(`[friends] the visit to ${code} ended: ${why ?? "no reason given"}`); this.course.ended(why, code); },
       // The new land is here, and only now the solo world we came from makes room for it.
-      makeWorld: (seed, edits) => { this.putSoloAway(); this.session = null; this.dropLand(); this.land = new Land(this.core!, seed, toBase64(edits), this.terrain?.take); this.land.inUse = true; this.borrowed = this.through = true; return this.land.world; },
+      makeWorld: (seed, edits) => { this.putSoloAway(); this.session = null; this.dropLand(); this.land = new Land(this.core!, seed, toBase64(edits), this.terrain); this.land.inUse = true; this.borrowed = this.through = true; return this.land.world; },
     });
     this.ui = new GameUI({ root, hub: this.hub, host: this.host(), settings: this.settings, look: this.looks.now, locale: host.language, hosted: platform.hosted, says: SAYS, points: POINTS });
     this.looks.bindUi(this.ui);
@@ -280,10 +280,19 @@ export class App {
     const [{ ActorLayer, Mirror, RenderCore, installCapture }] = await Promise.all([this.graphics(), preferences]);
     this.loadStarted = null;
     if (this.dead) throw new Error("Opening cancelled");
-    this.terrain = prepareWorldWorker();
+    this.terrain = new LandLoader();
+    if (this.direct || (this.course.home && this.saves.worlds().length === 0)) {
+      const { x, z } = this.opening;
+      this.terrain.prepare(this.nextSeed | 0, FIRM + 8, x !== null && z !== null ? { x, z } : undefined);
+    }
     const { quality } = this.settings, tier = this.opening.tier ?? (quality === "auto" ? undefined : quality);
     const first = this.looks.initialStyle(), gl = this.opening.backend === "webgl";
+    // On a cold Real start, compiling the actors after the first frame leaves
+    // the hands and even nearby enemies invisible while play has already begun.
+    // Pixel can still overlap this short job with loading the first chunk.
+    const early = first === "real" ? new ActorLayer({ localId: 1 }) : undefined;
     const open = (forceWebGL: boolean, style: StyleId) => RenderCore.open({
+      dropLayer: early,
       canvas: this.canvas, style, tier, forceWebGL, conservativeStart: true,
       onStatus: (s) => { if (s.state === "ready") this.mark(s.id); this.looks.onStatus(s); this.lookDone = s.progress; this.sew(); },
       onSwitched: (id, ms) => this.looks.onSwitched(id, ms),
@@ -304,12 +313,13 @@ export class App {
       catch (cause) {
         const pause = !waited && graphicsUnavailable(cause);
         if (this.dead || ((gl || fallback) && !pause)) {
+          early?.dispose();
           throw new GraphicsInitError(fallback ? "Graphics retry failed" : "Graphics startup failed", { cause });
         }
         if (pause) {
           await wait(450);
           waited = true;
-          if (this.dead) throw new Error("Opening cancelled");
+          if (this.dead) { early?.dispose(); throw new Error("Opening cancelled"); }
         }
         // A WebGPU canvas cannot switch to WebGL. Keep the world, first click and chosen style on the same app.
         console.warn("Retrying graphics on WebGL 2", cause);
@@ -322,14 +332,14 @@ export class App {
         fallback = true;
       }
     }
-    if (this.dead) { core.dispose(); throw new Error("Opening cancelled"); }
+    if (this.dead) { core.dispose(); early?.dispose(); throw new Error("Opening cancelled"); }
     gone.write(null);
     if (!this.opening.tier && quality !== this.settings.quality) core.setTier(this.settings.quality);
-    this.actors = new ActorLayer({ localId: 1 });
+    this.actors = early ?? new ActorLayer({ localId: 1 });
     const { wardrobe } = this.actors.people;
     wardrobe.profiles.library = this.platform.sdk?.libs?.avatarKit;
     this.mirror = new Mirror(wardrobe, (...args) => core.portrait(...args));
-    core.setDropLayer(this.actors);
+    if (!early) core.setDropLayer(this.actors);
     core.calm = this.calm;
     core.hold(frozen(this.opening));
     this.core = core;
@@ -346,7 +356,7 @@ export class App {
     const world = latest ? await saves.load(latest.id).catch(() => null) : null, seed = world?.seed ?? this.nextSeed | 0, edits = editsText(world?.edits ?? null);
     if (!this.course.home || visit !== this.course.visit || this.land?.matches(seed, edits)) return;
     this.dropLand();
-    try { this.land = new Land(core, seed, edits, this.terrain?.take); } catch { this.land = new Land(core, this.nextSeed, null, this.terrain?.take); }
+    try { this.land = new Land(core, seed, edits, this.terrain); } catch { this.land = new Land(core, this.nextSeed, null, this.terrain); }
     const { spawn, look } = this.land.world;
     this.titleAt = { x: spawn.x, y: spawn.y, z: spawn.z, look };
   }
@@ -447,7 +457,7 @@ export class App {
   private async begin(mode: Mode, seed: number, saved: OpenWorld | null, still: () => boolean): Promise<boolean> {
     const core = this.core!, edits = editsText(saved?.edits ?? null), o = this.opening;
     const near = this.land?.matches(seed, edits) === true;
-    if (!near) { this.dropLand(); this.land = new Land(core, seed, edits, this.terrain?.take); }
+    if (!near) { this.dropLand(); this.land = new Land(core, seed, edits, this.terrain); }
     const land = this.land!, { world } = land;
     let state = saved?.state ?? null, session: Session;
     try {
@@ -980,8 +990,11 @@ export class App {
       this.danger = hud.hush > 0.15 || hud.health < MOST.health * 0.4;
       if (this.settings.hints && this.discovery) {
         hud.hideDiscovery = this.danger || this.dark || hud.resting;
-        const guiding = !this.ui.blocking && !this.ui.preparingLook && !hud.hideDiscovery;
-        hud.discovery = this.discovery.view(guiding ? dt : 0);
+        const guiding = !this.ui.blocking && !this.ui.preparingLook && !hud.hideDiscovery &&
+          !session.paused && !document.hidden && !this.rig.arriving && this.platform.host.phase === "play";
+        // Debit only time spent with the earned action on screen. For example,
+        // opening the current survival goal temporarily replaces that button.
+        hud.discovery = this.discovery.view(guiding ? dt : 0, this.ui.showingOffer);
         if (guiding && hud.discovery?.target === "voxel" && hud.discovery.done > 0) {
           this.looks.prepareFirstLook(navigator as Navigator & { deviceMemory?: number });
         }

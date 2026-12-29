@@ -13,7 +13,7 @@ import { discDir, moonlit, sunlit } from "../../core/evening";
 import { caveAir as sharedCaveAir, clearSky, hushCover, hushSky } from "../../core/hush";
 
 export interface Hour { day: N; dusk: N; night: N; /** The part of the dusk that lies on the land as light: it goes with the sun. The sky keeps its own a while longer. */ gold: N }
-export function hourOf(n: FrameNodes): Hour {
+export function hourOf(n: Pick<FrameNodes, "dayPhase" | "daylight" | "sunSide">): Hour {
   const height = sin(n.dayPhase.mul(Math.PI * 2)), dusk = exp(height.mul(height).mul(-13));
   return { day: n.daylight, dusk, night: n.daylight.oneMinus(), gold: dusk.mul(sunlit(n)) };
 }
@@ -21,26 +21,32 @@ export function hourOf(n: FrameNodes): Hour {
 /** Smooth sky without sun, clouds or stars. Fog and reflections use it, so the far land melts into it. */
 export function skyGradient(n: FrameNodes, dir: N): N {
   const { day, dusk } = hourOf(n);
+  return mix(domeColor(dir, n.sunAt, day, dusk), beforeFilm(hushSky(n, dir)), hushCover(n));
+}
+
+/** Fog and every reflective material use the same sky. Its palette only needs these four inputs. */
+const domeColor = Fn(([dir, sunAt, day, dusk]: N[]) => {
   const up = max(dir.y, 0), low = exp(up.mul(-5.5)), mid = exp(up.mul(-1.7));
   const noon = mix(mix(rgb("#133e98"), rgb("#1185df"), mid), rgb("#c4efff"), low.mul(low).mul(0.63)).mul(1.7);
   const dark = mix(mix(rgb("#0b1230"), rgb("#152850"), mid), rgb("#2a4a6e"), low.mul(0.8)).mul(0.62);
-  const toward = dot(vec2(dir.x, dir.z).normalize(), vec2(n.sunAt.x, n.sunAt.z).normalize()).mul(0.5).add(0.5);
+  const toward = dot(vec2(dir.x, dir.z).normalize(), vec2(sunAt.x, sunAt.z).normalize()).mul(0.5).add(0.5);
   // Evening: a wide band of gold around the sun that turns to coral and rose on the way round, under a violet dome.
   const near = toward.mul(toward).toVar(), band = exp(up.mul(mix(float(7), float(3.4), near)).negate());
   const dome = mix(mix(rgb("#34408f"), rgb("#5b4a9c"), near), mix(rgb("#8a78c4"), rgb("#e07d86"), near), mid);
   const warm = mix(dome, mix(rgb("#d98fa6"), rgb("#ffa23f").mul(1.5), near), band).mul(1.25);
-  const clear = mix(mix(dark, noon, day), warm, dusk.mul(mix(float(0.8), float(0.97), toward)));
-  // A paler band lies on the horizon, so everything that stands up from the land shows against it.
-  return mix(clear, beforeFilm(hushSky(n, dir)), hushCover(n));
-}
+  return mix(mix(dark, noon, day), warm, dusk.mul(mix(float(0.8), float(0.97), toward)));
+}).setLayout({ name: "voxelDome", type: "vec3", inputs: [
+  { name: "dir", type: "vec3" }, { name: "sunAt", type: "vec3" }, { name: "day", type: "float" }, { name: "dusk", type: "float" },
+] });
+
 /**
  * Light that the film curve turns into this colour on screen. Shared air colours are given as they should look, and the
  * curve would sink them into black.
  */
-const beforeFilm = (c: N): N => {
+const beforeFilm = Fn(([c]: N[]): N => {
   const a = c.mul(-2.43).add(2.51), b = c.mul(-0.59).add(0.03);
   return b.mul(b).add(a.mul(c).mul(0.56)).sqrt().sub(b).div(a.mul(2)).div(0.55);
-};
+}).setLayout({ name: "voxelBeforeFilm", type: "vec3", inputs: [{ name: "colour", type: "vec3" }] });
 /** Air inside the ground: far cave walls sink into it one behind the other, whatever the hour is outside. */
 export const caveAir = (n: FrameNodes): N => beforeFilm(sharedCaveAir(n));
 

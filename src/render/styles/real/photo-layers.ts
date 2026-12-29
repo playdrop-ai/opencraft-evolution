@@ -3,7 +3,8 @@ import * as THREE from "three/webgpu";
 import { isMobile } from "../../core/quality";
 import { CARDS, TILES, type CardName, type TileName } from "./stuff-table";
 import { sizeOf, type Blocks } from "../../texture-blocks";
-import { makeLayer, type LayerData, type LayerJob } from "./stuff-work";
+import { PhotoCrew, PhotoStall, type PhotoHand } from "./photo-crew";
+import type { LayerData, LayerJob } from "./stuff-work";
 export interface StuffOptions {
   /** Use a small set of 1K layers for nearby surfaces in addition to all 512 maps. */
   streamDetail?: boolean;
@@ -46,6 +47,17 @@ export function texturePlan(request: 512 | 1024, blocks: Blocks): { file: 512 | 
 /** Once a write starts a failed upload may leave a mismatched colour and surface pair. */
 export class PhotoUploadError extends Error {}
 
+/** Milliseconds before each round of retries while none of them brings a layer. After the last, only the network or the player coming back starts anew. */
+const PAUSES = [1000, 3000, 9000, 27000, 60000];
+/** Retries for one layer, and how many misses in a row mean that the line is down and not just these layers. */
+const RETRIES = 5, LINE_DOWN = 3;
+/** Milliseconds for one layer: at the most, at the least, and for a close-up, which has the smaller map to fall back on. */
+const LONGEST = 30000, SHORTEST = 10000, CLOSE_UP = 8000;
+/** The server knows of no such file, or will not give it. Busy (429) and slow (408, 425) answers are worth another try. */
+const REFUSED = /: 4(?!08|25|29)\d\d$/;
+const offline = (): boolean => typeof navigator !== "undefined" && navigator.onLine === false;
+type Told = Map<string, ((ok: boolean) => void)[]>;
+
 export class PhotoLayers {
   readonly size: 256 | 512 | 1024;
   private readonly sourceSize: 512 | 1024;
@@ -60,17 +72,31 @@ export class PhotoLayers {
   // On desktop, retain the packed base levels (about 38 MB) in CPU memory. After trimming GPU
   // arrays, a style switch can restore every loaded material even if the network dropped.
   private readonly small = new Map<string, Pick<LayerData, "colour" | "surface">>();
+  private keep: boolean;
   private dormant = false;
   private readonly arrived = new Set<string>();
+  /** These can never come. */
   private readonly failed = new Set<string>();
+  /** These did not come yet, with the retries each has used; whoever failed last stands last. */
+  private readonly missing = new Map<string, number>();
   private readonly from: string;
-  private readonly waiting = new Map<string, ((ok: boolean) => void)[]>();
-  private readonly workers: Worker[] = [];
+  /** Told once a layer is there, however late, or can never come. */
+  private readonly waiting: Told = new Map();
+  /** Told after the first try. The start of the game waits here. */
+  private readonly starting: Told = new Map();
+  private readonly crew = new PhotoCrew();
   private closed = false;
-  private readonly cancelled = new AbortController();
   private loading: Promise<string[]> | null = null;
+  /** The longest that a layer took to come, in milliseconds. */
+  private slowest = 0;
+  /** Rounds of retries in a row that brought nothing. */
+  private round = 0;
+  private mending = false;
+  private watching = false;
+  private timer?: ReturnType<typeof setTimeout>;
 
-  private fetchOne?: (job: LayerJob) => Promise<LayerData>;
+  /** Brings the close-ups. */
+  private filler?: PhotoHand;
 
   constructor(private readonly renderer: THREE.WebGPURenderer, private readonly options: StuffOptions,
     private readonly ready?: (layer: number) => void,
@@ -78,6 +104,7 @@ export class PhotoLayers {
     this.blocks = options.blocks ?? readable(renderer);
     const plan = texturePlan(options.size ?? (isMobile() ? 512 : 1024), this.blocks);
     this.size = plan.size; this.sourceSize = plan.file;
+    this.keep = this.size === 1024 || (!!options.streamDetail && this.blocks !== "none");
     this.from = new URL(`${options.from ?? "stuff"}/${this.sourceSize}/`, document.baseURI).href;
     const make = (name: string, layers: number, srgb: boolean, wrap: THREE.Wrapping): THREE.CompressedArrayTexture => {
       const levels = Array.from({ length: Math.log2(this.size) + 1 }, (_, i) => ({ data: new Uint8Array(0), width: this.size >> i, height: this.size >> i }));
@@ -99,15 +126,7 @@ export class PhotoLayers {
   async fill(name: TileName | CardName, slot: number): Promise<void> {
     const card = name in CARDS;
     if (this.closed || slot < 0 || slot >= (card ? this.capacity.cards : this.capacity.tiles)) throw new Error("Invalid photo slot");
-    const ask = this.fetchOne ??= this.unpacker();
-    if (ask === makeLayer) throw new Error("No photo worker");
-    let data: LayerData;
-    try {
-      data = await ask({ id: slot, colour: `${this.from}${name}.c.webp`, surface: `${this.from}${name}.s.webp`, size: this.sourceSize, card, blocks: this.blocks });
-    } catch (error) {
-      this.idle();
-      throw error;
-    }
+    const data = await (this.filler ??= this.crew.hand(false)).ask(this.job(name, slot), CLOSE_UP);
     await breath();
     if (this.closed) return;
     try {
@@ -117,85 +136,149 @@ export class PhotoLayers {
   }
 
   /** The single nearby worker holds large decoded images. Let it go once the queue settles. */
-  idle(): void {
-    if (!this.fetchOne) return;
-    this.fetchOne = undefined;
-    this.rest();
-  }
+  idle(): void { this.filler?.quit(); }
 
-  /** Resolves as soon as the named layers are there: true, or false if one of them cannot come. */
+  /**
+   * True as soon as the named layers are there, false if one of them cannot come. Who asks before `load` starts, as the tables of
+   * the shaders do, hears of a layer however late it comes. Who asks later may be holding up the game, so that answer is false
+   * as soon as the first try has failed, although the layer may still follow.
+   */
   async when(...names: (TileName | CardName)[]): Promise<boolean> {
-    const all = await Promise.all(names.map((n) => this.arrived.has(n) || (!this.closed && !this.failed.has(n) && new Promise<boolean>((done) => this.waiting.set(n, [...(this.waiting.get(n) ?? []), done])))));
+    const late = this.loading !== null, list = late ? this.starting : this.waiting;
+    const all = await Promise.all(names.map((n) => this.arrived.has(n) || (!this.closed && !this.failed.has(n) && !(late && this.missing.has(n))
+      && new Promise<boolean>((done) => list.set(n, [...(list.get(n) ?? []), done])))));
     return all.every(Boolean);
   }
+  private tell(list: Told, name: string, ok: boolean): void { for (const tell of list.get(name) ?? []) tell(ok); list.delete(name); }
 
-  /** Brings all layers. Resolves with the names of those that could not be had; they keep their mean colour. */
+  /**
+   * One pass over all layers, cut short if the line is dead. Resolves with the names of those that are not there; they keep
+   * their mean colour. What may still come is tried again later, beside the game.
+   */
   load(options: LoadOptions = {}): Promise<string[]> { return (this.loading ??= this.bring(options)); }
 
   private async bring({ first = [], progress }: LoadOptions): Promise<string[]> {
     for (const t of [this.colour, this.surface, this.cardColour, this.cardSurface]) this.renderer.initTexture(t);
-    const names = [...new Set<string>([...first, ...TILE_NAMES, ...CARD_NAMES])], missing: string[] = [];
-    let next = 0, done = 0;
-    const lanes = Math.min(names.length, isMobile() ? 2 : 3);
+    const names = [...new Set<string>([...first, ...TILE_NAMES, ...CARD_NAMES])], total = names.length, lanes = Math.min(total, most()), refused: string[] = [], urgent = new Set(first).size;
+    let next = 0, done = 0, stalls = 0, silent = false, hasty = false;
     await Promise.all(Array.from({ length: lanes }, async () => {
-      const ask = this.unpacker();
-      while (next < names.length && !this.closed) {
-        const id = next++, name = names[id], card = name in CARDS;
-        try {
-          const data = await ask({ id, colour: `${this.from}${name}.c.webp`, surface: `${this.from}${name}.s.webp`, size: this.sourceSize, card, blocks: this.blocks });
-          await breath();
-          if (this.closed) return;
-          const layer = this.writeLayer(name, data);
-          if (this.size === 1024 || (this.options.streamDetail && this.blocks !== "none")) {
-            const skip = this.size === 1024 ? 1 : 0;
-            this.small.set(name, { colour: data.colour.slice(skip), surface: data.surface.slice(skip) });
-          }
-          this.ready?.(card ? TILE_NAMES.length + layer : layer);
-          this.arrived.add(name);
-        } catch (error) {
-          if (this.closed) return;
-          missing.push(name); this.failed.add(name); console.warn(`Photo layer ${name} is missing:`, error);
+      const hand = this.crew.hand(true);
+      while (next < names.length && !silent && !this.closed) {
+        const name = names[next++], anew = this.missing.has(name);
+        const limit = !this.slowest ? (stalls ? SHORTEST : LONGEST) : hasty ? LONGEST : this.patience(SHORTEST), short = this.slowest > 0 && limit < LONGEST;
+        const error = await this.take(name, hand, limit);
+        if (this.closed) break;
+        // A layer that comes shows that the line works. Those that failed before it get their first retry in this pass, but
+        // behind the layers that the start of the game waits for.
+        if (!error) { stalls = 0; names.splice(Math.max(next, urgent), 0, ...refused.splice(0)); }
+        else if (error instanceof PhotoStall && !short) {
+          // Errors come at once, and a cached layer may follow. Silence costs time: once every lane has met it, let the game start.
+          if (++stalls >= lanes) { silent = true; for (const n of [...this.starting.keys()]) this.tell(this.starting, n, false); }
+        } else {
+          // The first layers may have come from the cache, and the line may be far slower than they were.
+          if (error instanceof PhotoStall) hasty = true;
+          if (!anew && this.missing.has(name)) refused.push(name);
         }
-        for (const tell of this.waiting.get(name) ?? []) tell(this.arrived.has(name));
-        this.waiting.delete(name);
-        progress?.(++done / names.length);
+        if (anew) continue;
+        this.tell(this.starting, name, !error);
+        progress?.(++done / total);
       }
+      hand.quit();
     }));
-    this.rest();
-    return missing;
+    const absent = [...new Set(names)].filter((n) => !this.arrived.has(n));
+    if (this.closed || !absent.length) return absent;
+    for (const n of absent) {
+      if (!this.failed.has(n) && !this.missing.has(n)) this.missing.set(n, 0);
+      this.tell(this.starting, n, false);
+    }
+    if (done < total) progress?.(1);
+    if (this.missing.size) {
+      console.warn(`Photo layers that did not come yet: ${[...this.missing.keys()].join(", ")}`);
+      this.recover();
+    }
+    return absent;
   }
 
-  /** A worker that unpacks one layer at a time, or the page itself where that cannot be had. */
-  private unpacker(): (job: LayerJob) => Promise<LayerData> {
-    if (typeof Worker !== "function" || typeof OffscreenCanvas !== "function") return makeLayer;
-    let worker: Worker | null = null;
-    try { worker = new Worker(new URL("./stuff-worker.ts", import.meta.url), { type: "module", name: "stuff" }); } catch { return makeLayer; }
-    this.workers.push(worker);
-    let ended = false;
-    return (job) => ended ? makeLayer(job) : new Promise((done, fail) => {
-      const signal = this.cancelled.signal;
-      const detach = () => {
-        clearTimeout(timer);
-        signal.removeEventListener("abort", cancel);
-        worker.onmessage = worker.onerror = worker.onmessageerror = null;
-      };
-      const stop = (message: string) => {
-        detach(); ended = true;
-        worker.terminate();
-        fail(new Error(message));
-      };
-      const cancel = () => stop("photo load cancelled");
-      const timer = setTimeout(() => stop("photo load timed out"), this.fetchOne ? 8000 : 30000);
-      if (signal.aborted) return cancel();
-      signal.addEventListener("abort", cancel, { once: true });
-      worker.onmessage = (e: MessageEvent<LayerData & { error?: string }>) => {
-        detach();
-        if (e.data.error) fail(new Error(e.data.error)); else done(e.data);
-      };
-      worker.onerror = (e) => stop(e.message || "the worker ended");
-      worker.onmessageerror = () => stop("unreadable photo");
-      try { worker.postMessage(job); } catch { stop("photo request failed"); }
-    });
+  private job(name: string, id: number): LayerJob {
+    return { id, colour: `${this.from}${name}.c.webp`, surface: `${this.from}${name}.s.webp`, size: this.sourceSize, card: name in CARDS, blocks: this.blocks };
+  }
+
+  /** How long to wait for a layer: `least`, or longer where the line has shown that it is slow. */
+  private patience(least: number): number { return Math.min(LONGEST, Math.max(least, this.slowest * 6)); }
+
+  /** Asks for one layer and puts it in place. Resolves with what went wrong, if anything did. */
+  private async take(name: string, hand: PhotoHand, limit: number): Promise<Error | null> {
+    const card = name in CARDS, began = performance.now();
+    try {
+      const data = await hand.ask(this.job(name, 0), limit);
+      this.slowest = Math.max(this.slowest, performance.now() - began);
+      await breath();
+      if (this.closed) return new Error("photo load cancelled");
+      let layer: number;
+      try { layer = this.writeLayer(name, data); } catch (cause) { throw new PhotoUploadError(`Failed to upload ${name}`, { cause }); }
+      if (this.keep) {
+        const skip = this.size === 1024 ? 1 : 0;
+        this.small.set(name, { colour: data.colour.slice(skip), surface: data.surface.slice(skip) });
+      }
+      this.ready?.(card ? TILE_NAMES.length + layer : layer);
+      this.missing.delete(name); this.arrived.add(name); this.tell(this.waiting, name, true);
+      return null;
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error(String(cause)), used = this.missing.get(name);
+      if (this.closed) return error;
+      this.missing.delete(name);
+      if (error instanceof PhotoUploadError || REFUSED.test(error.message)) {
+        this.failed.add(name); this.tell(this.waiting, name, false); console.warn(`Photo layer ${name} is missing:`, error);
+      } else this.missing.set(name, used === undefined ? 0 : used + 1);
+      return error;
+    }
+  }
+
+  /** From now on, layers that did not come get more chances, and all of them anew when the network comes back. */
+  private recover(): void {
+    if (!this.watching && typeof addEventListener === "function") addEventListener("online", this.again, { signal: this.crew.signal });
+    this.watching = true; this.plan();
+  }
+  private readonly again = (): void => {
+    this.round = 0;
+    for (const name of this.missing.keys()) this.missing.set(name, 0);
+    this.plan();
+  };
+
+  private plan(): void {
+    clearTimeout(this.timer);
+    if (this.closed || this.mending || !this.missing.size) return;
+    const pause = PAUSES[this.round];
+    if (pause === undefined || ![...this.missing.values()].some((used) => used < RETRIES)) {
+      console.warn(`Photo layers still missing: ${[...this.missing.keys()].join(", ")}`); return;
+    }
+    // A little uneven, or every player would knock at once after an outage. Without a network, `online` plans the next round.
+    this.timer = setTimeout(() => { if (!offline()) void this.mend(); }, pause * (0.8 + Math.random() * 0.4));
+  }
+
+  /** One round over what is missing. A single worker tries the line, and the others join once it has brought a layer fast enough for all. */
+  private async mend(): Promise<void> {
+    this.mending = true;
+    this.crew.renew();
+    const names = [...this.missing].filter(([, used]) => used < RETRIES).map(([name]) => name), helpers: Promise<void>[] = [];
+    let next = 0, misses = 0, came = false, joined = false;
+    const lane = async (): Promise<void> => {
+      const hand = this.crew.hand(true);
+      while (next < names.length && misses < LINE_DOWN && !this.closed) {
+        const name = names[next++], began = performance.now();
+        // Each round without a layer is more patient, whichever layers it asks for. On a slow line none would ever come otherwise.
+        if (await this.take(name, hand, this.patience(SHORTEST * 2 ** Math.max(this.round, this.missing.get(name) ?? 0)))) { misses++; continue; }
+        misses = 0; came = true;
+        if (joined || (performance.now() - began) * most() > SHORTEST) continue;
+        joined = true;
+        for (let i = Math.min(most() - 1, names.length - next); i > 0; i--) helpers.push(lane());
+      }
+      hand.quit();
+    };
+    await lane(); await Promise.all(helpers);
+    this.mending = false;
+    this.round = came ? 0 : this.round + 1;
+    this.plan();
   }
 
   private writeLayer(name: string, data: Pick<LayerData, "colour" | "surface">, slot?: number): number {
@@ -205,14 +288,20 @@ export class PhotoLayers {
     return layer;
   }
 
-  /** Build a smaller set without allocating any textures on the device. Called only after loading finishes. */
+  /**
+   * Build a smaller set without allocating any textures on the device. Called only after loading finishes. What is missing goes
+   * over to it, with everyone who still waits, and is asked for again once it wakes. This set is to be disposed of then.
+   */
   standby(): PhotoLayers | null {
     if (this.dormant || this.closed || !this.small.size || this.small.size !== this.arrived.size) return null;
-    const next = new PhotoLayers(this.renderer, { ...this.options, size: 512, blocks: this.blocks });
+    const next = new PhotoLayers(this.renderer, { ...this.options, size: 512, blocks: this.blocks }, this.ready, this.capacity);
     for (const [name, data] of this.small) { next.small.set(name, data); next.arrived.add(name); }
     for (const name of this.failed) next.failed.add(name);
-    next.loading = Promise.resolve([...next.failed]);
-    next.dormant = true;
+    for (const name of this.missing.keys()) next.missing.set(name, 0);
+    for (const [name, tells] of this.waiting) next.waiting.set(name, tells);
+    this.waiting.clear();
+    next.loading = Promise.resolve([...next.failed, ...next.missing.keys()]);
+    next.dormant = next.keep = true;
     return next;
   }
   wake(): void {
@@ -220,6 +309,7 @@ export class PhotoLayers {
     for (const t of [this.colour, this.surface, this.cardColour, this.cardSurface]) this.renderer.initTexture(t);
     for (const [name, data] of this.small) this.writeLayer(name, data);
     this.dormant = false;
+    if (this.missing.size) this.recover();
   }
 
   /** Writes all sizes of one layer. */
@@ -244,12 +334,10 @@ export class PhotoLayers {
     });
   }
 
-  private rest(): void { for (const w of this.workers.splice(0)) w.terminate(); }
-
   dispose(): void {
-    this.closed = true; this.cancelled.abort(); this.rest();
-    for (const tells of this.waiting.values()) for (const tell of tells) tell(false);
-    this.waiting.clear(); this.small.clear();
+    this.closed = true; clearTimeout(this.timer); this.crew.dispose();
+    for (const list of [this.waiting, this.starting]) for (const name of [...list.keys()]) this.tell(list, name, false);
+    this.missing.clear(); this.small.clear();
     for (const t of [this.colour, this.surface, this.cardColour, this.cardSurface]) {
       t.dispose();
       // A late pipeline can briefly bind the texture it first compiled against.
@@ -261,6 +349,9 @@ export class PhotoLayers {
     }
   }
 }
+
+/** Layers that are unpacked at a time. */
+const most = (): number => isMobile() ? 2 : 3;
 
 /** The next frame, or a moment where the page is hidden and draws none. */
 const breath = (): Promise<void> => new Promise((done) => {

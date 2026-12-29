@@ -1,5 +1,7 @@
 # The launch films
 
+For the current PlayDrop and social films, use [Afterlight](AFTERLIGHT.md).
+
 Four cuts of one story: somebody plays alone, two friends come along, they build a house, keep its door through the night and
 leap into the morning together. The films in `evolution.mjs` and `evolution-tall.mjs` stay as they are, for comparison.
 

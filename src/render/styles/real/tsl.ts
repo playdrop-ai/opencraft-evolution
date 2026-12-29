@@ -15,7 +15,7 @@ export const {
   modelWorldMatrix, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraWorldMatrix, cameraNear, cameraFar,
   screenUV, screenCoordinate, screenSize, uv, vertexColor, vertexIndex, instanceIndex, globalId, localId, workgroupId,
   frontFacing, faceDirection, depth, instancedBufferAttribute, mrt, output, roughness, metalness, diffuseColor,
-  packHalf2x16, unpackHalf2x16, transformNormalToView, renderGroup, frameGroup, objectGroup, bitAnd, textureSize,
+  packHalf2x16, unpackHalf2x16, countOneBits, transformNormalToView, renderGroup, frameGroup, objectGroup, bitAnd, textureSize,
 } = t as Record<string, N>;
 
 /**

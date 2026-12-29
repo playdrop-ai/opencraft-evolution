@@ -43,6 +43,16 @@ export const LINES = {
   friends: { en: "Better with friends.", fr: "C'est mieux entre amis." },
   devices: { en: "Phone, keyboard or controller.", fr: "Téléphone, clavier ou manette." },
   end: { en: "Free in your browser, on PlayDrop", fr: "Gratuit dans votre navigateur, sur PlayDrop" },
+  // The films of afterlight.mjs.
+  pig: { en: "Nobody warned the pig.", fr: "Personne n'a prévenu le cochon." },
+  unmoved: { en: "Not impressed.", fr: "Pas impressionné." },
+  up: { en: "Now turn it all the way up.", fr: "Maintenant, mettez tout à fond." },
+  own: { en: "Everyone picks their own look.", fr: "Chacun choisit son style." },
+  falls: { en: "Then night falls.", fr: "Puis la nuit tombe." },
+  brought: { en: "Good thing you brought friends.", fr: "Heureusement, vos amis sont là." },
+  game: { en: "OpenCraft Evolution", fr: "OpenCraft Evolution" },
+  play: { en: "Play free on PlayDrop", fr: "Jouez gratuitement sur PlayDrop" },
+  browser: { en: "No download. Just your browser.", fr: "Sans téléchargement, dans votre navigateur." },
 };
 export { LANGUAGES };
 

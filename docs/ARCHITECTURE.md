@@ -8,7 +8,7 @@
 | World data | Our own chunks, light fill and mesher in a worker. Transferable buffers, no `SharedArrayBuffer` |
 | Mesh | One style-neutral mesh per 32x32 region (`RegionMesh` in `src/contract.ts`). Styles swap materials, never geometry |
 | Light | Sky and RGB block light from one flood fill, owned by the simulation, used by all styles |
-| Real style | Flood fill everywhere. On a desktop with WebGPU a volume of bounced light is traced on top of it |
+| Real style | Desktop WebGPU can trace nearby light from face to face. The fallback carries daylight between cells under roofs. Both use flood fill beyond their local grid. |
 | Toon style | "Enamel": flat pools of colored glass, a thin brass wire only along the outer edges of blocks, never between two materials in one plane |
 | Ticks | Player 60 Hz, creatures, liquids and growth 20 Hz. Rendering interpolates |
 | Saves | Seed plus edits, under 1 MiB, never chunks |
@@ -49,8 +49,21 @@ script and is the only caller of `init()`. An early network failure uses the ada
 The title can accept a press while the renderer downloads. The first screen needs the simulation, controls
 and local previews. Three and the avatar layer load through `src/app/graphics.ts` at the same time as cloud preferences.
 Both must arrive before the renderer picks an initial style and quality. Pixel travels with the renderer because it also
-serves as the fallback. Voxel, Toon and Real load on demand. The first terrain worker loads while the device opens.
-Only the world that claims it sends the seed and edits. Later worlds each start a fresh worker.
+serves as the fallback. A worker in `src/app/land.ts` can generate the first unedited columns while the GPU
+compiles shaders. Only a matching seed with no saved edits can take those meshes. If a different save or party
+arrives, the loader disposes the speculative world. Later worlds each start a fresh worker.
+
+**Discovering the graphics.** `src/app/discovery.ts` tracks the local player's actions across saves. In a first
+Pixel world, break three blocks for Voxel, place two for Toon, then craft or defeat a creature for Real. In
+Creative, placing twelve blocks also earns Real. A player who crafts first keeps credit. Open Looks to
+skip the guide. Choosing a style never changes simulation state, the camera or the seed.
+
+The HUD previews use the same camera in all four renderers. The comparison uses the title thumbnails and
+respects reduced motion. An offer gets twelve seconds of visible play. A menu, an explicit request for the
+survival goal, a style transition or immediate danger pauses that clock. A capable device can prepare Voxel
+after the first break. Only a player choice starts a transition or changes the saved look. The host receives
+`playable` after the first controllable frame and `style_1`, `style_2` or `style_3` after the chosen look
+appears. The preview alone never counts.
 
 **Retrying a script.** WebKit can remember a failed import until navigation. The build records the cold
 dependencies of the renderer, styles, avatars and icon painter in meta tags. `src/retry-module.ts`
@@ -104,7 +117,7 @@ calling `init()`. A download still pending after 20 seconds can finish while a s
 download or a cancelled join cancels the stale retry. Back remains available while joining a party.
 Other styles load on demand. A desktop wipes between two live styles. Phones keep a frozen frame for the outgoing style.
 
-Run `node tools/memory.mjs --size 1920x1080 --tour` in Chrome. Add `--webgl` to exercise WebGL 2.
+Run `node tools/memory.mjs --size 1920x1080 --tour --full-scale` in Chrome. Add `--webgl` to exercise WebGL 2.
 The tour warms all four looks on High, visits each, walks and revisits each one. Values below are the
 largest settled readings per look on seed 7 in decimal MB. The last column includes transitions.
 The game estimates GPU allocations and excludes driver and browser overhead. Other worlds, devices
@@ -112,10 +125,10 @@ and settings can give different numbers.
 
 | Canvas and backend | Pixel | Voxel | Toon | Real | Peak during tour |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1280×720 WebGPU | 155.6 | 165.9 | 196.1 | 222.0 | 349.9 |
-| 1280×720 WebGL 2 | 141.3 | 147.9 | 187.0 | 213.0 | 355.8 |
-| 1920×1080 WebGPU | 202.3 | 197.0 | 242.9 | 314.8 | 457.5 |
-| 1920×1080 WebGL 2 | 186.0 | 172.3 | 231.7 | 292.9 | 455.2 |
+| 1280×720 WebGPU | 158.3 | 168.6 | 198.8 | 216.3 | 343.7 |
+| 1280×720 WebGL 2 | 144.2 | 150.8 | 190.0 | 215.3 | 357.3 |
+| 1920×1080 WebGPU | 204.9 | 199.7 | 245.5 | 305.6 | 448.1 |
+| 1920×1080 WebGL 2 | 189.0 | 175.2 | 234.7 | 293.7 | 455.0 |
 
 The default settled budgets are 300 MB for Pixel, Voxel and Toon and 320 MB for Real. A desktop
 transition needs both looks for a few frames. Two seconds after Real leaves the screen it trims
@@ -126,8 +139,34 @@ a complete first frame when the player switches back offline.
 Real draws sparse construction separately from the land. A distant region keeps only sunlit faces
 until a view or a shadow needs its cave walls. `ground/shadow-window.ts` culls blocks outside the
 near sun camera using a conservative margin for motion and changes in sun angle. The light tracer
-also follows edits made by other players. In `post.ts`, mist uses a half-resolution area of the
-next history buffer before that buffer receives the new temporal frame. This saves 4.15 MB at 1080p.
+also follows edits made by other players. Mist and distant mountains share scratch space in the next
+history buffer. Finish both reads before writing the temporal frame.
+
+**Frame pacing and display.** The renderer measures the interval between frames and samples the time
+until the graphics queue drains. In addition to the normal ten-point drop in render scale, three
+consecutive windows of 45 frames that run slightly late with a full queue cost five points. This smaller
+adjustment requires a graphics clock and keeps the current quality tier. A fresh scene clears that history.
+
+Real reconstructs reduced frames in the final canvas pass. It adds a cubic correction along each axis
+and bounds the result by the four adjacent texels before converting to display values. This keeps detail
+in bright reflections without introducing a dark outline. It uses the existing colour target, so there is
+no additional full-size buffer. Keep both placeholder textures on linear filtering when warming this pass.
+The WebGPU compiler chooses the sampling instruction before the first game frame arrives.
+
+**Warming a style.** `core/warmup.ts` shares spare frame time across shader jobs. A long link can interrupt
+frame callbacks for a quarter second or more. Release at most one job per retry while a visible canvas has
+stopped reporting frames. `core/webgl-links.ts` defers the blocking link check on WebGL 2 drivers without
+parallel shader compilation. Real starts the photo decoder and shader jobs together. Wait for both to
+settle before disposing their shared targets, including when either job fails.
+
+A WebGL 2 driver may finish a program only on the first draw. `StyleManager.rehearse` includes
+water, fire and post-processing in its list of materials. It reveals one at a time and waits for a
+fence between draws. Two complete draws follow to cover combinations the individual steps miss.
+WebGPU can compile the pipelines in advance and rehearse several materials together.
+
+`core/rows.ts` handles pixel reads. WebGL 2 starts at the bottom. WebGPU rounds the row stride up
+to a multiple of 256 bytes and can omit the padding after the last row. Capture the dimensions before
+issuing the read because dynamic resolution can resize the target before the pixels arrive.
 
 A phone sees 64 blocks (medium) or 65 (high): Real in the spruce woods of Highcold, creatures included, needs all 350k
 triangles for that. A style that warms behind another one works at an eighth of its size, shadow maps included.
@@ -279,6 +318,11 @@ Additions to `src/contract.ts` and facts that several folders rely on:
 - The app saves through `CloudSaves` in `src/platform/cloud`: one document for each player, in the PlayDrop cloud and as a copy
   on the device, joined region by region when two devices have changed it. `src/platform/save.ts` is an older store from
   before version 1.0.0. Only `src/app/import-local.ts` still reads it, to bring worlds from that time into the save.
+- In a shared world, the sword or axe starts moving on the player's input. The contact tick is the same as in
+  solo play. When the swing starts on a target, `bladeTime` in `src/net/guest-sim.ts` slows the blade through
+  contact until the room answers or 150 ms have passed. The arm finishes on its usual tick. Only the room
+  can award damage or a hit marker. Mining tracks which blows each player has made, so skipping or replaying
+  a tick in a room cannot drop or double a sound. The particle limit applies separately to each block.
 - Ordinary joins use a world code. A guest arriving on a PlayDrop reservation has empty options and may
   lack the party launch hint. In that case `server/party.ts` asks the **host** for that player's current
   party and checks both their membership and the launch's destination against this room. In an existing
@@ -348,15 +392,76 @@ Colours are `HUSH_LOW`, `HUSH_HIGH`, `HUSH_MOON`, `CAVE_AIR`, `CAVE_HUSH` in the
 
 **Lamps far away.** A halo, card or glow of a lamp fades with `hushKeep(nodes, metres, 1)` and `landEnd`, like the lamp itself, and does not grow with distance. No style may draw a sign of its own for a far Waylamp.
 
-**Real is a camera** (`src/render/styles/real`). `sky.ts` holds sun, sky and moon in one scale (1 unit is about 730 lux, open ground
-at noon gets 135 to 160) and the exposure of the hour; `post.ts` meters the picture, goes seven tenths of the way to middle
-grey, balances white and develops with a neutral film curve. `natural.ts` holds the measured share of light that each block gives
-back. `clouds.ts` draws one tile per frame into the second of two sky maps. A transition only samples
-complete maps. The sun's shadow has two maps near the
-camera and, on a desktop with WebGPU, a third for the whole land, drawn a ninth at a time; what those miss, a short walk
-through the picture toward the sun adds. Judge any change on `tools/light-sheet.html`: grey, white and black card, chrome, skin,
-at `?hour=noon|autumn|overcast|dusk|blue|night|cave`. At noon the grey card (18 %) should read 115 to 135, the white one (80 %)
-220 to 240, and neither may take a colour.
+**Real lighting and display.** `src/render/styles/real/sky.ts` measures sunlight, skylight and moonlight in
+the same units. One unit represents about 730 lux. An open surface at noon receives 135 to 160 units.
+`natural.ts` supplies each block's reflectance. `clouds.ts` updates the sky one tile at a time and blends
+between completed maps. Two shadow maps cover nearby blocks. Desktop WebGPU also updates a ninth
+of a terrain shadow map each frame. A screen-space pass fills small gaps in the sun shadows.
+
+`post.ts` meters the picture, adjusts exposure and white balance and applies the film curve. Judge changes
+on the grey, white, black, chrome and skin samples in `tools/light-sheet.html`. Try each of
+`?hour=noon|autumn|overcast|dusk|blue|night|cave`. Use `node tools/light-room.mjs --cards` to read
+the upright cards on both backends. At noon, the 18% grey card (`grey18up`) should read 115–135
+and the 80% white card (`white80up`) 220–240 in SDR. Both should stay neutral. The horizontal row
+faces the sky and receives more light. The sealed cave gets a torch and the world's actual block light.
+
+The film estimates local firelight from two changes in the surrounding light, red over green
+and green over blue. Checking both in stops prevents red surfaces from cancelling their own
+reflected tint. `node tools/light-room.mjs` swaps coloured walls around two neutral pillars in
+the game to check the effect, then covers the opening with slabs.
+
+Real keeps high dynamic range through lighting. Extended output additionally requires a capable display,
+WebGPU and a canvas that accepts `rgba16float` with extended tone mapping. `core/device.ts` validates the
+actual configuration. Check the SDR path too, including when the display range changes mid-session.
+A simulated range change verifies shader output and cannot establish the luminance of a physical screen.
+
+**Underwater light.** `caustics.ts` uses the surface waves and wading ripples to estimate where
+sunlight concentrates on the bed. Both views across the waterline use the same response to depth,
+cloud cover and darkness. A submerged camera can still see a sunlit bed beyond a jetty even when
+the water overhead is in shadow. Check a crossing in both directions, plus a covered pool at noon.
+
+**What the eye reflects.** `around.ts` samples the scene in 1,024 directions, updates a bounded number
+per frame and stores three roughness levels in the sky texture. Metal uses that directional distribution
+together with the local light level. Test sky and ground, a lamp in a cave, and a doorway opening onto
+sunlight. Keep the shared irradiance accumulator initialized on the non-metal path as well.
+
+**Daylight in rooms.** When Real starts on WebGL 2, a mobile profile or low detail, `room-light.ts`
+propagates skylight and sunlight on the CPU. The normal grid spans 48 × 28 × 48 cells. Low detail and
+mobile use 40 × 24 × 40. Each sweep follows a fixed direction. Light that strikes a wall returns in
+the wall's colour on the next round. The grid follows the player in small steps and reuses cells that
+stay in range. Lamps still come from the world's flood fill. Test with `node tools/light-room.mjs --webgl2`.
+Covering the skylight with slabs should bring the two columns and the floor close to their readings
+under a solid roof. Swapping the wall colours should reverse the tint on the columns.
+
+When desktop WebGPU drops to Low during play, the small room grid takes over the texture slot used by
+the traced volume. The two never need separate samplers. A light attached to the hand fills in for the
+carried torch as tracing stops. On the way back the room grid stays visible until the traced volume is
+ready. Run `node tools/light-room.mjs` to test the handoff. It also measures the light after taking
+the torch away and bringing it back at Low.
+
+**Bounced light on desktop WebGPU** at medium and high detail lives in a grid of 64 × 32 × 64 cells that follows the camera. `occupancy.ts` holds the blocks, `faces.ts` lists every face
+between a block and open air and decides whose turn it is, `tracer.ts` walks the rays, `relight.ts` finds the light, `bounce.ts` hands it to pixels.
+A face remembers what each of its 64 rays ended on, retraces 16 of them when its turn comes, and then adds up what all of those ends send back now. So:
+
+- A change of light alone (lamp, sun, hour) needs no new ray and arrives one wall further with every turn. A change of blocks is known to all rays after four turns.
+- Nothing is averaged over time. In a still scene each number is exactly the same in every frame, and a flicker is a bug.
+- Neighbours in a wall share the 256 directions among them, four sets in a pattern of two by two. The picture weighs three by three faces, which sees all four sets equally.
+- A face keeps what it sends back twice, for itself and as the mean with the faces around it. Rays from far away read the mean, or a small pool of lava would leave blotches on the ceiling.
+- All lamps that are followed, sixteen at most and none farther than `LAMP_SIGHT`, are asked in every look, so one that goes out is gone at once. They fade in and out by distance and rank (`strength`), and `unlit` hands what is missing of a crowd back to the flood fill. A face asks every lamp from the same four places: with places by number the shadow of one would change when another leaves the list.
+- The grid moves only once the eye has gone a few cells (`SLACK` in faces.ts). What a pixel gets of it fades by the distance from the eye, never by that from the border, which would jump.
+- Pixels ask at the place that `spot` gives them. The filter mixes eight cells, and `held` walks through them from the own one: from those that hold light but cannot be reached (past the edge where two blocks touch, a roof of slabs, the leaf of a door) the place keeps away. Read the picture anywhere else and daylight gets into sealed rooms. Hold it back from any other cell and a hard line runs over the wall.
+  What is no face of a block (bodies, things, pebbles) says so with `userData.loose` and is asked `amid` the cells, or its round side would jump from one to the next. Dust asks its own cell only (`mote`).
+- Rays pass through ice and glass, but both have faces where they meet open air (`clear` in occupancy.ts), or a frozen lake would stay black beside a torch on medium settings.
+- On high settings pixels trace two beams for all lamps: the strongest, and one for the rest, along their mean direction and only as strong as that mean is long. Without its length lamps on opposite sides of a floor light it as if one hung over the middle. The second fades in where it begins to count (`second`), or its border would show as a line. Land too far away to follow its lamps takes `farLamps`, a guess that knows how far a lamp is but not how high it hangs.
+- A leap in time (`daylight` in bounce.ts) starts the light anew like a journey does, and the flood fill bridges the moment. The hours as they pass never do that.
+- What rays find in the sky (`Sky.glow`) has to add up to what `openSky` gives the land beyond the grid, at every hour and in the Hush. Change one and `real-bounce-hours.test.ts` asks for the other.
+- Light is only what sky, sun, lamps and glowing blocks send. There is no fill for looks: a sealed room is black but for `restLight`. Do not add any here; ask the exposure.
+- A ray that leaves the grid takes a guess from the sky over the place it ends on, and one that runs out below ground brings nothing.
+- The work of a frame is fixed (`EFFORT` in bounce.ts), whatever happens in the world. All of it takes 18 MB on the card.
+
+`tests/render/light-rig.ts` runs these shaders in Node, in rooms made of boxes or in the generated land. Try a change there first: it shows light in numbers.
+`light-truth.ts` beside it follows the same light path by path with random numbers, and `real-bounce-truth.test.ts` holds one against the other. A change that moves them apart is wrong, however good it looks.
+`real-limits.test.ts` counts what the largest pixel shaders need of a graphics card, with this light in them.
 
 **The Hush arriving.** While it climbs it must stand dark before the last light. Styles with exposure have to wait with it: Real's exposure never stops down while the Hush climbs and its light meter does not read the Hush, it draws the curtain at `HUSH_CURTAIN` of its brightness, and keeps some `afterglow` in the dome after sunset, because between sunset and moonrise nothing shines directly.
 
@@ -388,25 +493,23 @@ at `?hour=noon|autumn|overcast|dusk|blue|night|cave`. At noon the grey card (18 
 marks of the aim and every collision know nothing of it.
 
 - **`src/world/skin.ts`** walks over the faces of a region, in the worker that also makes the mesh, and writes short records: twelve
-  words for a face of land, four for a cell of leaves, two for a plant. They say what lies there, what lies around it and how light it is.
-- **`src/world/body.ts`** sees the land as one body: it tells for every corner of a block where it goes, 0.96 of a block at most (`BODY_MOST`), so
-  that steps become slopes and cliffs. Its steps are fine near the cube and wider far from it (`stepOf`); `shape.ts` reads them by the same sum.
-  A torch on the ground holds nothing still, only the ground does not sink under it (`stuck`). It works from the land as it was made, before anybody dug or built, so a hole does not dent
-  the hill around it; corners of changed cells and beside built things stay. Only sides that see the sky or a lamp are bent, dark caves keep their cubes. At
-  the edge of a liquid the corners run out over it and dip under (`lap`), the ground behind them stays above it, and `fluids.ts`
-  draws the water on into the bank, so the waterline is the one of the land. A new rule for corners has to give the same answer
-  from both sides of a region border, and `mend()` has to forget every corner that a changed cell reaches.
-  It adds two thirds to the building of a mesh, a good quarter to a region nobody has seen yet. `RenderCore.bendsLand` says who pays: a desktop always, so that Real opens
-  with slopes at once; a phone only while Real is on or on its way, and then the regions built flat are made anew, nearest first.
-- **`footing.ts`** tells how much higher than its block the drawn ground lies at a place. `StyleRenderer.footing` hands it to the core, which
-  lifts bodies and dropped things by it before any layer draws them. The rules, the eye and the aim know nothing of it.
-- **A bent face may look another way than the side of its cube.** So `sheets.ts` leaves a side out only when all four corners look away from the eye too (`turnedAway`),
-  and nothing in `shade.ts` may ask for the side of the cube where the slope is meant: rain streaks did, and drew rows of tiles on every gentle slope.
-- **A flat facet can lie in a shade of its own making** where the slope that it stands for is lit. `cell.sunk` says how far the question to the shadow map steps out there.
-- **`sheets.ts`** draws the faces as bent sheets. Natural land melts into its neighbours (form B), what is cut or built stays
-  crisp (form A). `shape.ts` moves the points, `shade.ts` lays the photo materials over them, `craft.ts` says what each built block is
-  made of, `motifs.ts` and `made.ts` put it together. `maps.ts` holds the table with one column for each material. All metres, depths and mean colours in it come from
-  `stuff-table.ts`; write none of them down a second time.
+  words for a face of land, four for a cell of leaves, two for a plant. They capture nearby block types and light.
+  The optional `RegionMesh.skin.ladders` count
+  lets Real expand each ladder card into solid rails and rungs in the same draw as the other cutouts. The shadow pass
+  sees that same mesh. Dense builds and older meshes retain the cards. A ladder pins only the four corners on its wall.
+  When a region contains light fixtures, `skin.fixtures` holds their local coordinates and states, two words per fixture.
+  The worker sends the list with that mesh so a torch and its flame appear and disappear in the same frame.
+- **Playable ground** uses the same block boundaries in all four styles. `ground/sheets.ts` submits the
+  faces. `rim-cuts.ts` shapes exposed edges within their cell. An edit cannot leave a protrusion in a
+  neighbour. Doors, rails and other partial shapes keep their own geometry.
+- **Materials** come from `stuff-table.ts`. `ground/maps.ts` exposes each material's scale, depth, mean colour
+  and roughness. `ground/shade.ts` applies them to natural faces. `ground/stones.ts` joins contiguous stone
+  patches across some grid lines and breaks up the rest. `ground/frost.ts` varies snow with exposure and
+  relief. `ground/craft.ts`, `motifs.ts` and `made.ts` describe the built objects.
+- **Experimental slopes** are a developer comparison. Run the dev build with `?ground=b` for the alternative
+  ground mesh. `src/world/body.ts` and `ground/shape.ts` agree on displaced corners. `footing.ts` adjusts
+  drawn feet and drops to that surface. The production build uses form A and skips this extra worker work.
+  Keep aim, placement, collisions and the simulation independent of both visual treatments.
 - **`meadow.ts`** grows blades of grass near the eye, **`crowns.ts`** gives leaves to the trees, **`plants.ts`** draws flowers, crops,
   mushrooms and bushes, **`fires.ts`** the flames of torches, braziers and campfires.
 - **Crowns** hang on two kinds of cards. Up to 2.4 metres (`CHANGE`) a spray of single leaves, further off a whole bough of 1.5 to 2 metres, made
@@ -423,12 +526,22 @@ marks of the aim and every collision know nothing of it.
   each ray of the sun, so that they fit from the crown down to the ground.
 - **Shade by day** is opened a little (`LIFT` in `post.ts`), as a camera with a curve for the shadows does. It reads a very small,
   soft copy of the picture, so edges get no halo; after the curve the very darkest goes back to black, or the shade would look like mist. Light from the blue sky is made more than half grey for dull matter (`CALM` in `sky.ts`), as an eye does that has got used to it.
-- **The edge of water** is found in the picture itself: six looks around a point tell how much dry land is near (`shore` in `fluids.ts`). The water is shown shallow there, and the seam of foam
-  is a straight product of that share, since only a straight one is smooth once the pictures of a moment are averaged.
+- **Water** combines the wave field in `waves.ts` with the shore and underwater tests in `fluids.ts`.
+  Check ripples on both sides of a jetty, glass at the waterline and a submerged camera looking up. Keep
+  molten rock and luminous springs separate from ordinary water.
 - **Clouds** are read from their maps by four looks around each point, weighed by the cloud they hold (`rested` in `clouds.ts`), or the dice of the walk show as a weave.
-- **The mist picture is half as large.** `air.mist.at(metres)` weighs its four nearest points by depth, so that a reed before the sea does not take the mist of the sea.
-- **One's own arms** are cut from the same body as a friend's (`people/arms.ts`), with finer corners of their own; the wrist bends by `WRIST` and no more, then the forearm comes round (`people/own.ts`).
-- **Lamp light asks through the cubes**, and a bent surface lies inside its own. `cell.body` lifts the start of the question: fully on the land, by a third of a metre on trunks. Without it, dark patches with straight edges stand on them at night.
+- **Mist** uses one third of the render size on each axis from 720p up. At smaller sizes the short side
+  approaches 240 samples, capped at half resolution. `air.mist.at(metres)` weighs four neighbours by depth
+  to keep the background off a foreground reed.
+- **Hands** use the player's body, skin and sleeve. `src/actors/people/carry.ts` defines the size, orientation
+  and contact point of each palm-held object. `grip.ts` fits the fingers and thumb to the same shapes
+  that `hold.ts` draws. `hand-poses.ts` turns the whole grip together on a narrow screen. Retest both hands,
+  both camera aspects, and the contact frame of a swing when changing a held model. `hand-shadow.ts` resolves
+  small shadows between fingers and tools on desktop Medium and High.
+- **Local light** uses the occupancy grid and the solid portions of partial blocks. Check the hinge and
+  free edge of a door in both positions. Held lights move with the player. On WebGL 2 and mobile the
+  renderer combines flood fill with local lamp lighting. High on desktop WebGPU also projects shadows
+  from nearby moving objects.
 - **A value that two branches of a shader need is worked out before the first of them** (`.toVar()` inside the `Fn`). `select` is a branch too: one inside another left the carried blocks bare on all sides but two.
 - **On a phone** the shadow map ends 14 metres away, and all shadows pale toward its end (`shadows.ts`): one that is cut off looks like a dark bar on the meadow.
 - **Snow** asks how steep the ground is, not where a block ends. Deep snow on the body of a mountain slides off as well.
@@ -436,9 +549,11 @@ marks of the aim and every collision know nothing of it.
 - **A torch and glowing crystal** are not boxes: the pixel stage lets the ray of the eye meet a round stick and a body like rock salt with a flame in it (`motifs.ts`, `shade.ts`).
 - **Ore knows where it ends**: four bits of a skin say on which edges the same mineral goes on (`src/world/skin.ts`), so a seam runs from block to block
   and frays only at its true end (`end` in `shade.ts`). On bark one of these bits says that the trunk stands on earth here; a birch is old and dark there.
-- **The far land** is round in Real alone (`core/far-round.ts`): the same heights and tones as `far-tile.ts`, but one net without steps, and crowns of rings. The fourth number of a tone says what a corner is (`KIND`), and `real/far.ts` (`StyleRenderer.farMaterial`) then tears the rims of crowns,
-  puts ribs on rock and makes water a mirror. After a change of look the tiles of the other kind
-  stay on the horizon until their own are cut.
+- **The horizon** uses `far-tones.ts` for both the terrain mesh and the ridges behind it. Desktop
+  WebGPU at Medium or High follows the view ray across implied block steps in `far-steps.ts`. Other
+  tiers use the mean contribution of the tops and sides. On desktop High with WebGPU, `survey-worker.ts`
+  samples the same seed every eight blocks, replacing only exposed strips as the player travels.
+  `Air.see` and `ridges.ts` share a single fade so the sky cannot show through the join.
 - **Thin things** are never narrower than a point of the picture (`picture()` in `ground/index.ts`), and half as wide again where no
   average over pictures is taken, which is the case on phones.
 

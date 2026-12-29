@@ -4,14 +4,14 @@
       "name": "opencraft-evolution",
       "displayName": "OpenCraft Evolution",
       "subtitle": "Free in your browser. No download. One world, four looks.",
-      "description": "Love Minecraft? Play OpenCraft Evolution free in your browser. No download. Jump in solo without an account or bring a friend.\n\n**What if you kept turning up the graphics?** Build a cabin in Pixel. Turn it up a little and Voxel brings out every tiny cube in HD. A lot? Toon gives the valley a Zelda on Switch feel. All the way? Real goes for GTA 6 on PS5 vibes at sunset. Switch between first and third person at any time. Your house, inventory and friends stay right where you left them. Share a postcard to show the same spot in different styles.\n\nCan you put a roof over your head before dark? Gather wood, craft a pickaxe and light the way down to your first diamond. Back at camp, plant carrots, cast a fishing line or tame a wolf. In Survival, brave the storms guarding four ancient lamps. In Creative, take flight with every block at your fingertips.\n\n**Bring a friend.** Start a PlayDrop Party with up to three friends, or share a link or room code. Up to eight players can build in a shared world, each with their own look. Your friends can come back while you’re away. Sign in to play together or start solo without an account. Play free in a browser on desktop or mobile.\n\n[More block-building games](/games-like/minecraft)\n\nOpenCraft Evolution is an independent game. Mojang and Microsoft do not sponsor or endorse it.\n\nOur own code is open under the MIT license. See Settings → Credits for asset licenses.\nIncludes work by Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+      "description": "Love Minecraft? Play OpenCraft Evolution free in your browser. No download. Jump in solo without an account or bring a friend.\n\n**What if you kept turning up the graphics?** Build a cabin in Pixel. Turn it up a little and Voxel brings out every tiny cube in HD. A lot? Toon gives the valley a Zelda on Switch feel. All the way? Real goes for GTA 6 on PS5 vibes at sunset. Switch between first and third person at any time. Your house, inventory and friends stay right where you left them. Share a postcard to show the same spot in different styles.\n\n**Try it in Survival.** Start in Pixel, break three blocks, place two, then craft something. Each step reveals another look. You can also pick any style from the start.\n\nCan you put a roof over your head before dark? Gather wood, craft a pickaxe and light the way down to your first diamond. Back at camp, plant carrots, cast a fishing line or tame a wolf. In Survival, brave the storms guarding four ancient lamps. In Creative, take flight with every block at your fingertips.\n\n**Bring a friend.** Start a PlayDrop Party with up to three friends, or share a link or room code. Up to eight players can build in a shared world, each with their own look. Your friends can come back while you’re away. Sign in to play together or start solo without an account. Play free in a browser on desktop or mobile.\n\n[More block-building games](/games-like/minecraft)\n\nOpenCraft Evolution is an independent game. Mojang and Microsoft do not sponsor or endorse it.\n\nOur own code is open under the MIT license. See Settings → Credits for asset licenses.\nIncludes work by Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
       "controls": "Move with WASD and look with the mouse. Left-click to mine, right-click to use or place, Space to jump, E for your pack and B for recipes. Press V for looks, F1–F4 to switch and N for the camera. On touchscreens, drag on the left to move and on the right to look, tap to use and hold a block to mine. Tap the brush to change the look. Controllers work too.",
-      "searchTitle": "OpenCraft Evolution – Free Block Building Game Online",
-      "searchDescription": "Play OpenCraft Evolution free in your browser with no download. Mine, craft and survive in groups of up to eight. Switch the same world from pixels to realistic lighting.",
+      "searchTitle": "OpenCraft Evolution – Free Building & Survival Game Online",
+      "searchDescription": "Play free in your browser. No download. Mine diamonds, build a cabin and survive with up to 8 players. Switch graphics from pixels to realistic lighting.",
       "color": "#F3BD55",
       "file": "index.html",
-      "version": "2.2.0",
-      "releaseNotes": "New to Survival? Break 3 blocks for Voxel, place 2 for Toon, then craft or defeat a creature for Real. You can skip the guide. Hits now show where you connected. Better touch controls and a choice between conflicting saves.",
+      "version": "2.3.0",
+      "releaseNotes": "Take a torch into a cave in Real. Watch the light bounce off stone as a friend opens the door. Hands now wrap around tools in first person. Worlds load faster, and you can try all four looks in the same spot.",
       "visibility": "PRIVATE",
       "license": "MIT",
       "sourceRepository": "https://github.com/playdrop-ai/opencraft-evolution",
@@ -71,21 +71,6 @@
         "socialLandscape": "listing/social-landscape.jpg",
         "screenshotsLandscape": [
           {
-            "path": "listing/screenshots/farm-landscape.png",
-            "title": "Harvest day in Voxel",
-            "alt": "Rows of wheat and carrots flank a path to a red barn. Cows, chickens and a pig gather by a lantern-lit fence."
-          },
-          {
-            "path": "listing/screenshots/voxel-landscape.png",
-            "title": "Night at the cabin",
-            "alt": "A player guards a wooden house with an iron sword as two zombies and a skeleton approach in the dark."
-          },
-          {
-            "path": "listing/screenshots/toon-landscape.png",
-            "title": "Three friends, one home",
-            "alt": "One friend waves, another jumps and a third holds a sword beside their wolf and lakeside cabin in Toon."
-          },
-          {
             "path": "listing/screenshots/mine-landscape.png",
             "title": "Diamonds by firelight",
             "alt": "In first person, a pickaxe and a torch frame a vein of diamond ore beside a pool of lava in Real."
@@ -96,16 +81,51 @@
             "alt": "Two torches light the door of a lakeside house. The crosshair is on the unfinished wall and the building blocks are in the hotbar."
           },
           {
+            "path": "listing/screenshots/toon-landscape.png",
+            "title": "Three friends, one home",
+            "alt": "One friend waves, another jumps and a third holds a sword beside their wolf and lakeside cabin in Toon."
+          },
+          {
+            "path": "listing/screenshots/voxel-landscape.png",
+            "title": "Night at the cabin",
+            "alt": "A player guards a wooden house with an iron sword as two zombies and a skeleton approach in the dark."
+          },
+          {
             "path": "listing/screenshots/real-landscape.png",
             "title": "Ride to the lake",
             "alt": "A rider crosses a grassy meadow on a brown horse below a wooded, snowcapped mountain in Real."
+          },
+          {
+            "path": "listing/screenshots/farm-landscape.png",
+            "title": "Harvest day in Voxel",
+            "alt": "Rows of wheat and carrots flank a path to a red barn. Cows, chickens and a pig gather by a lantern-lit fence."
           }
         ],
         "screenshotsPortrait": [
           {
+            "path": "listing/screenshots/mine-portrait.png",
+            "title": "Diamonds by firelight",
+            "alt": "In first person, a pickaxe and a torch frame a vein of diamond ore beside a pool of lava in Real."
+          },
+          {
+            "path": "listing/screenshots/pixel-portrait.png",
+            "title": "Plank by plank in Pixel",
+            "alt": "Two torches light the door of a lakeside house. The crosshair is on the unfinished wall and the building blocks are in the hotbar."
+          },
+          {
+            "path": "listing/screenshots/friends-portrait.png",
+            "title": "Three friends, one home",
+            "alt": "One friend waves, another jumps and a third holds a sword beside their wolf and lakeside cabin in Toon."
+          },
+          {
             "path": "listing/screenshots/voxel-portrait.png",
             "title": "Dig for diamonds",
             "alt": "A miner in an orange jacket swings a pickaxe at bright turquoise ore below purple crystals in a dark cave."
+          },
+          {
+            "path": "listing/screenshots/real-portrait.png",
+            "title": "Ride to the lake",
+            "alt": "A rider crosses a grassy meadow on a brown horse below a wooded, snowcapped mountain in Real."
           },
           {
             "path": "listing/screenshots/toon-portrait.png",
@@ -118,28 +138,13 @@
         "fr": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Gratuit sur navigateur, sans téléchargement. Quatre styles.",
-          "description": "Vous aimez Minecraft ? Jouez gratuitement à OpenCraft Evolution dans votre navigateur, sans téléchargement. Lancez-vous en solo sans compte ou invitez un ami.\n\n**Et si on poussait les graphismes à fond ?** Bâtissez une cabane en Pixel. Montez d’un cran pour voir les petits cubes en HD avec Voxel. Encore un peu et Toon donne à la vallée des airs de Zelda sur Switch. Au maximum, le coucher de soleil en Réel évoque GTA 6 sur PS5. Passez de la première à la troisième personne à volonté. Votre maison, votre sac et vos amis restent à leur place. Envoyez une carte postale du même lieu dans plusieurs styles.\n\nAurez-vous un toit avant la tombée de la nuit ? Coupez du bois, fabriquez une pioche et descendez à la lueur des torches jusqu’au premier diamant. De retour au camp, plantez des carottes, pêchez ou apprivoisez un loup. En Survie, affrontez les tempêtes qui gardent les quatre lampes-guides. En Créatif, envolez-vous avec tous les blocs à portée de main.\n\n**Jouez ensemble.** Lancez une partie en groupe sur PlayDrop avec trois amis au maximum, ou partagez un lien ou un code. Un monde partagé accueille jusqu’à huit personnes. Chacun choisit son style et vos amis peuvent revenir en votre absence. Connectez-vous pour jouer ensemble ou commencez en solo sans compte. Le jeu est gratuit sur ordinateur et mobile.\n\n[D’autres jeux de construction par blocs](/fr/games-like/minecraft)\n\nOpenCraft Evolution est un jeu indépendant, sans affiliation avec Mojang ou Microsoft et sans leur soutien officiel.\n\nNotre code est ouvert, sous licence MIT. Les licences des créations figurent dans Réglages → Crédits.\nAvec des créations d’Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Vous aimez Minecraft ? Jouez gratuitement à OpenCraft Evolution dans votre navigateur, sans téléchargement. Lancez-vous en solo sans compte ou invitez un ami.\n\n**Et si on poussait les graphismes à fond ?** Bâtissez une cabane en Pixel. Montez d’un cran pour voir les petits cubes en HD avec Voxel. Encore un peu et Toon donne à la vallée des airs de Zelda sur Switch. Au maximum, le coucher de soleil en Réel évoque GTA 6 sur PS5. Passez de la première à la troisième personne à volonté. Votre maison, votre sac et vos amis restent à leur place. Envoyez une carte postale du même lieu dans plusieurs styles.\n\n**Essayez en Survie.** Commencez en Pixel, cassez trois blocs, posez-en deux, puis fabriquez un objet. Chaque étape révèle un autre style. Vous pouvez aussi choisir votre style dès le départ.\n\nAurez-vous un toit avant la tombée de la nuit ? Coupez du bois, fabriquez une pioche et descendez à la lueur des torches jusqu’au premier diamant. De retour au camp, plantez des carottes, pêchez ou apprivoisez un loup. En Survie, affrontez les tempêtes qui gardent les quatre lampes-guides. En Créatif, envolez-vous avec tous les blocs à portée de main.\n\n**Jouez ensemble.** Lancez une partie en groupe sur PlayDrop avec trois amis au maximum, ou partagez un lien ou un code. Un monde partagé accueille jusqu’à huit personnes. Chacun choisit son style et vos amis peuvent revenir en votre absence. Connectez-vous pour jouer ensemble ou commencez en solo sans compte. Le jeu est gratuit sur ordinateur et mobile.\n\n[D’autres jeux de construction par blocs](/fr/games-like/minecraft)\n\nOpenCraft Evolution est un jeu indépendant, sans affiliation avec Mojang ou Microsoft et sans leur soutien officiel.\n\nNotre code est ouvert, sous licence MIT. Les licences des créations figurent dans Réglages → Crédits.\nAvec des créations d’Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Déplacez-vous avec ZQSD ou WASD et regardez autour de vous avec la souris. Clic gauche pour creuser, clic droit pour utiliser ou poser, Espace pour sauter, E pour le sac, B pour les recettes, V pour les styles, F1 à F4 pour en changer et N pour la caméra. Sur écran tactile, glissez à gauche pour marcher et à droite pour regarder. Touchez pour agir, maintenez pour creuser et touchez le pinceau pour changer de style. La manette est prise en charge.",
-          "searchTitle": "OpenCraft Evolution – Jeu de construction gratuit en ligne",
-          "searchDescription": "Jouez gratuitement à OpenCraft Evolution dans votre navigateur, sans téléchargement. Creusez, fabriquez et survivez en groupe de huit joueurs maximum. Passez des pixels à un éclairage réaliste dans le même monde.",
-          "releaseNotes": "En début de Survie, cassez 3 blocs pour Voxel, posez-en 2 pour Toon, puis fabriquez un objet ou battez une créature pour Réel. Guide facultatif pour les nouveaux joueurs, impacts visibles, commandes tactiles et choix entre sauvegardes.",
+          "searchTitle": "OpenCraft Evolution – Jeu de construction et survie gratuit",
+          "searchDescription": "Jouez gratuitement dans votre navigateur, sans téléchargement. Creusez, bâtissez et survivez jusqu’à 8 dans un même monde. Testez quatre styles visuels.",
+          "releaseNotes": "En Réel, entrez dans une grotte avec une torche. La lumière se reflète sur la roche quand un ami ouvre la porte. En vue subjective, les doigts se referment sur les outils. Les mondes se chargent plus vite.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Les récoltes en Voxel",
-                "alt": "Des rangées de blé et de carottes bordent le chemin de la grange rouge. Vaches, poules et cochon se tiennent près de la clôture aux lanternes."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "La nuit devant la maison",
-                "alt": "Épée de fer en main, un personnage garde une maison en bois. Deux zombies et un squelette approchent dans la nuit."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Une maison à trois",
-                "alt": "En Toon, trois amis et leur loup devant la cabane au bord du lac. L’une salue, un autre saute et le troisième tient une épée."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Des diamants à la lueur du feu",
@@ -151,16 +156,51 @@
                 "alt": "Deux torches éclairent la porte d’une maison au bord de l’eau. Le viseur pointe le mur inachevé. Les blocs sont dans la barre du bas."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Une maison à trois",
+                "alt": "En Toon, trois amis et leur loup devant la cabane au bord du lac. L’une salue, un autre saute et le troisième tient une épée."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "La nuit devant la maison",
+                "alt": "Épée de fer en main, un personnage garde une maison en bois. Deux zombies et un squelette approchent dans la nuit."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "À cheval vers le lac",
                 "alt": "Un cavalier traverse une prairie sur un cheval brun, au pied d’une montagne boisée au sommet enneigé, en Réel."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Les récoltes en Voxel",
+                "alt": "Des rangées de blé et de carottes bordent le chemin de la grange rouge. Vaches, poules et cochon se tiennent près de la clôture aux lanternes."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Des diamants à la lueur du feu",
+                "alt": "En vue à la première personne, une torche éclaire un filon de diamants entre la pioche du joueur et une coulée de lave, en Réel."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Planche par planche en Pixel",
+                "alt": "Deux torches éclairent la porte d’une maison au bord de l’eau. Le viseur pointe le mur inachevé. Les blocs sont dans la barre du bas."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Une maison à trois",
+                "alt": "En Toon, trois amis et leur loup devant la cabane au bord du lac. L’une salue, un autre saute et le troisième tient une épée."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "À la recherche de diamants",
                 "alt": "Dans une grotte sombre, un personnage en veste orange frappe de sa pioche un minerai turquoise sous des cristaux violets."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "À cheval vers le lac",
+                "alt": "Un cavalier traverse une prairie sur un cheval brun, au pied d’une montagne boisée au sommet enneigé, en Réel."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -173,28 +213,13 @@
         "de": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Kostenlos im Browser. Ohne Download. Vier Grafikstile.",
-          "description": "Du magst Minecraft? Spiel OpenCraft Evolution kostenlos im Browser, ganz ohne Download. Starte allein ohne Konto oder lade Freunde ein.\n\n**Wie weit kannst du die Grafik aufdrehen?** Bau in Pixel eine Hütte. Eine Stufe höher zeigt dir Voxel jeden kleinen Würfel in HD. Noch höher? Mit Toon erinnert das Tal an Zelda auf der Switch. Voll aufgedreht hat der Sonnenuntergang in Real das Flair von GTA 6 auf der PS5. Wechsle jederzeit zwischen Ich-Perspektive und Außenansicht. Dein Haus, dein Rucksack und deine Freunde bleiben an Ort und Stelle. Zeige denselben Ort in mehreren Stilen auf einer Postkarte.\n\nSchaffst du es, vor Einbruch der Dunkelheit das Dach zu decken? Sammle Holz, fertige eine Spitzhacke und suche im Fackelschein nach deinem ersten Diamanten. Zurück im Lager kannst du Karotten pflanzen, angeln oder einen Wolf zähmen. Im Überlebensmodus erwarten dich vier alte Weglichter, die von Stürmen bewacht werden. Im Kreativmodus kannst du fliegen und mit allen Blöcken bauen.\n\n**Gemeinsam spielen.** Starte eine PlayDrop-Gruppe mit bis zu drei Freunden oder teile einen Link oder Raumcode. Bis zu acht Personen können in einer Welt bauen. Alle wählen ihre eigene Ansicht und können auch ohne dich zurückkehren. Melde dich zum gemeinsamen Spielen an oder lege allein ohne Konto los. Kostenlos im Browser auf Handy und Computer.\n\n[Weitere Spiele zum Bauen mit Blöcken](/de/games-like/minecraft)\n\nOpenCraft Evolution ist ein unabhängiges Spiel und wird weder von Mojang noch von Microsoft unterstützt oder gesponsert.\n\nUnser eigener Code steht unter der MIT-Lizenz. Die übrigen Lizenzen findest du unter Einstellungen → Mitwirkende.\nMit Beiträgen von Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Du magst Minecraft? Spiel OpenCraft Evolution kostenlos im Browser, ganz ohne Download. Starte allein ohne Konto oder lade Freunde ein.\n\n**Wie weit kannst du die Grafik aufdrehen?** Bau in Pixel eine Hütte. Eine Stufe höher zeigt dir Voxel jeden kleinen Würfel in HD. Noch höher? Mit Toon erinnert das Tal an Zelda auf der Switch. Voll aufgedreht hat der Sonnenuntergang in Real das Flair von GTA 6 auf der PS5. Wechsle jederzeit zwischen Ich-Perspektive und Außenansicht. Dein Haus, dein Rucksack und deine Freunde bleiben an Ort und Stelle. Zeige denselben Ort in mehreren Stilen auf einer Postkarte.\n\n**Probiere es im Überlebensmodus aus.** Starte in Pixel, baue drei Blöcke ab, platziere zwei und stelle etwas her. Bei jedem Schritt entdeckst du einen neuen Stil. Du kannst auch gleich mit deinem Lieblingsstil starten.\n\nSchaffst du es, vor Einbruch der Dunkelheit das Dach zu decken? Sammle Holz, fertige eine Spitzhacke und suche im Fackelschein nach deinem ersten Diamanten. Zurück im Lager kannst du Karotten pflanzen, angeln oder einen Wolf zähmen. Im Überlebensmodus erwarten dich vier alte Weglichter, die von Stürmen bewacht werden. Im Kreativmodus kannst du fliegen und mit allen Blöcken bauen.\n\n**Gemeinsam spielen.** Starte eine PlayDrop-Gruppe mit bis zu drei Freunden oder teile einen Link oder Raumcode. Bis zu acht Personen können in einer Welt bauen. Alle wählen ihre eigene Ansicht und können auch ohne dich zurückkehren. Melde dich zum gemeinsamen Spielen an oder lege allein ohne Konto los. Kostenlos im Browser auf Handy und Computer.\n\n[Weitere Spiele zum Bauen mit Blöcken](/de/games-like/minecraft)\n\nOpenCraft Evolution ist ein unabhängiges Spiel und wird weder von Mojang noch von Microsoft unterstützt oder gesponsert.\n\nUnser eigener Code steht unter der MIT-Lizenz. Die übrigen Lizenzen findest du unter Einstellungen → Mitwirkende.\nMit Beiträgen von Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Laufe mit WASD und sieh dich mit der Maus um. Linksklick zum Abbauen, Rechtsklick zum Benutzen oder Platzieren. Leertaste zum Springen, E für den Rucksack, B für Rezepte, V für die Stilauswahl, F1–F4 für den Stilwechsel und N für die Kamera. Auf dem Touchscreen links ziehen zum Laufen und rechts zum Umsehen. Tippen zum Benutzen, gedrückt halten zum Abbauen. Der Pinsel wechselt den Stil. Auch mit Controller spielbar.",
-          "searchTitle": "OpenCraft Evolution – Kostenloses Bauspiel im Browser",
-          "searchDescription": "Spiele OpenCraft Evolution kostenlos im Browser ohne Download. Baue, sammle und überlebe mit bis zu acht Spielern. Wechsle in derselben Welt von Pixeln zu realistischem Licht.",
-          "releaseNotes": "Neu im Überlebensmodus? Baue 3 Blöcke für Voxel ab, setze 2 für Toon und stelle etwas her oder besiege eine Kreatur für Real. Freiwillige Einführung, sichtbare Treffer, bessere Touchsteuerung und Auswahl bei Speicherständen.",
+          "searchTitle": "OpenCraft Evolution – Kostenlos bauen und überleben",
+          "searchDescription": "Spiele gratis im Browser ohne Download. Finde Diamanten, baue eine Hütte und überlebe mit bis zu 8 Spielern. Eine Welt, vier Grafikstile.",
+          "releaseNotes": "Nimm in Real eine Fackel mit in die Höhle. Öffnet ein Freund die Tür, siehst du das Licht vom Stein zurückstrahlen. In der Egoperspektive greifen die Finger jetzt um den Werkzeugstiel. Welten laden schneller.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Erntezeit in Voxel",
-                "alt": "Weizen und Karotten säumen den Weg zur roten Scheune. Kühe, Hühner und ein Schwein stehen am Zaun mit den Laternen."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "Nachts vor der Hütte",
-                "alt": "Ein Spieler bewacht sein Holzhaus mit einem Eisenschwert. Zwei Zombies und ein Skelett kommen näher."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Drei Freunde, ein Haus",
-                "alt": "Drei Freunde und ihr Wolf vor der Hütte am See in Toon. Eine winkt, einer springt, der dritte hält ein Schwert."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamanten im Feuerschein",
@@ -206,16 +231,51 @@
                 "alt": "Zwei Fackeln erhellen die Tür des Hauses am See. Das Fadenkreuz zeigt auf die halbfertige Wand, unten sind Baublöcke zu sehen."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Drei Freunde, ein Haus",
+                "alt": "Drei Freunde und ihr Wolf vor der Hütte am See in Toon. Eine winkt, einer springt, der dritte hält ein Schwert."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "Nachts vor der Hütte",
+                "alt": "Ein Spieler bewacht sein Holzhaus mit einem Eisenschwert. Zwei Zombies und ein Skelett kommen näher."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Ausritt zum See",
                 "alt": "In Real galoppiert ein Spieler auf einem braunen Pferd über die Wiese. Hinter dem See liegt ein bewaldeter Berg mit schneebedecktem Gipfel."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Erntezeit in Voxel",
+                "alt": "Weizen und Karotten säumen den Weg zur roten Scheune. Kühe, Hühner und ein Schwein stehen am Zaun mit den Laternen."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamanten im Feuerschein",
+                "alt": "In der Ich-Perspektive von Real leuchtet eine Fackel auf Diamanterz zwischen Spitzhacke und Lava."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Brett für Brett in Pixel",
+                "alt": "Zwei Fackeln erhellen die Tür des Hauses am See. Das Fadenkreuz zeigt auf die halbfertige Wand, unten sind Baublöcke zu sehen."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Drei Freunde, ein Haus",
+                "alt": "Drei Freunde und ihr Wolf vor der Hütte am See in Toon. Eine winkt, einer springt, der dritte hält ein Schwert."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "Auf Diamantensuche",
                 "alt": "In einer dunklen Höhle schlägt ein Spieler in orangefarbener Jacke mit der Spitzhacke auf türkisfarbenes Erz unter violetten Kristallen."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Ausritt zum See",
+                "alt": "In Real galoppiert ein Spieler auf einem braunen Pferd über die Wiese. Hinter dem See liegt ein bewaldeter Berg mit schneebedecktem Gipfel."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -228,28 +288,13 @@
         "ja": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "ダウンロード不要。ブラウザで無料のブロック建築。ひとつの世界を4つの画風で楽しもう。",
-          "description": "Minecraft が好き？ OpenCraft Evolution はダウンロード不要。ブラウザで無料で遊べます。ひとりならアカウントなしですぐにスタート。友達も誘ってみよう。\n\n**グラフィックをどこまで上げられる？** まずは Pixel で小屋を建てよう。少し上げると Voxel で小さな立方体までくっきり HD に。もっと上げると Toon で谷の景色が Switch のゼルダ風に。最大まで上げると、Real の夕焼けはまるで PS5 の GTA 6 のような雰囲気。いつでも一人称視点と三人称視点を切り替えられます。家も持ち物も仲間もそのまま。お気に入りの場所を複数のスタイルで撮って、1枚のポストカードでシェアしよう。\n\n日が暮れる前に屋根まで作れるかな？ 木を集めてツルハシを作り、たいまつを頼りに初めてのダイヤを探しに行こう。拠点に戻ったら、ニンジンを育てたり、魚を釣ったり、オオカミを手なずけたり。サバイバルでは、4つの古い灯台を守る嵐に挑戦できます。クリエイティブでは、すべてのブロックを自由に使って、空を飛びながら建築できます。\n\n**友達を誘おう。** 友達を3人まで誘ってPlayDropでパーティーを作るか、リンクやルームコードを送りましょう。共有ワールドには最大8人で集まって建築できます。見た目は各自で選べて、あなたがいない間も友達は遊びに戻れます。みんなで遊ぶときはログインが必要です。ひとりならアカウントなしで始められます。パソコンやスマホのブラウザで無料で遊べます。\n\n[ブロックでものづくりを楽しめる他のゲーム](/ja/games-like/minecraft)\n\nOpenCraft Evolutionは独立したゲームです。MojangやMicrosoftとの提携関係はなく、両社の公認も受けていません。\n\n自作のコードはMITライセンスで公開しています。各素材のライセンスは「設定」→「クレジット」でご確認ください。\n素材の提供元 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Minecraft が好き？ OpenCraft Evolution はダウンロード不要。ブラウザで無料で遊べます。ひとりならアカウントなしですぐにスタート。友達も誘ってみよう。\n\n**グラフィックをどこまで上げられる？** まずは Pixel で小屋を建てよう。少し上げると Voxel で小さな立方体までくっきり HD に。もっと上げると Toon で谷の景色が Switch のゼルダ風に。最大まで上げると、Real の夕焼けはまるで PS5 の GTA 6 のような雰囲気。いつでも一人称視点と三人称視点を切り替えられます。家も持ち物も仲間もそのまま。お気に入りの場所を複数のスタイルで撮って、1枚のポストカードでシェアしよう。\n\n**サバイバルで試そう。** Pixel から始めてブロックを3個壊し、2個置いて、何か1つ作ってみよう。ステップごとに次のスタイルが現れます。最初から好きなスタイルを選ぶこともできます。\n\n日が暮れる前に屋根まで作れるかな？ 木を集めてツルハシを作り、たいまつを頼りに初めてのダイヤを探しに行こう。拠点に戻ったら、ニンジンを育てたり、魚を釣ったり、オオカミを手なずけたり。サバイバルでは、4つの古い灯台を守る嵐に挑戦できます。クリエイティブでは、すべてのブロックを自由に使って、空を飛びながら建築できます。\n\n**友達を誘おう。** 友達を3人まで誘ってPlayDropでパーティーを作るか、リンクやルームコードを送りましょう。共有ワールドには最大8人で集まって建築できます。見た目は各自で選べて、あなたがいない間も友達は遊びに戻れます。みんなで遊ぶときはログインが必要です。ひとりならアカウントなしで始められます。パソコンやスマホのブラウザで無料で遊べます。\n\n[ブロックでものづくりを楽しめる他のゲーム](/ja/games-like/minecraft)\n\nOpenCraft Evolutionは独立したゲームです。MojangやMicrosoftとの提携関係はなく、両社の公認も受けていません。\n\n自作のコードはMITライセンスで公開しています。各素材のライセンスは「設定」→「クレジット」でご確認ください。\n素材の提供元 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "WASDで移動、マウスで視点を操作。左クリックで掘り、右クリックで使用・設置。スペースでジャンプ、Eでバッグ、Bでレシピ、Vでスタイル一覧を開きます。F1～F4でスタイル、Nでカメラを切り替えます。タッチ操作では画面の左側をドラッグして移動、右側をドラッグして見回します。タップで使い、長押しで掘り、ブラシをタップしてスタイルを変更。コントローラーにも対応しています。",
-          "searchTitle": "OpenCraft Evolution – 無料で遊べるオンラインブロック建築ゲーム",
-          "searchDescription": "OpenCraft Evolution はダウンロード不要の無料ブラウザゲーム。最大8人で採掘、クラフト、サバイバルを楽しもう。同じ世界をドット絵からリアルな風景まで切り替えられます。",
-          "releaseNotes": "初めてのサバイバルではブロックを3個壊すとVoxel、2個置くとToon、アイテムを作るか生き物を倒すとRealを体験できます。ガイドはスキップ可能。攻撃が当たった場所が見えるようになり、タッチ操作とセーブデータの競合時の選択を改善しました。",
+          "searchTitle": "OpenCraft Evolution – 無料のブロック建築・サバイバルゲーム",
+          "searchDescription": "ダウンロード不要。ブラウザで無料で遊べるブロック世界で、ダイヤを掘り、家を建てよう。最大8人でサバイバルに挑戦。世界はそのまま、4つのグラフィックを切り替えられます。",
+          "releaseNotes": "Realでたいまつを持って洞窟へ。仲間が扉を開くと、石に反射した光が広がります。一人称視点では、指が道具の柄をしっかり握るように。ワールドの読み込みも速くなりました。",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Voxelの農場で収穫",
-                "alt": "赤い納屋へ続く小道に沿って小麦とニンジンが育ち、ランタンの付いた柵のそばにウシ、ニワトリ、ブタがいる。"
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "夜の小屋を守ろう",
-                "alt": "暗闇からゾンビ2体とスケルトンが近づき、鉄の剣を持ったプレイヤーが木の家を守っている。"
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "3人の仲間とひとつの家",
-                "alt": "Toonで描かれた湖畔の小屋とオオカミ。3人の仲間がそれぞれ手を振り、跳びはね、剣を構えている。"
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "たいまつに輝くダイヤ",
@@ -261,16 +306,51 @@
                 "alt": "湖畔の家の扉を2本のたいまつが照らす。建築中の壁に照準が合い、画面下にはブロックが並ぶ。"
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "3人の仲間とひとつの家",
+                "alt": "Toonで描かれた湖畔の小屋とオオカミ。3人の仲間がそれぞれ手を振り、跳びはね、剣を構えている。"
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "夜の小屋を守ろう",
+                "alt": "暗闇からゾンビ2体とスケルトンが近づき、鉄の剣を持ったプレイヤーが木の家を守っている。"
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "馬に乗って湖へ",
                 "alt": "Realで描かれた雪を頂く山のふもと。森の手前の草原を茶色い馬に乗った人が横切っている。"
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Voxelの農場で収穫",
+                "alt": "赤い納屋へ続く小道に沿って小麦とニンジンが育ち、ランタンの付いた柵のそばにウシ、ニワトリ、ブタがいる。"
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "たいまつに輝くダイヤ",
+                "alt": "Realの一人称視点。ツルハシと溶岩の間にあるダイヤ鉱石をたいまつが照らしている。"
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Pixelで板を一枚ずつ",
+                "alt": "湖畔の家の扉を2本のたいまつが照らす。建築中の壁に照準が合い、画面下にはブロックが並ぶ。"
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "3人の仲間とひとつの家",
+                "alt": "Toonで描かれた湖畔の小屋とオオカミ。3人の仲間がそれぞれ手を振り、跳びはね、剣を構えている。"
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "地下でダイヤ探し",
                 "alt": "暗い洞窟でオレンジの上着を着た採掘者が、紫の結晶の下にある青緑色の鉱石にツルハシを振るう。"
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "馬に乗って湖へ",
+                "alt": "Realで描かれた雪を頂く山のふもと。森の手前の草原を茶色い馬に乗った人が横切っている。"
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -283,28 +363,13 @@
         "ko": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "다운로드 없이 브라우저에서 무료로 건설하세요. 하나의 세계, 네 가지 그래픽.",
-          "description": "Minecraft를 좋아하세요? OpenCraft Evolution은 다운로드 없이 브라우저에서 무료로 즐길 수 있어요. 계정 없이 혼자 시작하거나 친구를 초대해 보세요.\n\n**그래픽을 어디까지 올릴 수 있을까요?** Pixel로 오두막을 지어 보세요. 한 단계 올리면 Voxel에서 작은 큐브 하나하나가 HD로 선명해져요. 더 올리면 Toon의 계곡은 스위치로 즐기는 젤다 분위기예요. 끝까지 올리면? Real의 노을을 보면 PS5의 GTA 6가 떠오르죠. 1인칭과 3인칭 시점을 바꿔도 집과 가방, 친구들은 그대로예요. 같은 장소를 여러 스타일로 담은 엽서도 공유해 보세요.\n\n해가 지기 전에 지붕까지 올릴 수 있을까요? 나무를 모아 곡괭이를 만들고 횃불을 따라 첫 다이아몬드를 찾아 내려가세요. 야영지에 돌아와 당근을 심고 낚시를 하거나 늑대를 길들여 보세요. 생존 모드에서는 고대의 등대 네 곳을 지키는 폭풍에 맞설 수 있어요. 창작 모드에서는 하늘을 날며 모든 블록을 자유롭게 쓸 수 있어요.\n\n**친구와 함께 플레이하세요.** 친구를 최대 3명까지 초대해 PlayDrop 파티를 만들거나 링크나 방 코드를 보내세요. 공유 세계에서 최대 8명이 각자 원하는 스타일로 건축할 수 있어요. 내가 접속하지 않아도 친구들이 다시 찾아올 수 있어요. 함께 하려면 로그인하고, 혼자라면 계정 없이 시작하세요. 컴퓨터와 휴대폰 브라우저에서 무료로 즐길 수 있어요.\n\n[다른 블록 건설 게임 보기](/ko/games-like/minecraft)\n\nOpenCraft Evolution은 Mojang 및 Microsoft와 제휴하거나 두 회사의 후원을 받지 않는 독립 게임입니다.\n\n직접 작성한 코드는 MIT 라이선스로 공개합니다. 각 자료의 라이선스는 설정 → 제작진에서 확인하세요.\n참여한 제작자 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Minecraft를 좋아하세요? OpenCraft Evolution은 다운로드 없이 브라우저에서 무료로 즐길 수 있어요. 계정 없이 혼자 시작하거나 친구를 초대해 보세요.\n\n**그래픽을 어디까지 올릴 수 있을까요?** Pixel로 오두막을 지어 보세요. 한 단계 올리면 Voxel에서 작은 큐브 하나하나가 HD로 선명해져요. 더 올리면 Toon의 계곡은 스위치로 즐기는 젤다 분위기예요. 끝까지 올리면? Real의 노을을 보면 PS5의 GTA 6가 떠오르죠. 1인칭과 3인칭 시점을 바꿔도 집과 가방, 친구들은 그대로예요. 같은 장소를 여러 스타일로 담은 엽서도 공유해 보세요.\n\n**생존 모드에서 도전해 보세요.** Pixel로 시작해 블록 3개를 부수고 2개를 놓은 뒤 아이템을 하나 만들어 보세요. 단계마다 새로운 스타일이 열려요. 처음부터 원하는 스타일을 골라도 됩니다.\n\n해가 지기 전에 지붕까지 올릴 수 있을까요? 나무를 모아 곡괭이를 만들고 횃불을 따라 첫 다이아몬드를 찾아 내려가세요. 야영지에 돌아와 당근을 심고 낚시를 하거나 늑대를 길들여 보세요. 생존 모드에서는 고대의 등대 네 곳을 지키는 폭풍에 맞설 수 있어요. 창작 모드에서는 하늘을 날며 모든 블록을 자유롭게 쓸 수 있어요.\n\n**친구와 함께 플레이하세요.** 친구를 최대 3명까지 초대해 PlayDrop 파티를 만들거나 링크나 방 코드를 보내세요. 공유 세계에서 최대 8명이 각자 원하는 스타일로 건축할 수 있어요. 내가 접속하지 않아도 친구들이 다시 찾아올 수 있어요. 함께 하려면 로그인하고, 혼자라면 계정 없이 시작하세요. 컴퓨터와 휴대폰 브라우저에서 무료로 즐길 수 있어요.\n\n[다른 블록 건설 게임 보기](/ko/games-like/minecraft)\n\nOpenCraft Evolution은 Mojang 및 Microsoft와 제휴하거나 두 회사의 후원을 받지 않는 독립 게임입니다.\n\n직접 작성한 코드는 MIT 라이선스로 공개합니다. 각 자료의 라이선스는 설정 → 제작진에서 확인하세요.\n참여한 제작자 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "WASD로 이동하고 마우스로 둘러보세요. 왼쪽 클릭으로 캐고 오른쪽 클릭으로 사용하거나 놓아요. 스페이스바로 점프하고 E로 가방, B로 제작법, V로 스타일 목록을 열어요. F1~F4로 스타일을, N으로 시점을 바꿔요. 터치 화면에서는 왼쪽을 밀어 이동하고 오른쪽을 밀어 둘러보세요. 탭하면 사용하고 길게 누르면 캐요. 붓을 탭해 스타일을 바꿔요. 컨트롤러도 지원해요.",
-          "searchTitle": "OpenCraft Evolution – 무료 온라인 블록 건축 게임",
-          "searchDescription": "OpenCraft Evolution을 브라우저에서 다운로드 없이 무료로 플레이하세요. 최대 8명이 함께 채굴하고 제작하며 살아남으세요. 같은 세계에서 픽셀부터 사실적인 빛까지 그래픽을 바꿀 수 있어요.",
-          "releaseNotes": "처음 생존 모드를 플레이한다면 블록을 3개 부숴 Voxel을, 2개 놓아 Toon을, 아이템을 만들거나 생물을 처치해 Real을 열어 보세요. 가이드는 건너뛸 수 있어요. 타격 위치가 표시되고 터치 조작이 개선되었으며 저장 데이터가 충돌하면 원하는 쪽을 선택할 수 있어요.",
+          "searchTitle": "OpenCraft Evolution – 무료 블록 건축 서바이벌 게임",
+          "searchDescription": "다운로드 없이 브라우저에서 무료로 즐기세요. 다이아몬드를 캐고 집을 지어 최대 8명이 함께 살아남으세요. 같은 세상을 네 가지 그래픽 스타일로 만나 보세요.",
+          "releaseNotes": "Real에서 횃불을 들고 동굴에 들어가 보세요. 친구가 문을 열면 바위에 반사된 빛이 퍼집니다. 1인칭 시점에서는 이제 손가락이 도구 손잡이를 감싸고, 월드도 더 빨리 열립니다.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Voxel 농장의 수확철",
-                "alt": "빨간 헛간으로 이어지는 길을 따라 밀과 당근이 자라고 등불 달린 울타리 옆에는 소와 닭, 돼지가 있다."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "오두막을 지키는 밤",
-                "alt": "좀비 두 마리와 해골이 어둠 속에서 다가오자 플레이어가 철검으로 나무집을 지킨다."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "친구 셋이 함께 지은 집",
-                "alt": "Toon으로 그린 호숫가 오두막과 늑대. 세 친구가 각각 손을 흔들고, 뛰어오르고, 검을 들어 보인다."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "횃불 아래 다이아몬드",
@@ -316,16 +381,51 @@
                 "alt": "호숫가 집의 문을 횃불 두 개가 밝힌다. 조준점은 짓다 만 벽에 있고 화면 아래에는 블록이 보인다."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "친구 셋이 함께 지은 집",
+                "alt": "Toon으로 그린 호숫가 오두막과 늑대. 세 친구가 각각 손을 흔들고, 뛰어오르고, 검을 들어 보인다."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "오두막을 지키는 밤",
+                "alt": "좀비 두 마리와 해골이 어둠 속에서 다가오자 플레이어가 철검으로 나무집을 지킨다."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "말을 타고 호수로",
                 "alt": "Real에서 갈색 말을 탄 사람이 꼭대기에 눈이 쌓이고 숲이 우거진 산 아래 풀밭을 지난다."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Voxel 농장의 수확철",
+                "alt": "빨간 헛간으로 이어지는 길을 따라 밀과 당근이 자라고 등불 달린 울타리 옆에는 소와 닭, 돼지가 있다."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "횃불 아래 다이아몬드",
+                "alt": "Real의 1인칭 시점에서 횃불이 곡괭이와 용암 사이의 다이아몬드 광맥을 비춘다."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Pixel에서 판자 한 장씩",
+                "alt": "호숫가 집의 문을 횃불 두 개가 밝힌다. 조준점은 짓다 만 벽에 있고 화면 아래에는 블록이 보인다."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "친구 셋이 함께 지은 집",
+                "alt": "Toon으로 그린 호숫가 오두막과 늑대. 세 친구가 각각 손을 흔들고, 뛰어오르고, 검을 들어 보인다."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "다이아몬드를 찾아서",
                 "alt": "어두운 동굴에서 주황색 재킷을 입은 광부가 보라색 수정 아래 청록색 광석에 곡괭이를 휘두른다."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "말을 타고 호수로",
+                "alt": "Real에서 갈색 말을 탄 사람이 꼭대기에 눈이 쌓이고 숲이 우거진 산 아래 풀밭을 지난다."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -338,28 +438,13 @@
         "es": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Gratis en el navegador. Sin descargas. Cuatro estilos.",
-          "description": "¿Te gusta Minecraft? Juega gratis a OpenCraft Evolution en tu navegador, sin descargar nada. Empieza en solitario sin cuenta o invita a tus amigos.\n\n**¿Y si subes los gráficos al máximo?** Construye una cabaña en Pixel. Sube un poco y Voxel te enseña cada cubito en HD. ¿Un poco más? Con Toon, el valle recuerda a Zelda en Switch. A tope, el atardecer en Real tiene un aire a GTA 6 en PS5. Alterna entre primera y tercera persona. Tu casa, tu mochila y tus amigos siguen en su sitio. Comparte una postal del mismo lugar en varios estilos.\n\n¿Tendrás un techo antes de que anochezca? Consigue madera, fabrica un pico y baja a la luz de las antorchas en busca de tu primer diamante. Al volver al campamento, planta zanahorias, pesca o domestica un lobo. En Supervivencia, enfréntate a las tormentas que protegen cuatro faros antiguos. En Creativo, vuela y construye con todos los bloques a tu alcance.\n\n**Juega con amigos.** Crea un grupo en PlayDrop con hasta tres amigos o comparte un enlace o código de sala. Hasta ocho personas pueden construir en un mundo compartido. Cada una elige cómo verlo y tus amigos pueden volver aunque tú no estés. Inicia sesión para jugar en grupo o empieza a solas sin cuenta. Gratis en el navegador del móvil o del ordenador.\n\n[Más juegos de construcción con bloques](/es/games-like/minecraft)\n\nOpenCraft Evolution es un juego independiente sin vinculación ni respaldo de Mojang o Microsoft.\n\nNuestro código está disponible bajo la licencia MIT. Consulta las licencias de los recursos en Ajustes → Créditos.\nCon obras de Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "¿Te gusta Minecraft? Juega gratis a OpenCraft Evolution en tu navegador, sin descargar nada. Empieza en solitario sin cuenta o invita a tus amigos.\n\n**¿Y si subes los gráficos al máximo?** Construye una cabaña en Pixel. Sube un poco y Voxel te enseña cada cubito en HD. ¿Un poco más? Con Toon, el valle recuerda a Zelda en Switch. A tope, el atardecer en Real tiene un aire a GTA 6 en PS5. Alterna entre primera y tercera persona. Tu casa, tu mochila y tus amigos siguen en su sitio. Comparte una postal del mismo lugar en varios estilos.\n\n**Pruébalo en Supervivencia.** Empieza en Pixel, rompe tres bloques, coloca dos y fabrica algo. Cada paso revela un estilo nuevo. También puedes elegir el que quieras desde el principio.\n\n¿Tendrás un techo antes de que anochezca? Consigue madera, fabrica un pico y baja a la luz de las antorchas en busca de tu primer diamante. Al volver al campamento, planta zanahorias, pesca o domestica un lobo. En Supervivencia, enfréntate a las tormentas que protegen cuatro faros antiguos. En Creativo, vuela y construye con todos los bloques a tu alcance.\n\n**Juega con amigos.** Crea un grupo en PlayDrop con hasta tres amigos o comparte un enlace o código de sala. Hasta ocho personas pueden construir en un mundo compartido. Cada una elige cómo verlo y tus amigos pueden volver aunque tú no estés. Inicia sesión para jugar en grupo o empieza a solas sin cuenta. Gratis en el navegador del móvil o del ordenador.\n\n[Más juegos de construcción con bloques](/es/games-like/minecraft)\n\nOpenCraft Evolution es un juego independiente sin vinculación ni respaldo de Mojang o Microsoft.\n\nNuestro código está disponible bajo la licencia MIT. Consulta las licencias de los recursos en Ajustes → Créditos.\nCon obras de Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Muévete con WASD y mira con el ratón. Clic izquierdo para cavar, derecho para usar o colocar. Espacio para saltar, E para la mochila, B para las recetas, V para los estilos, F1–F4 para cambiarlos y N para la cámara. En pantalla táctil, desliza a la izquierda para moverte y a la derecha para mirar. Toca para usar, mantén pulsado para cavar y toca el pincel para cambiar de estilo. También puedes usar un mando.",
-          "searchTitle": "OpenCraft Evolution – Juego de construcción gratis online",
-          "searchDescription": "Juega gratis a OpenCraft Evolution en tu navegador, sin descargas. Explora minas, fabrica herramientas y sobrevive en partidas de hasta ocho personas. Cambia de estilo sin salir de tu mundo.",
-          "releaseNotes": "¿Acabas de llegar? En Supervivencia, rompe 3 bloques para Voxel, coloca 2 para Toon y fabrica algo o derrota a una criatura para Real. Guía opcional, impactos visibles, mejor control táctil y elección entre partidas en conflicto.",
+          "searchTitle": "OpenCraft Evolution – Construye y sobrevive gratis",
+          "searchDescription": "Juega gratis en el navegador sin descargar nada. Busca diamantes, construye y sobrevive con hasta 8 jugadores. Un mundo, cuatro estilos gráficos.",
+          "releaseNotes": "Entra en una cueva con una antorcha en Real. Mira cómo rebota la luz en la roca cuando un amigo abre la puerta. En primera persona, los dedos rodean el mango de las herramientas. Los mundos cargan más rápido.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Día de cosecha en Voxel",
-                "alt": "Entre el trigo y las zanahorias, un camino lleva al granero rojo. Hay vacas, gallinas y un cerdo junto a la cerca con faroles."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "La noche en la cabaña",
-                "alt": "Un personaje defiende una casa de madera con una espada de hierro mientras se acercan dos zombis y un esqueleto."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Tres amigos y un hogar",
-                "alt": "Tres amigos y su lobo junto a la cabaña del lago en Toon. Una saluda, otro salta y el tercero lleva una espada."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamantes a la luz del fuego",
@@ -371,16 +456,51 @@
                 "alt": "Dos antorchas iluminan la puerta de una casa junto al lago. La mira apunta al muro sin terminar y abajo se ven los bloques disponibles."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Tres amigos y un hogar",
+                "alt": "Tres amigos y su lobo junto a la cabaña del lago en Toon. Una saluda, otro salta y el tercero lleva una espada."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "La noche en la cabaña",
+                "alt": "Un personaje defiende una casa de madera con una espada de hierro mientras se acercan dos zombis y un esqueleto."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "A caballo hacia el lago",
                 "alt": "Un jinete atraviesa la pradera en un caballo marrón al pie de una montaña boscosa de cima nevada en Real."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Día de cosecha en Voxel",
+                "alt": "Entre el trigo y las zanahorias, un camino lleva al granero rojo. Hay vacas, gallinas y un cerdo junto a la cerca con faroles."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamantes a la luz del fuego",
+                "alt": "En primera persona, una antorcha ilumina una veta de diamantes entre el pico del jugador y la lava en Real."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Tabla a tabla en Pixel",
+                "alt": "Dos antorchas iluminan la puerta de una casa junto al lago. La mira apunta al muro sin terminar y abajo se ven los bloques disponibles."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Tres amigos y un hogar",
+                "alt": "Tres amigos y su lobo junto a la cabaña del lago en Toon. Una saluda, otro salta y el tercero lleva una espada."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "En busca de diamantes",
                 "alt": "Un personaje de chaqueta naranja pica mineral turquesa bajo cristales morados en una cueva oscura."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "A caballo hacia el lago",
+                "alt": "Un jinete atraviesa la pradera en un caballo marrón al pie de una montaña boscosa de cima nevada en Real."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -393,28 +513,13 @@
         "pt-BR": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Grátis no navegador, sem baixar nada. Quatro estilos.",
-          "description": "Curte Minecraft? Jogue OpenCraft Evolution de graça no navegador, sem baixar nada. Comece sozinho sem criar conta ou chame seus amigos.\n\n**E se você colocasse os gráficos no máximo?** Construa uma cabana em Pixel. Suba um pouco e veja cada cubinho em HD com Voxel. Mais um pouco? Em Toon, o vale ganha aquele clima de Zelda no Switch. No máximo, o pôr do sol em Real lembra GTA 6 no PS5. Alterne entre primeira e terceira pessoa quando quiser. Sua casa, sua mochila e seus amigos continuam no mesmo lugar. Compartilhe um cartão-postal com várias versões da mesma paisagem.\n\nSerá que dá tempo de fazer o telhado antes de escurecer? Junte madeira, faça uma picareta e siga a luz das tochas até seu primeiro diamante. No acampamento, plante cenouras, pesque ou domestique um lobo. No modo Sobrevivência, enfrente as tempestades que guardam quatro faróis antigos. No Criativo, voe e construa com todos os blocos à disposição.\n\n**Chame os amigos.** Crie um grupo no PlayDrop com até três amigos ou envie um link ou código de sala. Até oito pessoas podem construir no mesmo mundo. Cada uma escolhe seu estilo e os amigos podem voltar mesmo quando você estiver fora. Entre na sua conta para jogar em grupo ou comece a jogar sozinho sem conta. É grátis no navegador do celular e do computador.\n\n[Mais jogos de construção com blocos](/pt-br/games-like/minecraft)\n\nOpenCraft Evolution é um jogo independente, sem vínculo nem apoio oficial da Mojang ou da Microsoft.\n\nNosso código está disponível sob a licença MIT. Consulte as licenças dos recursos em Ajustes → Créditos.\nInclui criações de Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Curte Minecraft? Jogue OpenCraft Evolution de graça no navegador, sem baixar nada. Comece sozinho sem criar conta ou chame seus amigos.\n\n**E se você colocasse os gráficos no máximo?** Construa uma cabana em Pixel. Suba um pouco e veja cada cubinho em HD com Voxel. Mais um pouco? Em Toon, o vale ganha aquele clima de Zelda no Switch. No máximo, o pôr do sol em Real lembra GTA 6 no PS5. Alterne entre primeira e terceira pessoa quando quiser. Sua casa, sua mochila e seus amigos continuam no mesmo lugar. Compartilhe um cartão-postal com várias versões da mesma paisagem.\n\n**Experimente no modo Sobrevivência.** Comece em Pixel, quebre três blocos, coloque dois e crie um item. Cada etapa revela um novo estilo. Você também pode escolher qualquer estilo logo de cara.\n\nSerá que dá tempo de fazer o telhado antes de escurecer? Junte madeira, faça uma picareta e siga a luz das tochas até seu primeiro diamante. No acampamento, plante cenouras, pesque ou domestique um lobo. No modo Sobrevivência, enfrente as tempestades que guardam quatro faróis antigos. No Criativo, voe e construa com todos os blocos à disposição.\n\n**Chame os amigos.** Crie um grupo no PlayDrop com até três amigos ou envie um link ou código de sala. Até oito pessoas podem construir no mesmo mundo. Cada uma escolhe seu estilo e os amigos podem voltar mesmo quando você estiver fora. Entre na sua conta para jogar em grupo ou comece a jogar sozinho sem conta. É grátis no navegador do celular e do computador.\n\n[Mais jogos de construção com blocos](/pt-br/games-like/minecraft)\n\nOpenCraft Evolution é um jogo independente, sem vínculo nem apoio oficial da Mojang ou da Microsoft.\n\nNosso código está disponível sob a licença MIT. Consulte as licenças dos recursos em Ajustes → Créditos.\nInclui criações de Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Use WASD para andar e o mouse para olhar. Clique com o botão esquerdo para cavar e com o direito para usar ou colocar. Espaço pula, E abre a mochila, B mostra receitas, V abre os estilos, F1 a F4 trocam o visual e N muda a câmera. No celular, arraste à esquerda para andar e à direita para olhar. Toque para usar, segure para cavar e toque no pincel para mudar o estilo. Também aceita controle.",
-          "searchTitle": "OpenCraft Evolution – Jogo de construção online grátis",
-          "searchDescription": "Jogue OpenCraft Evolution de graça no navegador, sem baixar nada. Minere, crie ferramentas e sobreviva com até oito jogadores. Mude dos pixels para a iluminação realista no mesmo mundo.",
-          "releaseNotes": "Primeira vez? Na Sobrevivência, quebre 3 blocos para Voxel, coloque 2 para Toon e crie algo ou derrote uma criatura para Real. Guia opcional, impactos visíveis, controles de toque melhores e escolha entre jogos salvos em conflito.",
+          "searchTitle": "OpenCraft Evolution – Construa e sobreviva de graça",
+          "searchDescription": "Jogue grátis no navegador, sem baixar nada. Minere diamantes, construa e sobreviva em grupos de até 8 pessoas. Um mundo, quatro estilos visuais.",
+          "releaseNotes": "Entre em uma caverna com uma tocha no estilo Real. Veja a luz refletir na rocha quando um amigo abrir a porta. Em primeira pessoa, os dedos agora envolvem o cabo das ferramentas. Os mundos carregam mais rápido.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Dia de colheita em Voxel",
-                "alt": "Fileiras de trigo e cenoura acompanham o caminho até o celeiro vermelho. Há vacas, galinhas e um porco junto à cerca com lanternas."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "À noite na cabana",
-                "alt": "Um jogador de espada de ferro protege a casa de madeira enquanto dois zumbis e um esqueleto se aproximam."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Três amigos e uma casa",
-                "alt": "Três amigos e um lobo na cabana à beira do lago em Toon. Uma acena, outro pula e o terceiro segura uma espada."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamantes à luz do fogo",
@@ -426,16 +531,51 @@
                 "alt": "Duas tochas iluminam a porta da casa à beira do lago. A mira aponta para a parede inacabada e os blocos aparecem na barra inferior."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Três amigos e uma casa",
+                "alt": "Três amigos e um lobo na cabana à beira do lago em Toon. Uma acena, outro pula e o terceiro segura uma espada."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "À noite na cabana",
+                "alt": "Um jogador de espada de ferro protege a casa de madeira enquanto dois zumbis e um esqueleto se aproximam."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "A cavalo até o lago",
                 "alt": "Um cavaleiro cruza o campo num cavalo marrom ao pé de uma montanha coberta de árvores e com neve no topo em Real."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Dia de colheita em Voxel",
+                "alt": "Fileiras de trigo e cenoura acompanham o caminho até o celeiro vermelho. Há vacas, galinhas e um porco junto à cerca com lanternas."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamantes à luz do fogo",
+                "alt": "Em primeira pessoa, uma tocha ilumina um veio de diamantes entre a picareta e a lava em Real."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Tábua por tábua em Pixel",
+                "alt": "Duas tochas iluminam a porta da casa à beira do lago. A mira aponta para a parede inacabada e os blocos aparecem na barra inferior."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Três amigos e uma casa",
+                "alt": "Três amigos e um lobo na cabana à beira do lago em Toon. Uma acena, outro pula e o terceiro segura uma espada."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "Em busca de diamantes",
                 "alt": "Um jogador de jaqueta laranja bate com a picareta no minério turquesa sob cristais roxos numa caverna escura."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "A cavalo até o lago",
+                "alt": "Um cavaleiro cruza o campo num cavalo marrom ao pé de uma montanha coberta de árvores e com neve no topo em Real."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -448,28 +588,13 @@
         "id": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Gratis di browser tanpa unduhan. Empat gaya.",
-          "description": "Suka Minecraft? Mainkan OpenCraft Evolution gratis di browser tanpa mengunduh apa pun. Mulai sendiri tanpa akun atau ajak teman.\n\n**Bagaimana kalau grafisnya dinaikkan terus?** Bangun pondok di Pixel. Naikkan sedikit dan lihat setiap kubus mungil dalam HD di Voxel. Naik lagi? Di Toon, lembahnya bernuansa Zelda di Switch. Saat mentok, senja di Real mengingatkanmu pada GTA 6 di PS5. Beralihlah antara sudut pandang orang pertama dan ketiga. Rumah, isi tas, dan temanmu tetap di tempatnya. Bagikan kartu pos yang menampilkan tempat yang sama dalam beberapa gaya.\n\nBisakah kamu memasang atap sebelum gelap? Kumpulkan kayu, buat beliung, lalu telusuri gua dengan bantuan obor untuk mencari berlian pertamamu. Kembali ke perkemahan untuk menanam wortel, memancing, atau menjinakkan serigala. Di mode Bertahan Hidup, hadapi badai yang menjaga empat mercusuar kuno. Di mode Kreatif, terbang dan bangun sesukamu dengan semua blok yang tersedia.\n\n**Ajak teman.** Buat grup di PlayDrop bersama hingga tiga teman atau bagikan tautan atau kode ruang. Hingga delapan pemain bisa membangun di dunia bersama. Setiap orang bebas memilih tampilan dan teman bisa kembali meskipun kamu sedang tidak bermain. Masuk untuk bermain bersama atau mulai sendiri tanpa akun. Main gratis di browser komputer atau ponsel.\n\n[Game membangun dengan blok lainnya](/id/games-like/minecraft)\n\nOpenCraft Evolution adalah game independen yang tidak berafiliasi dengan atau didukung oleh Mojang maupun Microsoft.\n\nKode buatan kami terbuka dengan lisensi MIT. Lihat lisensi aset di Pengaturan → Kredit.\nMemuat karya Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Suka Minecraft? Mainkan OpenCraft Evolution gratis di browser tanpa mengunduh apa pun. Mulai sendiri tanpa akun atau ajak teman.\n\n**Bagaimana kalau grafisnya dinaikkan terus?** Bangun pondok di Pixel. Naikkan sedikit dan lihat setiap kubus mungil dalam HD di Voxel. Naik lagi? Di Toon, lembahnya bernuansa Zelda di Switch. Saat mentok, senja di Real mengingatkanmu pada GTA 6 di PS5. Beralihlah antara sudut pandang orang pertama dan ketiga. Rumah, isi tas, dan temanmu tetap di tempatnya. Bagikan kartu pos yang menampilkan tempat yang sama dalam beberapa gaya.\n\n**Coba di mode Bertahan Hidup.** Mulai dengan Pixel, hancurkan tiga blok, pasang dua, lalu buat satu barang. Setiap langkah membuka gaya baru. Kamu juga bisa langsung memilih gaya apa pun.\n\nBisakah kamu memasang atap sebelum gelap? Kumpulkan kayu, buat beliung, lalu telusuri gua dengan bantuan obor untuk mencari berlian pertamamu. Kembali ke perkemahan untuk menanam wortel, memancing, atau menjinakkan serigala. Di mode Bertahan Hidup, hadapi badai yang menjaga empat mercusuar kuno. Di mode Kreatif, terbang dan bangun sesukamu dengan semua blok yang tersedia.\n\n**Ajak teman.** Buat grup di PlayDrop bersama hingga tiga teman atau bagikan tautan atau kode ruang. Hingga delapan pemain bisa membangun di dunia bersama. Setiap orang bebas memilih tampilan dan teman bisa kembali meskipun kamu sedang tidak bermain. Masuk untuk bermain bersama atau mulai sendiri tanpa akun. Main gratis di browser komputer atau ponsel.\n\n[Game membangun dengan blok lainnya](/id/games-like/minecraft)\n\nOpenCraft Evolution adalah game independen yang tidak berafiliasi dengan atau didukung oleh Mojang maupun Microsoft.\n\nKode buatan kami terbuka dengan lisensi MIT. Lihat lisensi aset di Pengaturan → Kredit.\nMemuat karya Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Bergerak dengan WASD dan arahkan pandangan dengan mouse. Klik kiri untuk menggali, klik kanan untuk memakai atau memasang. Spasi untuk melompat, E untuk tas, B untuk resep, V untuk menu gaya, F1–F4 untuk beralih gaya, dan N untuk kamera. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk melihat sekitar. Ketuk untuk memakai, tahan untuk menggali, dan ketuk kuas untuk berganti gaya. Kontroler juga didukung.",
-          "searchTitle": "OpenCraft Evolution – Game Membangun Blok Gratis",
-          "searchDescription": "Mainkan OpenCraft Evolution gratis di browser tanpa unduhan. Menambang, membuat alat, dan bertahan hidup bersama hingga delapan pemain. Ubah piksel menjadi pemandangan realistis di dunia yang sama.",
-          "releaseNotes": "Baru bermain? Di Bertahan Hidup, hancurkan 3 blok untuk Voxel, pasang 2 untuk Toon, lalu buat barang atau kalahkan makhluk untuk Real. Panduan opsional, efek pukulan, kontrol sentuh lebih baik, dan pilihan saat data simpan bentrok.",
+          "searchTitle": "OpenCraft Evolution – Game Bangun dan Bertahan Hidup Gratis",
+          "searchDescription": "Main gratis di browser tanpa unduhan. Gali berlian, bangun rumah, dan bertahan hidup bersama hingga 8 pemain. Satu dunia dengan empat gaya grafis.",
+          "releaseNotes": "Bawa obor ke dalam gua dengan gaya Real. Lihat cahaya memantul di batu saat teman membuka pintu. Dalam sudut pandang orang pertama, jari kini menggenggam gagang alat. Dunia juga dimuat lebih cepat.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Panen di Voxel",
-                "alt": "Gandum dan wortel berderet di jalan menuju lumbung merah. Sapi, ayam, dan babi berkumpul di tepi pagar berlampion."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "Malam di depan pondok",
-                "alt": "Pemain menjaga rumah kayu dengan pedang besi saat dua zombi dan satu kerangka mendekat di kegelapan."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Tiga teman, satu rumah",
-                "alt": "Di depan pondok tepi danau dalam gaya Toon, tiga teman bersama serigala mereka melambai, melompat dan memegang pedang."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Berlian dalam cahaya api",
@@ -481,16 +606,51 @@
                 "alt": "Dua obor menerangi pintu rumah di tepi danau. Bidikan mengarah ke dinding yang belum selesai dan blok terlihat di bilah bawah."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Tiga teman, satu rumah",
+                "alt": "Di depan pondok tepi danau dalam gaya Toon, tiga teman bersama serigala mereka melambai, melompat dan memegang pedang."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "Malam di depan pondok",
+                "alt": "Pemain menjaga rumah kayu dengan pedang besi saat dua zombi dan satu kerangka mendekat di kegelapan."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Berkuda ke danau",
                 "alt": "Penunggang kuda cokelat melintasi padang rumput di kaki gunung berhutan dengan puncak bersalju dalam Real."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Panen di Voxel",
+                "alt": "Gandum dan wortel berderet di jalan menuju lumbung merah. Sapi, ayam, dan babi berkumpul di tepi pagar berlampion."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Berlian dalam cahaya api",
+                "alt": "Dari sudut pandang orang pertama dalam Real, obor menerangi bijih berlian di antara beliung dan lava."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Papan demi papan di Pixel",
+                "alt": "Dua obor menerangi pintu rumah di tepi danau. Bidikan mengarah ke dinding yang belum selesai dan blok terlihat di bilah bawah."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Tiga teman, satu rumah",
+                "alt": "Di depan pondok tepi danau dalam gaya Toon, tiga teman bersama serigala mereka melambai, melompat dan memegang pedang."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "Berburu berlian",
                 "alt": "Penambang berjaket oranye mengayunkan beliung ke bijih biru kehijauan di bawah kristal ungu dalam gua yang gelap."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Berkuda ke danau",
+                "alt": "Penunggang kuda cokelat melintasi padang rumput di kaki gunung berhutan dengan puncak bersalju dalam Real."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -503,28 +663,13 @@
         "zh-Hant": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "免下載，直接在瀏覽器免費蓋房子。一個世界，四種畫風。",
-          "description": "喜歡 Minecraft 嗎？OpenCraft Evolution 免下載，打開瀏覽器就能免費玩。不用帳號就能單人開局，也可以邀請好友。\n\n**把畫質一路調高會怎樣？** 先用 Pixel 蓋一間小屋。調高一點，Voxel 讓每個小方塊都變成 HD 高畫質。再調高，Toon 的山谷就有了 Switch 上《薩爾達傳說》的味道。拉到最高？Real 的夕陽讓人想到 PS5 上的 GTA 6。隨時切換第一人稱和第三人稱視角，房子、背包和好友都還在原處。把同一個地方的不同畫風做成一張明信片，分享給朋友。\n\n天黑前，你能把屋頂蓋好嗎？先收集木頭，做一把十字鎬，再舉著火把往地底探索，尋找第一顆鑽石。回到營地後，種些胡蘿蔔、釣條魚，或馴服一匹狼。在生存模式中，挑戰守護四座古老燈塔的風暴。進入創造模式，飛上天空，用所有方塊自由建造。\n\n**揪朋友一起玩。** 邀請最多三位好友在 PlayDrop 組隊，或是分享連結或房間代碼。共享世界最多可容納八人一起建造，每個人都能選擇喜歡的畫風。就算你不在線上，朋友也能回來繼續玩。多人連線需要登入，單人遊戲不必註冊帳號。在電腦或手機瀏覽器都能免費玩。\n\n[更多方塊建造遊戲](/zh-hant/games-like/minecraft)\n\nOpenCraft Evolution 是一款獨立遊戲，與 Mojang 和 Microsoft 無關，也未獲兩家公司官方認可。\n\n我們撰寫的程式碼採用 MIT 授權條款開放原始碼。素材授權資訊請見設定中的製作人員名單。\n素材作者包括 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "喜歡 Minecraft 嗎？OpenCraft Evolution 免下載，打開瀏覽器就能免費玩。不用帳號就能單人開局，也可以邀請好友。\n\n**把畫質一路調高會怎樣？** 先用 Pixel 蓋一間小屋。調高一點，Voxel 讓每個小方塊都變成 HD 高畫質。再調高，Toon 的山谷就有了 Switch 上《薩爾達傳說》的味道。拉到最高？Real 的夕陽讓人想到 PS5 上的 GTA 6。隨時切換第一人稱和第三人稱視角，房子、背包和好友都還在原處。把同一個地方的不同畫風做成一張明信片，分享給朋友。\n\n**來生存模式試試。** 從 Pixel 開始，敲掉三個方塊，放上兩個，再合成一件物品。每完成一步，就能看到一種新畫風。也可以一開始就選好喜歡的畫風。\n\n天黑前，你能把屋頂蓋好嗎？先收集木頭，做一把十字鎬，再舉著火把往地底探索，尋找第一顆鑽石。回到營地後，種些胡蘿蔔、釣條魚，或馴服一匹狼。在生存模式中，挑戰守護四座古老燈塔的風暴。進入創造模式，飛上天空，用所有方塊自由建造。\n\n**揪朋友一起玩。** 邀請最多三位好友在 PlayDrop 組隊，或是分享連結或房間代碼。共享世界最多可容納八人一起建造，每個人都能選擇喜歡的畫風。就算你不在線上，朋友也能回來繼續玩。多人連線需要登入，單人遊戲不必註冊帳號。在電腦或手機瀏覽器都能免費玩。\n\n[更多方塊建造遊戲](/zh-hant/games-like/minecraft)\n\nOpenCraft Evolution 是一款獨立遊戲，與 Mojang 和 Microsoft 無關，也未獲兩家公司官方認可。\n\n我們撰寫的程式碼採用 MIT 授權條款開放原始碼。素材授權資訊請見設定中的製作人員名單。\n素材作者包括 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "用 WASD 移動，滑鼠控制視角。左鍵挖掘，右鍵使用或放置，空白鍵跳躍，E 開啟背包，B 查看配方，V 開啟畫風選單，F1 到 F4 切換畫風，N 切換視角。使用觸控螢幕時，滑動左側移動，滑動右側轉動視角，輕點使用，長按挖掘，點選畫筆切換畫風。也支援遊戲控制器。",
-          "searchTitle": "OpenCraft Evolution – 免費線上方塊建造遊戲",
-          "searchDescription": "OpenCraft Evolution 是免下載的免費瀏覽器遊戲。最多 8 人一起挖礦、合成工具、挑戰生存。在同一個世界裡，從像素風切換到擬真光影。",
-          "releaseNotes": "新玩家的生存教學可隨時跳過。破壞 3 個方塊解鎖 Voxel，放置 2 個解鎖 Toon，製作物品或打倒生物解鎖 Real。現在能看到攻擊命中的位置，觸控操作更順暢，存檔衝突時可選擇版本。",
+          "searchTitle": "OpenCraft Evolution – 免費線上方塊建造與生存遊戲",
+          "searchDescription": "免下載，開啟瀏覽器就能免費玩。挖鑽石、蓋小屋，最多 8 人一起挑戰生存。在同一個世界自由切換四種畫風，從像素方塊一路變成寫實光影。",
+          "releaseNotes": "切換到 Real，帶著火把走進洞穴。朋友一開門，就能看見光線在岩壁上反射。現在切換到第一人稱視角，可以看見手指握緊工具的把手。世界載入也更快了。",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Voxel 農場的收成日",
-                "alt": "通往紅色穀倉的小徑旁種著小麥和胡蘿蔔，牛、雞和豬聚在掛著燈籠的圍欄旁。"
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "夜裡守護木屋",
-                "alt": "兩隻殭屍和一具骷髏從暗處靠近，玩家手持鐵劍守在木屋前。"
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "三個好友，一個家",
-                "alt": "Toon 畫風下，三位好友和狼在湖畔木屋前，有人揮手、有人跳起來，還有人拿著劍。"
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "火光下的鑽石",
@@ -536,16 +681,51 @@
                 "alt": "兩支火把照著湖邊的家門。準星對著尚未完工的牆，下方快捷列擺著建築方塊。"
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "三個好友，一個家",
+                "alt": "Toon 畫風下，三位好友和狼在湖畔木屋前，有人揮手、有人跳起來，還有人拿著劍。"
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "夜裡守護木屋",
+                "alt": "兩隻殭屍和一具骷髏從暗處靠近，玩家手持鐵劍守在木屋前。"
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "騎馬到湖邊",
                 "alt": "Real 畫風下，騎士騎著棕馬穿越山腳的草地，山上林木茂密，山頂覆雪。"
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Voxel 農場的收成日",
+                "alt": "通往紅色穀倉的小徑旁種著小麥和胡蘿蔔，牛、雞和豬聚在掛著燈籠的圍欄旁。"
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "火光下的鑽石",
+                "alt": "Real 畫風的第一人稱視角中，火把照亮了十字鎬與岩漿之間的鑽石礦脈。"
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "在 Pixel 鋪上木板",
+                "alt": "兩支火把照著湖邊的家門。準星對著尚未完工的牆，下方快捷列擺著建築方塊。"
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "三個好友，一個家",
+                "alt": "Toon 畫風下，三位好友和狼在湖畔木屋前，有人揮手、有人跳起來，還有人拿著劍。"
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "深入地底挖鑽石",
                 "alt": "在昏暗的洞穴裡，穿橘色外套的礦工揮動十字鎬，開採紫色水晶下方的藍綠色礦石。"
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "騎馬到湖邊",
+                "alt": "Real 畫風下，騎士騎著棕馬穿越山腳的草地，山上林木茂密，山頂覆雪。"
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -558,28 +738,13 @@
         "zh-Hans": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "免下载，在浏览器里免费建造。一个世界，四种画风。",
-          "description": "喜欢 Minecraft 吗？OpenCraft Evolution 免下载，打开浏览器就能免费玩。不用账号就能单人开局，也可以邀请好友。\n\n**把画质一路调高会怎样？** 先用 Pixel 盖间小屋。调高一点，Voxel 让每个小方块都变成 HD 高清画质。再调高，Toon 的山谷就有了 Switch 上《塞尔达传说》的味道。拉满呢？Real 的夕阳让人想起 PS5 上的 GTA 6。第一人称和第三人称视角随时切换，房屋、背包和好友都在原处。把同一地点的不同画风做成一张明信片，分享给朋友。\n\n天黑前，你能把屋顶盖好吗？先收集木头，做一把镐，再举着火把深入地下，寻找第一颗钻石。回到营地后，种点胡萝卜、钓条鱼，或者驯服一匹狼。在生存模式中，挑战守护四座古老灯塔的风暴。进入创造模式，飞上天空，用所有方块自由建造。\n\n**一起玩。** 邀请最多三位好友在 PlayDrop 组队，或是分享链接或房间码。共享世界最多支持八人一起建造，每个人都能选择自己的画风。即使你不在线，朋友们也能回来继续玩。联机需要登录，单人游戏无需账号。电脑和手机浏览器都能免费游玩。\n\n[更多方块建造游戏](/zh-hans/games-like/minecraft)\n\nOpenCraft Evolution 是一款独立游戏，与 Mojang 和 Microsoft 无关联，也未获其官方认可。\n\n我们编写的代码以 MIT 许可证开源。素材授权信息请见设置中的制作人员名单。\n素材作者包括 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "喜欢 Minecraft 吗？OpenCraft Evolution 免下载，打开浏览器就能免费玩。不用账号就能单人开局，也可以邀请好友。\n\n**把画质一路调高会怎样？** 先用 Pixel 盖间小屋。调高一点，Voxel 让每个小方块都变成 HD 高清画质。再调高，Toon 的山谷就有了 Switch 上《塞尔达传说》的味道。拉满呢？Real 的夕阳让人想起 PS5 上的 GTA 6。第一人称和第三人称视角随时切换，房屋、背包和好友都在原处。把同一地点的不同画风做成一张明信片，分享给朋友。\n\n**来生存模式试试。** 从 Pixel 开始，敲掉三个方块，放上两个，再合成一件物品。每完成一步，就能看到一种新画风。也可以一开始就选好喜欢的画风。\n\n天黑前，你能把屋顶盖好吗？先收集木头，做一把镐，再举着火把深入地下，寻找第一颗钻石。回到营地后，种点胡萝卜、钓条鱼，或者驯服一匹狼。在生存模式中，挑战守护四座古老灯塔的风暴。进入创造模式，飞上天空，用所有方块自由建造。\n\n**一起玩。** 邀请最多三位好友在 PlayDrop 组队，或是分享链接或房间码。共享世界最多支持八人一起建造，每个人都能选择自己的画风。即使你不在线，朋友们也能回来继续玩。联机需要登录，单人游戏无需账号。电脑和手机浏览器都能免费游玩。\n\n[更多方块建造游戏](/zh-hans/games-like/minecraft)\n\nOpenCraft Evolution 是一款独立游戏，与 Mojang 和 Microsoft 无关联，也未获其官方认可。\n\n我们编写的代码以 MIT 许可证开源。素材授权信息请见设置中的制作人员名单。\n素材作者包括 Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "用 WASD 移动，鼠标控制视角。左键挖掘，右键使用或放置，空格键跳跃，E 打开背包，B 查看配方，V 打开画风菜单，F1 至 F4 切换画风，N 切换视角。触屏上滑动左侧移动，滑动右侧转动视角，轻点使用，长按挖掘，点画笔切换画风。也支持手柄。",
-          "searchTitle": "OpenCraft Evolution – 免费在线方块建造游戏",
-          "searchDescription": "OpenCraft Evolution 是一款免下载的免费浏览器游戏。最多 8 人一起挖矿、合成工具、挑战生存。在同一个世界里，从像素风切换到拟真光影。",
-          "releaseNotes": "新玩家的生存引导可随时跳过。破坏 3 个方块解锁 Voxel，放置 2 个解锁 Toon，制作物品或击败生物解锁 Real。现在能看到攻击命中的位置，触控操作更顺畅，存档冲突时可选择版本。",
+          "searchTitle": "OpenCraft Evolution – 免费在线方块建造与生存游戏",
+          "searchDescription": "无需下载，打开浏览器就能免费玩。挖钻石、盖小屋，最多 8 人一起挑战生存。在同一个世界里自由切换四种画风，从像素方块到写实光影。",
+          "releaseNotes": "切换到 Real，举着火把走进洞穴。朋友一开门，就能看见岩壁反射的光。现在，第一人称视角下的手指会握紧工具柄，世界加载也更快了。",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Voxel 农场的收获日",
-                "alt": "通往红色谷仓的小路旁种着小麦和胡萝卜，牛、鸡和猪聚在挂着灯笼的围栏旁。"
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "夜守木屋",
-                "alt": "两只僵尸和一具骷髅从黑暗中靠近，玩家手持铁剑守在木屋前。"
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "三个朋友，一个家",
-                "alt": "Toon 画风下，三位好友和狼在湖边木屋前，有人挥手，有人跳起来，还有人拿着剑。"
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "火光中的钻石",
@@ -591,16 +756,51 @@
                 "alt": "两支火把照着湖边的家门。准星对着未完工的墙，底部快捷栏里排列着建筑方块。"
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "三个朋友，一个家",
+                "alt": "Toon 画风下，三位好友和狼在湖边木屋前，有人挥手，有人跳起来，还有人拿着剑。"
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "夜守木屋",
+                "alt": "两只僵尸和一具骷髅从黑暗中靠近，玩家手持铁剑守在木屋前。"
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "骑马去湖边",
                 "alt": "Real 画风下，骑手骑着棕马穿过山脚的草地，山上林木茂密，山顶覆雪。"
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Voxel 农场的收获日",
+                "alt": "通往红色谷仓的小路旁种着小麦和胡萝卜，牛、鸡和猪聚在挂着灯笼的围栏旁。"
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "火光中的钻石",
+                "alt": "Real 画风的第一人称视角中，火把照亮了镐与岩浆之间的钻石矿脉。"
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "在 Pixel 中铺上木板",
+                "alt": "两支火把照着湖边的家门。准星对着未完工的墙，底部快捷栏里排列着建筑方块。"
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "三个朋友，一个家",
+                "alt": "Toon 画风下，三位好友和狼在湖边木屋前，有人挥手，有人跳起来，还有人拿着剑。"
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "深入地下挖钻石",
                 "alt": "在黑暗的洞穴里，身穿橙色外套的矿工挥镐开采紫色水晶下方的青绿色矿石。"
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "骑马去湖边",
+                "alt": "Real 画风下，骑手骑着棕马穿过山脚的草地，山上林木茂密，山顶覆雪。"
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -613,28 +813,13 @@
         "it": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Gratis nel browser, senza download. Quattro stili.",
-          "description": "Ti piace Minecraft? Gioca gratis a OpenCraft Evolution nel browser, senza scaricare nulla. Inizia da solo senza account o invita gli amici.\n\n**E se spingessi la grafica al massimo?** Costruisci una baita in Pixel. Alza un po’ la grafica e con Voxel vedi ogni cubetto in HD. Ancora di più? In Toon la valle ricorda Zelda su Switch. Al massimo, il tramonto in Real ha l’atmosfera di GTA 6 su PS5. Passa dalla prima alla terza persona quando vuoi. La casa, lo zaino e gli amici restano al loro posto. Condividi una cartolina dello stesso luogo in stili diversi.\n\nRiuscirai a finire il tetto prima che faccia buio? Raccogli legna, crea un piccone e scendi alla luce delle torce in cerca del tuo primo diamante. Al campo puoi piantare carote, pescare o addomesticare un lupo. In Sopravvivenza sfida le tempeste a guardia di quattro antichi fari. In Creativa puoi volare e costruire con tutti i blocchi a disposizione.\n\n**Invita gli amici.** Crea un gruppo su PlayDrop con un massimo di tre amici o invia un link o un codice stanza. Fino a otto persone possono costruire nello stesso mondo. Ognuno sceglie la propria visuale e può tornare anche quando non ci sei. Accedi per giocare in gruppo oppure inizia da solo senza account. È gratis nel browser su computer e cellulare.\n\n[Altri giochi di costruzione con i blocchi](/it/games-like/minecraft)\n\nOpenCraft Evolution è un gioco indipendente, senza legami con Mojang o Microsoft né il loro sostegno ufficiale.\n\nIl nostro codice è disponibile con licenza MIT. Le licenze delle risorse si trovano in Impostazioni → Crediti.\nCon opere di Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Ti piace Minecraft? Gioca gratis a OpenCraft Evolution nel browser, senza scaricare nulla. Inizia da solo senza account o invita gli amici.\n\n**E se spingessi la grafica al massimo?** Costruisci una baita in Pixel. Alza un po’ la grafica e con Voxel vedi ogni cubetto in HD. Ancora di più? In Toon la valle ricorda Zelda su Switch. Al massimo, il tramonto in Real ha l’atmosfera di GTA 6 su PS5. Passa dalla prima alla terza persona quando vuoi. La casa, lo zaino e gli amici restano al loro posto. Condividi una cartolina dello stesso luogo in stili diversi.\n\n**Prova in modalità Sopravvivenza.** Inizia in Pixel, rompi tre blocchi, piazzane due e crea un oggetto. Ogni passo svela un nuovo stile. Puoi anche scegliere subito quello che preferisci.\n\nRiuscirai a finire il tetto prima che faccia buio? Raccogli legna, crea un piccone e scendi alla luce delle torce in cerca del tuo primo diamante. Al campo puoi piantare carote, pescare o addomesticare un lupo. In Sopravvivenza sfida le tempeste a guardia di quattro antichi fari. In Creativa puoi volare e costruire con tutti i blocchi a disposizione.\n\n**Invita gli amici.** Crea un gruppo su PlayDrop con un massimo di tre amici o invia un link o un codice stanza. Fino a otto persone possono costruire nello stesso mondo. Ognuno sceglie la propria visuale e può tornare anche quando non ci sei. Accedi per giocare in gruppo oppure inizia da solo senza account. È gratis nel browser su computer e cellulare.\n\n[Altri giochi di costruzione con i blocchi](/it/games-like/minecraft)\n\nOpenCraft Evolution è un gioco indipendente, senza legami con Mojang o Microsoft né il loro sostegno ufficiale.\n\nIl nostro codice è disponibile con licenza MIT. Le licenze delle risorse si trovano in Impostazioni → Crediti.\nCon opere di Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Muoviti con WASD e guarda con il mouse. Clic sinistro per scavare, destro per usare o posare. Spazio per saltare, E per lo zaino, B per le ricette, V per gli stili, F1–F4 per cambiarli e N per la visuale. Sullo schermo tattile trascina a sinistra per muoverti e a destra per guardare. Tocca per usare, tieni premuto per scavare e tocca il pennello per cambiare stile. Puoi usare anche un controller.",
-          "searchTitle": "OpenCraft Evolution – Gioco di costruzione gratis online",
-          "searchDescription": "Gioca gratis a OpenCraft Evolution nel browser, senza download. Scava, crea utensili e sopravvivi in partite fino a otto giocatori. Passa dai pixel alla luce realistica nello stesso mondo.",
-          "releaseNotes": "Prima partita? In Sopravvivenza rompi 3 blocchi per Voxel, piazzane 2 per Toon e crea qualcosa o sconfiggi una creatura per Real. Guida facoltativa, impatti visibili, comandi touch migliorati e scelta tra salvataggi in conflitto.",
+          "searchTitle": "OpenCraft Evolution – Costruisci e sopravvivi gratis",
+          "searchDescription": "Gioca gratis nel browser senza scaricare nulla. Cerca diamanti, costruisci e sopravvivi in gruppi fino a 8 persone. Un mondo, quattro stili grafici.",
+          "releaseNotes": "Entra in una grotta con una torcia in Real. Guarda come si riflette la luce sulla roccia quando un amico apre la porta. In prima persona le dita si chiudono sul manico degli attrezzi. I mondi si caricano più in fretta.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Il raccolto in Voxel",
-                "alt": "Grano e carote fiancheggiano il sentiero verso il fienile rosso. Vicino alla staccionata con le lanterne ci sono mucche, galline e un maiale."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "La notte alla baita",
-                "alt": "Un giocatore difende la casa di legno con una spada di ferro mentre si avvicinano due zombi e uno scheletro."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Tre amici e una casa",
-                "alt": "Tre amici con il loro lupo davanti alla baita sul lago in Toon. Una saluta, uno salta e il terzo impugna una spada."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamanti alla luce del fuoco",
@@ -646,16 +831,51 @@
                 "alt": "Due torce illuminano la porta di una casa sul lago. Il mirino punta al muro incompleto e in basso si vedono i blocchi."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Tre amici e una casa",
+                "alt": "Tre amici con il loro lupo davanti alla baita sul lago in Toon. Una saluta, uno salta e il terzo impugna una spada."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "La notte alla baita",
+                "alt": "Un giocatore difende la casa di legno con una spada di ferro mentre si avvicinano due zombi e uno scheletro."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "A cavallo verso il lago",
                 "alt": "Un cavaliere su un cavallo marrone attraversa il prato ai piedi di una montagna boscosa dalla vetta innevata in Real."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Il raccolto in Voxel",
+                "alt": "Grano e carote fiancheggiano il sentiero verso il fienile rosso. Vicino alla staccionata con le lanterne ci sono mucche, galline e un maiale."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamanti alla luce del fuoco",
+                "alt": "In prima persona, una torcia illumina un filone di diamanti tra il piccone e la lava in Real."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Asse dopo asse in Pixel",
+                "alt": "Due torce illuminano la porta di una casa sul lago. Il mirino punta al muro incompleto e in basso si vedono i blocchi."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Tre amici e una casa",
+                "alt": "Tre amici con il loro lupo davanti alla baita sul lago in Toon. Una saluta, uno salta e il terzo impugna una spada."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "A caccia di diamanti",
                 "alt": "In una caverna buia, un minatore in giacca arancione colpisce il minerale turchese sotto cristalli viola."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "A cavallo verso il lago",
+                "alt": "Un cavaliere su un cavallo marrone attraversa il prato ai piedi di una montagna boscosa dalla vetta innevata in Real."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -668,28 +888,13 @@
         "pl": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Za darmo w przeglądarce, bez pobierania. Cztery style.",
-          "description": "Lubisz Minecrafta? Zagraj w OpenCraft Evolution za darmo w przeglądarce, bez pobierania. Zacznij w pojedynkę bez konta albo zaproś znajomych.\n\n**Co się stanie, gdy podkręcisz grafikę?** Zbuduj chatkę w stylu Pixel. Podkręć trochę, a Voxel pokaże każdy mały sześcian w HD. Jeszcze trochę? W stylu Toon dolina przypomina Zeldę na Switchu. Na maksa? Zachód słońca w stylu Real ma klimat GTA 6 na PS5. Przełączaj widok między pierwszą a trzecią osobą. Twój dom, plecak i znajomi zostają na miejscu. Udostępnij pocztówkę z tym samym miejscem w różnych stylach.\n\nZdążysz położyć dach przed zmrokiem? Zbierz drewno, zrób kilof i w świetle pochodni poszukaj pierwszego diamentu. Po powrocie do obozu posadź marchewki, złów rybę albo oswój wilka. W trybie przetrwania zmierz się z burzami, które strzegą czterech pradawnych latarni. W trybie kreatywnym możesz latać i budować ze wszystkich dostępnych bloków.\n\n**Zaproś znajomych.** Zaproś do trzech osób do grupy na PlayDrop lub udostępnij link albo kod pokoju. We wspólnym świecie może budować do ośmiu osób. Każda wybiera własny styl i może wrócić nawet pod twoją nieobecność. Zaloguj się, by grać razem, lub zacznij samodzielnie bez konta. Graj za darmo w przeglądarce na komputerze lub telefonie.\n\n[Więcej gier o budowaniu z bloków](/pl/games-like/minecraft)\n\nOpenCraft Evolution to niezależna gra bez powiązań z firmami Mojang i Microsoft ani ich oficjalnego wsparcia.\n\nNasz kod udostępniamy na licencji MIT. Pozostałe licencje znajdziesz w sekcji Ustawienia → Twórcy.\nAutorzy wykorzystanych prac to Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Lubisz Minecrafta? Zagraj w OpenCraft Evolution za darmo w przeglądarce, bez pobierania. Zacznij w pojedynkę bez konta albo zaproś znajomych.\n\n**Co się stanie, gdy podkręcisz grafikę?** Zbuduj chatkę w stylu Pixel. Podkręć trochę, a Voxel pokaże każdy mały sześcian w HD. Jeszcze trochę? W stylu Toon dolina przypomina Zeldę na Switchu. Na maksa? Zachód słońca w stylu Real ma klimat GTA 6 na PS5. Przełączaj widok między pierwszą a trzecią osobą. Twój dom, plecak i znajomi zostają na miejscu. Udostępnij pocztówkę z tym samym miejscem w różnych stylach.\n\n**Spróbuj w trybie przetrwania.** Zacznij od stylu Pixel. Rozbij trzy bloki, postaw dwa i wytwórz przedmiot. Każdy krok odkrywa nowy styl. Możesz też od razu wybrać dowolny styl.\n\nZdążysz położyć dach przed zmrokiem? Zbierz drewno, zrób kilof i w świetle pochodni poszukaj pierwszego diamentu. Po powrocie do obozu posadź marchewki, złów rybę albo oswój wilka. W trybie przetrwania zmierz się z burzami, które strzegą czterech pradawnych latarni. W trybie kreatywnym możesz latać i budować ze wszystkich dostępnych bloków.\n\n**Zaproś znajomych.** Zaproś do trzech osób do grupy na PlayDrop lub udostępnij link albo kod pokoju. We wspólnym świecie może budować do ośmiu osób. Każda wybiera własny styl i może wrócić nawet pod twoją nieobecność. Zaloguj się, by grać razem, lub zacznij samodzielnie bez konta. Graj za darmo w przeglądarce na komputerze lub telefonie.\n\n[Więcej gier o budowaniu z bloków](/pl/games-like/minecraft)\n\nOpenCraft Evolution to niezależna gra bez powiązań z firmami Mojang i Microsoft ani ich oficjalnego wsparcia.\n\nNasz kod udostępniamy na licencji MIT. Pozostałe licencje znajdziesz w sekcji Ustawienia → Twórcy.\nAutorzy wykorzystanych prac to Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Poruszaj się klawiszami WASD i rozglądaj myszą. Lewym przyciskiem kopiesz, prawym używasz lub stawiasz. Spacja to skok, E otwiera plecak, B pokazuje przepisy, V otwiera menu stylów, F1–F4 zmieniają styl, a N przełącza kamerę. Na ekranie dotykowym przeciągaj po lewej, by iść, i po prawej, by się rozglądać. Dotknij, by użyć, przytrzymaj, by kopać. Zmieniaj styl ikoną pędzla. Możesz też użyć kontrolera.",
-          "searchTitle": "OpenCraft Evolution – Darmowa gra w budowanie online",
-          "searchDescription": "Graj w OpenCraft Evolution za darmo w przeglądarce, bez pobierania. Wydobywaj surowce, twórz narzędzia i walcz o przetrwanie w grupie do ośmiu osób. Zmieniaj grafikę w tym samym świecie.",
-          "releaseNotes": "Grasz po raz pierwszy? W trybie przetrwania rozbij 3 bloki dla Voxel, postaw 2 dla Toon, a potem stwórz przedmiot lub pokonaj stwora dla Real. Opcjonalny samouczek, widoczne trafienia, lepszy dotyk i wybór przy konflikcie zapisów.",
+          "searchTitle": "OpenCraft Evolution – Darmowa gra w budowanie i przetrwanie",
+          "searchDescription": "Graj za darmo w przeglądarce bez pobierania. Wydobywaj diamenty, buduj i walcz o przetrwanie w grupie do 8 osób. Jeden świat, cztery style grafiki.",
+          "releaseNotes": "Weź pochodnię i wejdź do jaskini w stylu Real. Gdy znajomy otworzy drzwi, zobaczysz, jak światło odbija się od skał. W widoku z pierwszej osoby palce obejmują trzonek narzędzia. Światy wczytują się szybciej.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Żniwa w stylu Voxel",
-                "alt": "Wzdłuż drogi do czerwonej stodoły rosną pszenica i marchew. Przy płocie z latarniami stoją krowy, kury i świnia."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "Noc pod chatą",
-                "alt": "Gracz z żelaznym mieczem strzeże drewnianego domu. W ciemności zbliżają się dwa zombie i szkielet."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Trójka znajomych, jeden dom",
-                "alt": "Trójka przyjaciół z wilkiem przed domkiem nad jeziorem w stylu Toon. Jedna osoba macha, druga skacze, a trzecia trzyma miecz."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamenty w blasku ognia",
@@ -701,16 +906,51 @@
                 "alt": "Dwie pochodnie oświetlają drzwi domu nad jeziorem. Celownik wskazuje niedokończoną ścianę. Na dolnym pasku są bloki."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Trójka znajomych, jeden dom",
+                "alt": "Trójka przyjaciół z wilkiem przed domkiem nad jeziorem w stylu Toon. Jedna osoba macha, druga skacze, a trzecia trzyma miecz."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "Noc pod chatą",
+                "alt": "Gracz z żelaznym mieczem strzeże drewnianego domu. W ciemności zbliżają się dwa zombie i szkielet."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Konno nad jezioro",
                 "alt": "Jeździec na brązowym koniu przemierza łąkę u stóp zalesionej góry z ośnieżonym szczytem w stylu Real."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Żniwa w stylu Voxel",
+                "alt": "Wzdłuż drogi do czerwonej stodoły rosną pszenica i marchew. Przy płocie z latarniami stoją krowy, kury i świnia."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamenty w blasku ognia",
+                "alt": "Widok z pierwszej osoby w stylu Real. Pochodnia oświetla żyłę diamentów między kilofem a lawą."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Deska po desce w stylu Pixel",
+                "alt": "Dwie pochodnie oświetlają drzwi domu nad jeziorem. Celownik wskazuje niedokończoną ścianę. Na dolnym pasku są bloki."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Trójka znajomych, jeden dom",
+                "alt": "Trójka przyjaciół z wilkiem przed domkiem nad jeziorem w stylu Toon. Jedna osoba macha, druga skacze, a trzecia trzyma miecz."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "W poszukiwaniu diamentów",
                 "alt": "W ciemnej jaskini górnik w pomarańczowej kurtce uderza kilofem w turkusową rudę pod fioletowymi kryształami."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Konno nad jezioro",
+                "alt": "Jeździec na brązowym koniu przemierza łąkę u stóp zalesionej góry z ośnieżonym szczytem w stylu Real."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -723,28 +963,13 @@
         "nl": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Gratis in je browser. Geen download. Vier stijlen.",
-          "description": "Hou je van Minecraft? Speel OpenCraft Evolution gratis in je browser, zonder iets te downloaden. Begin in je eentje zonder account of nodig vrienden uit.\n\n**Hoe ver kun je de graphics opschroeven?** Bouw een hut in Pixel. Eén stapje hoger en Voxel laat elk klein blokje in HD zien. Nog hoger? Met Toon doet de vallei denken aan Zelda op de Switch. Op de hoogste stand heeft de zonsondergang in Real de sfeer van GTA 6 op de PS5. Kijk door de ogen van je personage of over diens schouder. Je huis, je rugzak en je vrienden blijven op hun plek. Deel een ansichtkaart met dezelfde plek in verschillende stijlen.\n\nKrijg jij het dak erop voor het donker wordt? Verzamel hout, maak een houweel en zoek bij fakkellicht naar je eerste diamant. Terug in het kamp kun je wortels planten, vissen of een wolf temmen. Trotseer in de overlevingsstand de stormen rond vier oude bakens. In de creatieve stand kun je vliegen en met alle blokken bouwen.\n\n**Nodig vrienden uit.** Start een PlayDrop-groep met maximaal drie vrienden of deel een link of kamercode. In een gedeelde wereld kun je met acht spelers bouwen. Iedereen kiest een eigen stijl en kan ook terugkomen als jij er niet bent. Log in om samen te spelen of begin alleen zonder account. Gratis in de browser op je computer of telefoon.\n\n[Meer spellen waarin je met blokken bouwt](/nl/games-like/minecraft)\n\nOpenCraft Evolution is een onafhankelijk spel zonder banden met of officiële steun van Mojang of Microsoft.\n\nOnze eigen code valt onder de MIT-licentie. Zie Instellingen → Makers voor de licenties van de spelonderdelen.\nMet werk van Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Hou je van Minecraft? Speel OpenCraft Evolution gratis in je browser, zonder iets te downloaden. Begin in je eentje zonder account of nodig vrienden uit.\n\n**Hoe ver kun je de graphics opschroeven?** Bouw een hut in Pixel. Eén stapje hoger en Voxel laat elk klein blokje in HD zien. Nog hoger? Met Toon doet de vallei denken aan Zelda op de Switch. Op de hoogste stand heeft de zonsondergang in Real de sfeer van GTA 6 op de PS5. Kijk door de ogen van je personage of over diens schouder. Je huis, je rugzak en je vrienden blijven op hun plek. Deel een ansichtkaart met dezelfde plek in verschillende stijlen.\n\n**Probeer het in de overlevingsstand.** Begin in Pixel, breek drie blokken af, plaats er twee en maak een voorwerp. Bij elke stap ontdek je een nieuwe stijl. Je kunt ook meteen je favoriete stijl kiezen.\n\nKrijg jij het dak erop voor het donker wordt? Verzamel hout, maak een houweel en zoek bij fakkellicht naar je eerste diamant. Terug in het kamp kun je wortels planten, vissen of een wolf temmen. Trotseer in de overlevingsstand de stormen rond vier oude bakens. In de creatieve stand kun je vliegen en met alle blokken bouwen.\n\n**Nodig vrienden uit.** Start een PlayDrop-groep met maximaal drie vrienden of deel een link of kamercode. In een gedeelde wereld kun je met acht spelers bouwen. Iedereen kiest een eigen stijl en kan ook terugkomen als jij er niet bent. Log in om samen te spelen of begin alleen zonder account. Gratis in de browser op je computer of telefoon.\n\n[Meer spellen waarin je met blokken bouwt](/nl/games-like/minecraft)\n\nOpenCraft Evolution is een onafhankelijk spel zonder banden met of officiële steun van Mojang of Microsoft.\n\nOnze eigen code valt onder de MIT-licentie. Zie Instellingen → Makers voor de licenties van de spelonderdelen.\nMet werk van Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Loop met WASD en kijk rond met de muis. Klik links om te graven en rechts om iets te gebruiken of te plaatsen. Spatie om te springen, E voor je rugzak, B voor recepten, V voor de stijlen, F1–F4 om te wisselen en N voor de camera. Op een aanraakscherm sleep je links om te lopen en rechts om te kijken. Tik om te gebruiken, houd vast om te graven en tik op het penseel om van stijl te wisselen. Je kunt ook een controller gebruiken.",
-          "searchTitle": "OpenCraft Evolution – Gratis online bouwspel",
-          "searchDescription": "Speel OpenCraft Evolution gratis in je browser zonder download. Delf grondstoffen, maak gereedschap en overleef met maximaal acht spelers. Wissel in dezelfde wereld van pixels naar realistisch licht.",
-          "releaseNotes": "Speel je voor het eerst? Breek in Overleven 3 blokken voor Voxel, plaats er 2 voor Toon en maak iets of versla een wezen voor Real. Uitleg is optioneel. Zichtbare treffers, betere aanraakbediening en keuze bij opslagconflicten.",
+          "searchTitle": "OpenCraft Evolution – Gratis bouwen en overleven",
+          "searchDescription": "Speel gratis in je browser zonder download. Graaf naar diamanten, bouw een hut en overleef met maximaal 8 spelers. Eén wereld, vier grafische stijlen.",
+          "releaseNotes": "Loop in Real met een fakkel een grot in. Kijk hoe het licht op de rotsen weerkaatst als een vriend de deur opent. In de eerste persoon sluiten je vingers nu om de steel van je gereedschap. Werelden laden sneller.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Oogsttijd in Voxel",
-                "alt": "Tarwe en wortels groeien langs het pad naar de rode schuur. Bij het hek met lantaarns staan koeien, kippen en een varken."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "Nacht bij de hut",
-                "alt": "Een speler bewaakt een houten huis met een ijzeren zwaard terwijl twee zombies en een skelet naderen."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Drie vrienden, één huis",
-                "alt": "Drie vrienden en hun wolf bij de blokhut aan het meer in Toon. Eén zwaait, één springt en de derde houdt een zwaard vast."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamanten bij het vuur",
@@ -756,16 +981,51 @@
                 "alt": "Twee fakkels verlichten de deur van het huis aan het meer. Het vizier staat op de half afgebouwde muur. Onderin staan de blokken klaar."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Drie vrienden, één huis",
+                "alt": "Drie vrienden en hun wolf bij de blokhut aan het meer in Toon. Eén zwaait, één springt en de derde houdt een zwaard vast."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "Nacht bij de hut",
+                "alt": "Een speler bewaakt een houten huis met een ijzeren zwaard terwijl twee zombies en een skelet naderen."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Te paard naar het meer",
                 "alt": "In Real rijdt een ruiter op een bruin paard door een wei aan de voet van een beboste berg met een besneeuwde top."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Oogsttijd in Voxel",
+                "alt": "Tarwe en wortels groeien langs het pad naar de rode schuur. Bij het hek met lantaarns staan koeien, kippen en een varken."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamanten bij het vuur",
+                "alt": "In Real zie je door de ogen van de speler hoe een fakkel het diamanterts tussen het houweel en de lava verlicht."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Plank voor plank in Pixel",
+                "alt": "Twee fakkels verlichten de deur van het huis aan het meer. Het vizier staat op de half afgebouwde muur. Onderin staan de blokken klaar."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Drie vrienden, één huis",
+                "alt": "Drie vrienden en hun wolf bij de blokhut aan het meer in Toon. Eén zwaait, één springt en de derde houdt een zwaard vast."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "Op zoek naar diamanten",
                 "alt": "In een donkere grot hakt een mijnwerker in een oranje jas op turkoois erts onder paarse kristallen."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Te paard naar het meer",
+                "alt": "In Real rijdt een ruiter op een bruin paard door een wei aan de voet van een beboste berg met een besneeuwde top."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -778,28 +1038,13 @@
         "sv": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Gratis i webbläsaren utan nedladdning. Fyra stilar.",
-          "description": "Gillar du Minecraft? Spela OpenCraft Evolution gratis i webbläsaren utan att ladda ner något. Börja på egen hand utan konto eller bjud in vänner.\n\n**Vad händer om du skruvar upp grafiken?** Bygg en stuga i Pixel. Höj ett snäpp så visar Voxel varje liten kub i HD. Ännu mer? Med Toon påminner dalen om Zelda på Switch. På max ger solnedgången i Real en känsla av GTA 6 på PS5. Växla mellan första och tredje person. Ditt hus, din ryggsäck och dina vänner är kvar där du lämnade dem. Dela ett vykort som visar samma plats i flera stilar.\n\nHinner du få taket på plats innan det blir mörkt? Samla trä, tillverka en hacka och leta efter din första diamant i fackelskenet. Tillbaka i lägret kan du odla morötter, fiska eller tämja en varg. I överlevnadsläget väntar stormar som vaktar fyra gamla fyrar. I det kreativa läget kan du flyga och bygga med alla block.\n\n**Bjud in vänner.** Starta en grupp på PlayDrop med upp till tre vänner eller dela en länk eller rumskod. Upp till åtta spelare kan bygga tillsammans i en delad värld. Var och en väljer sin stil och vännerna kan komma tillbaka även när du är borta. Logga in för att spela ihop eller börja på egen hand utan konto. Gratis i webbläsaren på dator och mobil.\n\n[Fler spel där du bygger med block](/sv/games-like/minecraft)\n\nOpenCraft Evolution är ett fristående spel utan koppling till eller officiellt stöd från Mojang eller Microsoft.\n\nVår egen kod är öppen under MIT-licensen. Övriga licenser finns under Inställningar → Medverkande.\nMed verk av Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Gillar du Minecraft? Spela OpenCraft Evolution gratis i webbläsaren utan att ladda ner något. Börja på egen hand utan konto eller bjud in vänner.\n\n**Vad händer om du skruvar upp grafiken?** Bygg en stuga i Pixel. Höj ett snäpp så visar Voxel varje liten kub i HD. Ännu mer? Med Toon påminner dalen om Zelda på Switch. På max ger solnedgången i Real en känsla av GTA 6 på PS5. Växla mellan första och tredje person. Ditt hus, din ryggsäck och dina vänner är kvar där du lämnade dem. Dela ett vykort som visar samma plats i flera stilar.\n\n**Testa i överlevnadsläget.** Börja i Pixel, slå sönder tre block, placera ut två och tillverka något. Varje steg visar en ny stil. Du kan också välja vilken stil du vill direkt.\n\nHinner du få taket på plats innan det blir mörkt? Samla trä, tillverka en hacka och leta efter din första diamant i fackelskenet. Tillbaka i lägret kan du odla morötter, fiska eller tämja en varg. I överlevnadsläget väntar stormar som vaktar fyra gamla fyrar. I det kreativa läget kan du flyga och bygga med alla block.\n\n**Bjud in vänner.** Starta en grupp på PlayDrop med upp till tre vänner eller dela en länk eller rumskod. Upp till åtta spelare kan bygga tillsammans i en delad värld. Var och en väljer sin stil och vännerna kan komma tillbaka även när du är borta. Logga in för att spela ihop eller börja på egen hand utan konto. Gratis i webbläsaren på dator och mobil.\n\n[Fler spel där du bygger med block](/sv/games-like/minecraft)\n\nOpenCraft Evolution är ett fristående spel utan koppling till eller officiellt stöd från Mojang eller Microsoft.\n\nVår egen kod är öppen under MIT-licensen. Övriga licenser finns under Inställningar → Medverkande.\nMed verk av Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Gå med WASD och titta runt med musen. Vänsterklicka för att gräva och högerklicka för att använda eller placera. Hoppa med mellanslag. E öppnar ryggsäcken, B visar recept, V öppnar stilmenyn, F1–F4 byter stil och N byter kamera. På pekskärm drar du till vänster för att gå och till höger för att se dig om. Tryck för att använda, håll kvar för att gräva och tryck på penseln för att byta stil. Handkontroll fungerar också.",
-          "searchTitle": "OpenCraft Evolution – Gratis byggspel online",
-          "searchDescription": "Spela OpenCraft Evolution gratis i webbläsaren utan nedladdning. Gräv, tillverka verktyg och överlev tillsammans i en grupp på upp till åtta spelare. Byt från pixlar till realistiskt ljus i samma värld.",
-          "releaseNotes": "Ny här? I överlevnadsläget slår du sönder 3 block för Voxel, placerar 2 för Toon och tillverkar något eller besegrar en varelse för Real. Valfri guide, synliga träffar, bättre pekstyrning och val mellan motstridiga sparfiler.",
+          "searchTitle": "OpenCraft Evolution – Bygg och överlev gratis online",
+          "searchDescription": "Spela gratis i webbläsaren utan att ladda ner något. Gräv efter diamanter, bygg och överlev i grupper på upp till 8 spelare. En värld, fyra stilar.",
+          "releaseNotes": "Ta med en fackla in i en grotta i Real. Se hur ljuset studsar mot stenen när en vän öppnar dörren. I förstapersonsvy sluter sig fingrarna nu om verktygets skaft. Världarna laddas snabbare.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Skördetid i Voxel",
-                "alt": "Vete och morötter växer längs vägen till den röda ladan. Kor, höns och en gris står vid staketet med lyktor."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "En natt vid stugan",
-                "alt": "En spelare vaktar trähuset med ett järnsvärd medan två zombier och ett skelett närmar sig i mörkret."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Tre vänner och ett hem",
-                "alt": "Tre vänner med sin varg vid stugan vid sjön i Toon. En vinkar, en hoppar och den tredje håller ett svärd."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamanter i eldskenet",
@@ -811,16 +1056,51 @@
                 "alt": "Två facklor lyser upp dörren till huset vid sjön. Siktet pekar på den halvfärdiga väggen och blocken syns längst ner."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Tre vänner och ett hem",
+                "alt": "Tre vänner med sin varg vid stugan vid sjön i Toon. En vinkar, en hoppar och den tredje håller ett svärd."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "En natt vid stugan",
+                "alt": "En spelare vaktar trähuset med ett järnsvärd medan två zombier och ett skelett närmar sig i mörkret."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Till häst mot sjön",
                 "alt": "I Real rider en ryttare på en brun häst över en äng nedanför ett skogklätt berg med snötäckt topp."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Skördetid i Voxel",
+                "alt": "Vete och morötter växer längs vägen till den röda ladan. Kor, höns och en gris står vid staketet med lyktor."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamanter i eldskenet",
+                "alt": "I förstapersonsvy i Real lyser en fackla upp diamantmalm mellan hackan och lavan."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Planka för planka i Pixel",
+                "alt": "Två facklor lyser upp dörren till huset vid sjön. Siktet pekar på den halvfärdiga väggen och blocken syns längst ner."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Tre vänner och ett hem",
+                "alt": "Tre vänner med sin varg vid stugan vid sjön i Toon. En vinkar, en hoppar och den tredje håller ett svärd."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "På jakt efter diamanter",
                 "alt": "I en mörk grotta hugger en gruvarbetare i orange jacka med sin hacka mot turkos malm under lila kristaller."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Till häst mot sjön",
+                "alt": "I Real rider en ryttare på en brun häst över en äng nedanför ett skogklätt berg med snötäckt topp."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -833,28 +1113,13 @@
         "nb": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Gratis i nettleseren uten nedlasting. Fire stiler.",
-          "description": "Liker du Minecraft? Spill OpenCraft Evolution gratis i nettleseren uten å laste ned noe. Start alene uten konto eller inviter venner.\n\n**Hva skjer hvis du skrur opp grafikken?** Bygg ei hytte i Pixel. Ett hakk opp, så viser Voxel hver lille kube i HD. Enda høyere? I Toon minner dalen om Zelda på Switch. På maks gir solnedgangen i Real en følelse av GTA 6 på PS5. Bytt mellom første- og tredjeperson. Huset, sekken og vennene dine er der du forlot dem. Del et postkort som viser samme sted i flere stiler.\n\nRekker du å få på plass taket før det blir mørkt? Sank ved, lag en hakke og let etter din første diamant i fakkellyset. Tilbake i leiren kan du dyrke gulrøtter, fiske eller temme en ulv. I overlevelsesmodus må du trosse stormene som vokter fire gamle fyr. I kreativ modus kan du fly og bygge med alle blokkene.\n\n**Inviter venner.** Start en gruppe på PlayDrop med opptil tre venner eller del en lenke eller romkode. Opptil åtte spillere kan bygge i en delt verden. Alle velger sin egen stil, og vennene dine kan komme tilbake selv når du er borte. Logg inn for å spille sammen, eller start alene uten konto. Gratis i nettleseren på mobil og datamaskin.\n\n[Flere spill der du bygger med blokker](/nb/games-like/minecraft)\n\nOpenCraft Evolution er et uavhengig spill uten tilknytning til eller offisiell støtte fra Mojang eller Microsoft.\n\nVår egen kode er åpen under MIT-lisensen. Se Innstillinger → Medvirkende for de øvrige lisensene.\nMed bidrag fra Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Liker du Minecraft? Spill OpenCraft Evolution gratis i nettleseren uten å laste ned noe. Start alene uten konto eller inviter venner.\n\n**Hva skjer hvis du skrur opp grafikken?** Bygg ei hytte i Pixel. Ett hakk opp, så viser Voxel hver lille kube i HD. Enda høyere? I Toon minner dalen om Zelda på Switch. På maks gir solnedgangen i Real en følelse av GTA 6 på PS5. Bytt mellom første- og tredjeperson. Huset, sekken og vennene dine er der du forlot dem. Del et postkort som viser samme sted i flere stiler.\n\n**Prøv i overlevelsesmodus.** Start i Pixel, knus tre blokker, plasser to og lag en gjenstand. Hvert trinn viser en ny stil. Du kan også velge fritt fra start.\n\nRekker du å få på plass taket før det blir mørkt? Sank ved, lag en hakke og let etter din første diamant i fakkellyset. Tilbake i leiren kan du dyrke gulrøtter, fiske eller temme en ulv. I overlevelsesmodus må du trosse stormene som vokter fire gamle fyr. I kreativ modus kan du fly og bygge med alle blokkene.\n\n**Inviter venner.** Start en gruppe på PlayDrop med opptil tre venner eller del en lenke eller romkode. Opptil åtte spillere kan bygge i en delt verden. Alle velger sin egen stil, og vennene dine kan komme tilbake selv når du er borte. Logg inn for å spille sammen, eller start alene uten konto. Gratis i nettleseren på mobil og datamaskin.\n\n[Flere spill der du bygger med blokker](/nb/games-like/minecraft)\n\nOpenCraft Evolution er et uavhengig spill uten tilknytning til eller offisiell støtte fra Mojang eller Microsoft.\n\nVår egen kode er åpen under MIT-lisensen. Se Innstillinger → Medvirkende for de øvrige lisensene.\nMed bidrag fra Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Bruk WASD til å gå og musen til å se deg rundt. Venstreklikk for å grave og høyreklikk for å bruke eller plassere. Hopp med mellomrom. E åpner sekken, B viser oppskrifter, V åpner stilmenyen, F1–F4 bytter stil og N bytter kamera. På berøringsskjerm drar du til venstre for å gå og til høyre for å se deg rundt. Trykk for å bruke, hold inne for å grave og trykk på penselen for å bytte stil. Du kan også bruke en håndkontroller.",
-          "searchTitle": "OpenCraft Evolution – Gratis byggespill på nett",
-          "searchDescription": "Spill OpenCraft Evolution gratis i nettleseren uten nedlasting. Grav, lag verktøy og overlev i en gruppe på opptil åtte spillere. Bytt fra piksler til realistisk lys i samme verden.",
-          "releaseNotes": "Ny her? I overlevelsesmodus knuser du 3 blokker for Voxel, plasserer 2 for Toon og lager noe eller beseirer en skapning for Real. Valgfri guide, synlige treff, bedre berøringsstyring og valg mellom lagringer ved konflikt.",
+          "searchTitle": "OpenCraft Evolution – Bygg og overlev gratis i nettleseren",
+          "searchDescription": "Spill gratis i nettleseren uten nedlasting. Grav etter diamanter, bygg en hytte og overlev sammen med opptil 8 spillere. Én verden, fire stiler.",
+          "releaseNotes": "Ta med en fakkel inn i en hule i Real. Se hvordan lyset reflekteres fra steinen når en venn åpner døra. I førsteperson griper fingrene nå rundt skaftet på verktøyet. Verdenene lastes inn raskere.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Innhøsting i Voxel",
-                "alt": "Hvete og gulrøtter vokser langs stien til den røde låven. Kyr, høner og en gris står ved gjerdet med lykter."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "En natt ved hytta",
-                "alt": "En spiller med jernsverd vokter trehuset mens to zombier og et skjelett nærmer seg i mørket."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Tre venner og et hjem",
-                "alt": "Tre venner og ulven deres ved hytta ved innsjøen i Toon. En vinker, en hopper og den tredje holder et sverd."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Diamanter i lyset fra flammene",
@@ -866,16 +1131,51 @@
                 "alt": "To fakler lyser opp døren til huset ved innsjøen. Siktet peker mot den halvferdige veggen. Blokkene vises nederst."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Tre venner og et hjem",
+                "alt": "Tre venner og ulven deres ved hytta ved innsjøen i Toon. En vinker, en hopper og den tredje holder et sverd."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "En natt ved hytta",
+                "alt": "En spiller med jernsverd vokter trehuset mens to zombier og et skjelett nærmer seg i mørket."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Til hest mot innsjøen",
                 "alt": "En rytter på en brun hest krysser en eng nedenfor et skogkledd fjell med snø på toppen i Real."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Innhøsting i Voxel",
+                "alt": "Hvete og gulrøtter vokser langs stien til den røde låven. Kyr, høner og en gris står ved gjerdet med lykter."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Diamanter i lyset fra flammene",
+                "alt": "I førsteperson i Real lyser en fakkel opp diamantmalm mellom hakken og lavaen."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Planke for planke i Pixel",
+                "alt": "To fakler lyser opp døren til huset ved innsjøen. Siktet peker mot den halvferdige veggen. Blokkene vises nederst."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Tre venner og et hjem",
+                "alt": "Tre venner og ulven deres ved hytta ved innsjøen i Toon. En vinker, en hopper og den tredje holder et sverd."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "På jakt etter diamanter",
                 "alt": "I en mørk hule slår en gruvearbeider i oransje jakke hakken mot turkis malm under lilla krystaller."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Til hest mot innsjøen",
+                "alt": "En rytter på en brun hest krysser en eng nedenfor et skogkledd fjell med snø på toppen i Real."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -888,28 +1188,13 @@
         "fi": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Ilmaiseksi selaimessa ilman latausta. Neljä tyyliä.",
-          "description": "Pidätkö Minecraftista? Pelaa OpenCraft Evolutionia ilmaiseksi selaimessa ilman latausta. Aloita yksin ilman tiliä tai kutsu kaverit mukaan.\n\n**Mitä jos vääntäisit grafiikan täysille?** Rakenna mökki Pixel-tyylillä. Nosta tasoa pykälä, niin Voxel näyttää pienetkin kuutiot HD-tarkkuudella. Vielä lisää? Toon tuo laaksoon Switchin Zeldan tunnelmaa. Täysillä Real-tyylin auringonlasku tuo mieleen GTA 6:n PS5:llä. Katso maailmaa hahmosi silmin tai sen selän takaa. Talo, reppu ja kaverit pysyvät paikoillaan. Jaa postikortti, jossa sama paikka näkyy eri tyyleillä.\n\nSaatko katon valmiiksi ennen pimeää? Kerää puuta, valmista hakku ja etsi ensimmäinen timanttisi soihtujen valossa. Leirissä voit kasvattaa porkkanoita, kalastaa tai kesyttää suden. Selviytymistilassa pääset uhmaamaan neljää muinaista majakkaa vartioivia myrskyjä. Luovassa tilassa voit lentää ja rakentaa kaikilla palikoilla.\n\n**Kutsu kaverit mukaan.** Aloita PlayDrop-ryhmä enintään kolmen kaverin kanssa tai jaa linkki tai huonekoodi. Jopa kahdeksan pelaajaa voi rakentaa samassa maailmassa. Jokainen valitsee oman tyylinsä, ja kaverit voivat palata myös silloin, kun olet poissa. Kirjaudu sisään yhteispeliä varten tai aloita yksin ilman tiliä. Pelaa ilmaiseksi puhelimen tai tietokoneen selaimessa.\n\n[Lisää pelejä, joissa rakennetaan palikoista](/fi/games-like/minecraft)\n\nOpenCraft Evolution on itsenäinen peli. Mojang ja Microsoft eivät ole sen yhteistyökumppaneita eivätkä tue sitä virallisesti.\n\nOman koodimme lisenssi on MIT. Muut lisenssit löydät kohdasta Asetukset → Tekijät.\nMukana on seuraavien tekijöiden töitä. Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Pidätkö Minecraftista? Pelaa OpenCraft Evolutionia ilmaiseksi selaimessa ilman latausta. Aloita yksin ilman tiliä tai kutsu kaverit mukaan.\n\n**Mitä jos vääntäisit grafiikan täysille?** Rakenna mökki Pixel-tyylillä. Nosta tasoa pykälä, niin Voxel näyttää pienetkin kuutiot HD-tarkkuudella. Vielä lisää? Toon tuo laaksoon Switchin Zeldan tunnelmaa. Täysillä Real-tyylin auringonlasku tuo mieleen GTA 6:n PS5:llä. Katso maailmaa hahmosi silmin tai sen selän takaa. Talo, reppu ja kaverit pysyvät paikoillaan. Jaa postikortti, jossa sama paikka näkyy eri tyyleillä.\n\n**Kokeile selviytymistilassa.** Aloita Pixel-tyylillä, riko kolme palikkaa, aseta kaksi ja valmista jokin esine. Jokainen vaihe tuo esiin uuden tyylin. Voit myös valita suosikkisi heti alussa.\n\nSaatko katon valmiiksi ennen pimeää? Kerää puuta, valmista hakku ja etsi ensimmäinen timanttisi soihtujen valossa. Leirissä voit kasvattaa porkkanoita, kalastaa tai kesyttää suden. Selviytymistilassa pääset uhmaamaan neljää muinaista majakkaa vartioivia myrskyjä. Luovassa tilassa voit lentää ja rakentaa kaikilla palikoilla.\n\n**Kutsu kaverit mukaan.** Aloita PlayDrop-ryhmä enintään kolmen kaverin kanssa tai jaa linkki tai huonekoodi. Jopa kahdeksan pelaajaa voi rakentaa samassa maailmassa. Jokainen valitsee oman tyylinsä, ja kaverit voivat palata myös silloin, kun olet poissa. Kirjaudu sisään yhteispeliä varten tai aloita yksin ilman tiliä. Pelaa ilmaiseksi puhelimen tai tietokoneen selaimessa.\n\n[Lisää pelejä, joissa rakennetaan palikoista](/fi/games-like/minecraft)\n\nOpenCraft Evolution on itsenäinen peli. Mojang ja Microsoft eivät ole sen yhteistyökumppaneita eivätkä tue sitä virallisesti.\n\nOman koodimme lisenssi on MIT. Muut lisenssit löydät kohdasta Asetukset → Tekijät.\nMukana on seuraavien tekijöiden töitä. Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Liiku WASD-näppäimillä ja katsele ympärillesi hiirellä. Kaiva hiiren vasemmalla painikkeella ja käytä tai aseta esine oikealla. Hyppää välilyönnillä. E avaa repun, B näyttää reseptit, V avaa tyylivalikon, F1–F4 vaihtavat tyyliä ja N kuvakulmaa. Kosketusnäytöllä liikut vetämällä vasemmalla ja käännät katsetta oikealla. Käytä napauttamalla ja kaiva pitämällä sormi paikallaan. Vaihda tyyliä napauttamalla sivellintä. Myös peliohjain käy.",
-          "searchTitle": "OpenCraft Evolution – Ilmainen rakentelupeli selaimessa",
-          "searchDescription": "Pelaa OpenCraft Evolutionia ilmaiseksi selaimessa ilman latausta. Louhi, valmista työkaluja ja selviydy jopa kahdeksan pelaajan ryhmässä. Vaihda pikseleistä realistiseen valaistukseen samassa maailmassa.",
-          "releaseNotes": "Uusi pelaaja? Selviytymistilassa saat Voxelin rikkomalla 3 palikkaa, Toonin asettamalla 2 ja Realin tekemällä esineen tai voittamalla olennon. Vapaaehtoinen opas, näkyvät osumat, parempi kosketusohjaus ja tallennuksen valinta.",
+          "searchTitle": "OpenCraft Evolution – Ilmainen rakentelu- ja selviytymispeli",
+          "searchDescription": "Pelaa selaimessa ilmaiseksi ilman latausta. Kaiva timantteja, rakenna maja ja selviydy jopa 8 pelaajan ryhmässä. Yksi maailma, neljä grafiikkatyyliä.",
+          "releaseNotes": "Vie soihtu luolaan Real-tyylissä. Kun kaveri avaa oven, näet valon heijastuvan kalliosta. Ensimmäisen persoonan näkymässä sormet kiertyvät nyt työkalun varren ympärille. Maailmat latautuvat nopeammin.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Sadonkorjuu Voxel-tyylillä",
-                "alt": "Vehnä ja porkkanat kasvavat punaiselle ladolle johtavan polun varrella. Lyhdyin koristellun aidan vieressä on lehmiä, kanoja ja sika."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "Yö mökillä",
-                "alt": "Pelaaja suojelee puutaloa rautamiekalla, kun kaksi zombia ja luuranko lähestyvät pimeässä."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Kolme kaveria ja koti",
-                "alt": "Kolme ystävää ja susi järvenrantamökin edessä Toon-tyylillä. Yksi vilkuttaa, toinen hyppää ja kolmannella on miekka."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Timantteja tulen loisteessa",
@@ -921,16 +1206,51 @@
                 "alt": "Kaksi soihtua valaisee rantatalon ovea. Tähtäin osoittaa keskeneräistä seinää ja palikat näkyvät alapalkissa."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Kolme kaveria ja koti",
+                "alt": "Kolme ystävää ja susi järvenrantamökin edessä Toon-tyylillä. Yksi vilkuttaa, toinen hyppää ja kolmannella on miekka."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "Yö mökillä",
+                "alt": "Pelaaja suojelee puutaloa rautamiekalla, kun kaksi zombia ja luuranko lähestyvät pimeässä."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Ratsain järvelle",
                 "alt": "Ratsastaja ylittää ruskealla hevosella niityn metsäisen ja lumihuippuisen vuoren juurella Real-tyylillä."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Sadonkorjuu Voxel-tyylillä",
+                "alt": "Vehnä ja porkkanat kasvavat punaiselle ladolle johtavan polun varrella. Lyhdyin koristellun aidan vieressä on lehmiä, kanoja ja sika."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Timantteja tulen loisteessa",
+                "alt": "Real-tyylin näkymässä pelaajan silmin soihtu valaisee timanttisuonen hakun ja laavan välissä."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Lauta kerrallaan Pixel-tyylillä",
+                "alt": "Kaksi soihtua valaisee rantatalon ovea. Tähtäin osoittaa keskeneräistä seinää ja palikat näkyvät alapalkissa."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Kolme kaveria ja koti",
+                "alt": "Kolme ystävää ja susi järvenrantamökin edessä Toon-tyylillä. Yksi vilkuttaa, toinen hyppää ja kolmannella on miekka."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "Timantteja etsimässä",
                 "alt": "Oranssitakkinen kaivostyöläinen iskee hakulla turkoosia malmia violettien kiteiden alla pimeässä luolassa."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Ratsain järvelle",
+                "alt": "Ratsastaja ylittää ruskealla hevosella niityn metsäisen ja lumihuippuisen vuoren juurella Real-tyylillä."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -943,28 +1263,13 @@
         "tr": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Tarayıcıda ücretsiz oyna. İndirme yok. Dört tarz.",
-          "description": "Minecraft’ı seviyor musun? OpenCraft Evolution’ı hiçbir şey indirmeden tarayıcında ücretsiz oyna. Hesap açmadan tek başına başla veya arkadaşlarını davet et.\n\n**Grafikleri sonuna kadar açsan ne olur?** Pixel ile bir kulübe yap. Biraz yükselt, Voxel ile minik küpleri HD olarak gör. Biraz daha mı? Toon ile vadi, Switch’teki Zelda’yı anımsatıyor. En yüksek ayarda Real’in gün batımı PS5’teki GTA 6 havasını veriyor. İstediğin zaman birinci ve üçüncü şahıs görünümleri arasında geçiş yap. Evin, çantan ve arkadaşların yerinde kalır. Aynı yeri farklı tarzlarda gösteren bir kartpostal paylaş.\n\nHava kararmadan çatıyı bitirebilecek misin? Odun topla, bir kazma yap ve meşale ışığında ilk elmasını aramaya çık. Kampa dönünce havuç ek, balık tut veya bir kurt evcilleştir. Hayatta Kalma modunda dört kadim feneri koruyan fırtınalarla yüzleş. Yaratıcı modda ise uçarak dilediğin bloklarla inşa et.\n\n**Arkadaşlarını çağır.** PlayDrop’ta en fazla üç arkadaşınla grup kur ya da bağlantı veya oda kodu paylaş. Ortak bir dünyada sekiz kişi birlikte inşa edebilir. Herkes kendi tarzını seçebilir ve sen yokken de dünyaya dönebilir. Birlikte oynamak için giriş yap veya hesap açmadan tek başına başla. Bilgisayarında ya da telefonunda tarayıcıdan ücretsiz oyna.\n\n[Bloklarla inşa edebileceğin diğer oyunlar](/tr/games-like/minecraft)\n\nOpenCraft Evolution bağımsız bir oyundur. Mojang veya Microsoft ile bağlantısı yoktur ve bu şirketlerden resmî destek almaz.\n\nKendi kodumuzu MIT lisansıyla yayımlıyoruz. Diğer lisansları Ayarlar → Katkıda Bulunanlar bölümünde bulabilirsin.\nKatkıda bulunanlar Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Minecraft’ı seviyor musun? OpenCraft Evolution’ı hiçbir şey indirmeden tarayıcında ücretsiz oyna. Hesap açmadan tek başına başla veya arkadaşlarını davet et.\n\n**Grafikleri sonuna kadar açsan ne olur?** Pixel ile bir kulübe yap. Biraz yükselt, Voxel ile minik küpleri HD olarak gör. Biraz daha mı? Toon ile vadi, Switch’teki Zelda’yı anımsatıyor. En yüksek ayarda Real’in gün batımı PS5’teki GTA 6 havasını veriyor. İstediğin zaman birinci ve üçüncü şahıs görünümleri arasında geçiş yap. Evin, çantan ve arkadaşların yerinde kalır. Aynı yeri farklı tarzlarda gösteren bir kartpostal paylaş.\n\n**Hayatta Kalma modunda dene.** Pixel ile başla, üç blok kır, iki blok yerleştir ve bir eşya üret. Her adımda yeni bir tarz keşfet. İstersen en baştan dilediğin tarzı da seçebilirsin.\n\nHava kararmadan çatıyı bitirebilecek misin? Odun topla, bir kazma yap ve meşale ışığında ilk elmasını aramaya çık. Kampa dönünce havuç ek, balık tut veya bir kurt evcilleştir. Hayatta Kalma modunda dört kadim feneri koruyan fırtınalarla yüzleş. Yaratıcı modda ise uçarak dilediğin bloklarla inşa et.\n\n**Arkadaşlarını çağır.** PlayDrop’ta en fazla üç arkadaşınla grup kur ya da bağlantı veya oda kodu paylaş. Ortak bir dünyada sekiz kişi birlikte inşa edebilir. Herkes kendi tarzını seçebilir ve sen yokken de dünyaya dönebilir. Birlikte oynamak için giriş yap veya hesap açmadan tek başına başla. Bilgisayarında ya da telefonunda tarayıcıdan ücretsiz oyna.\n\n[Bloklarla inşa edebileceğin diğer oyunlar](/tr/games-like/minecraft)\n\nOpenCraft Evolution bağımsız bir oyundur. Mojang veya Microsoft ile bağlantısı yoktur ve bu şirketlerden resmî destek almaz.\n\nKendi kodumuzu MIT lisansıyla yayımlıyoruz. Diğer lisansları Ayarlar → Katkıda Bulunanlar bölümünde bulabilirsin.\nKatkıda bulunanlar Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "WASD ile hareket et ve fareyle etrafa bak. Sol tıkla kaz, sağ tıkla kullan veya yerleştir. Boşluk ile zıpla, E ile çantayı, B ile tarifleri, V ile tarz menüsünü aç. F1–F4 ile tarzı, N ile kamerayı değiştir. Dokunmatik ekranda yürümek için solda, bakmak için sağda kaydır. Kullanmak için dokun, kazmak için basılı tut ve tarz değiştirmek için fırçaya dokun. Oyun kumandası da kullanabilirsin.",
-          "searchTitle": "OpenCraft Evolution – Ücretsiz Blok İnşa Oyunu",
-          "searchDescription": "OpenCraft Evolution’ı indirmeden tarayıcında ücretsiz oyna. En fazla sekiz kişilik bir grupla maden kaz, alet üret ve hayatta kal. Aynı dünyada piksellerden gerçekçi ışığa geç.",
-          "releaseNotes": "Yeni misin? Hayatta Kalma’da Voxel için 3 blok kır, Toon için 2 blok yerleştir, Real için bir eşya üret veya bir yaratığı yen. Rehber isteğe bağlı. Vuruşlar görünür, dokunmatik kontrol daha iyi. Çakışan kayıtları seçebilirsin.",
+          "searchTitle": "OpenCraft Evolution – Ücretsiz İnşa ve Hayatta Kalma Oyunu",
+          "searchDescription": "İndirmeden tarayıcıda ücretsiz oyna. Elmas çıkar, kulübe inşa et ve 8 kişilik bir grupta hayatta kal. Aynı dünyada dört grafik tarzını dene.",
+          "releaseNotes": "Real stilinde eline bir meşale alıp mağaraya gir. Arkadaşın kapıyı açtığında ışığın kayalardan nasıl yansıdığını izle. Birinci şahıs görünümünde parmaklar artık aletin sapını kavrıyor. Dünyalar daha hızlı yükleniyor.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Voxel’de hasat zamanı",
-                "alt": "Kırmızı ambara giden yol boyunca buğday ve havuç sıraları uzanıyor. Fenerli çitin yanında inekler, tavuklar ve bir domuz var."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "Kulübede gece",
-                "alt": "İki zombi ve bir iskelet karanlıkta yaklaşırken bir oyuncu demir kılıcıyla ahşap evi koruyor."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Üç arkadaş, bir ev",
-                "alt": "Toon tarzında göl kıyısındaki kulübenin önünde üç arkadaş ve kurtları. Biri el sallıyor, biri zıplıyor, diğeri kılıç tutuyor."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Ateş ışığında elmaslar",
@@ -976,16 +1281,51 @@
                 "alt": "Göl evinin kapısını iki meşale aydınlatıyor. Nişangâh yarım kalan duvara dönük, bloklar alt çubukta görünüyor."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Üç arkadaş, bir ev",
+                "alt": "Toon tarzında göl kıyısındaki kulübenin önünde üç arkadaş ve kurtları. Biri el sallıyor, biri zıplıyor, diğeri kılıç tutuyor."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "Kulübede gece",
+                "alt": "İki zombi ve bir iskelet karanlıkta yaklaşırken bir oyuncu demir kılıcıyla ahşap evi koruyor."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "At sırtında göle doğru",
                 "alt": "Real’de kahverengi bir ata binen oyuncu, zirvesi karlı ve yamaçları ormanlık bir dağın eteğindeki çayırdan geçiyor."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Voxel’de hasat zamanı",
+                "alt": "Kırmızı ambara giden yol boyunca buğday ve havuç sıraları uzanıyor. Fenerli çitin yanında inekler, tavuklar ve bir domuz var."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Ateş ışığında elmaslar",
+                "alt": "Real’de birinci şahıs görünümünde bir meşale, kazmayla lav arasındaki elmas damarını aydınlatıyor."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Pixel’de tahta tahta inşa et",
+                "alt": "Göl evinin kapısını iki meşale aydınlatıyor. Nişangâh yarım kalan duvara dönük, bloklar alt çubukta görünüyor."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Üç arkadaş, bir ev",
+                "alt": "Toon tarzında göl kıyısındaki kulübenin önünde üç arkadaş ve kurtları. Biri el sallıyor, biri zıplıyor, diğeri kılıç tutuyor."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "Elmas peşinde",
                 "alt": "Karanlık bir mağarada turuncu ceketli bir madenci, mor kristallerin altındaki turkuaz cevhere kazmayla vuruyor."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "At sırtında göle doğru",
+                "alt": "Real’de kahverengi bir ata binen oyuncu, zirvesi karlı ve yamaçları ormanlık bir dağın eteğindeki çayırdan geçiyor."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -998,28 +1338,13 @@
         "th": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "สร้างโลกฟรีในเบราว์เซอร์ ไม่ต้องดาวน์โหลด โลกเดียว สี่สไตล์",
-          "description": "ชอบ Minecraft ไหม? เล่น OpenCraft Evolution ฟรีในเบราว์เซอร์ได้เลย ไม่ต้องดาวน์โหลด จะเริ่มเล่นคนเดียวโดยไม่ต้องสมัครบัญชีหรือชวนเพื่อนมาก็ได้\n\n**ถ้าปรับกราฟิกขึ้นไปเรื่อย ๆ จะเป็นยังไง?** เริ่มจากสร้างกระท่อมใน Pixel ขยับขึ้นนิดเดียวก็เห็นลูกบาศก์เล็ก ๆ แบบ HD ใน Voxel พอปรับขึ้นอีก หุบเขาใน Toon ก็ให้บรรยากาศเหมือน Zelda บน Switch แล้วถ้าปรับสุดล่ะ? พระอาทิตย์ตกใน Real ทำให้นึกถึง GTA 6 บน PS5 สลับมุมมองบุคคลที่หนึ่งและสามได้ทุกเมื่อ บ้าน กระเป๋า และเพื่อนยังอยู่ที่เดิม แชร์โปสการ์ดที่รวมภาพสถานที่เดียวกันในหลายสไตล์ไว้ในใบเดียว\n\nคุณจะมุงหลังคาทันก่อนมืดไหม ลองเก็บไม้ ทำอีเต้อ แล้วตามแสงคบไฟลงไปหาเพชรเม็ดแรก พอกลับถึงค่ายก็ปลูกแครอต ตกปลา หรือฝึกหมาป่าให้เชื่อง ในโหมดเอาชีวิตรอด คุณจะได้ฝ่าพายุที่คอยปกป้องประภาคารโบราณทั้งสี่ ส่วนโหมดสร้างสรรค์ให้คุณบินและใช้บล็อกทุกชนิดได้อย่างอิสระ\n\n**ชวนเพื่อนมาเล่น** ชวนเพื่อนสูงสุด 3 คนเข้าปาร์ตี้บน PlayDrop หรือส่งลิงก์หรือรหัสห้องให้เพื่อน สร้างโลกด้วยกันได้สูงสุด 8 คน แต่ละคนเลือกสไตล์ภาพของตัวเองได้ เพื่อนกลับมาเล่นต่อได้แม้คุณจะไม่อยู่ เข้าสู่ระบบเพื่อเล่นด้วยกัน หรือเล่นคนเดียวโดยไม่ต้องมีบัญชี เล่นฟรีบนเบราว์เซอร์ทั้งคอมพิวเตอร์และมือถือ\n\n[เกมสร้างโลกด้วยบล็อกอื่น ๆ](/th/games-like/minecraft)\n\nOpenCraft Evolution เป็นเกมอิสระที่ไม่มีส่วนเกี่ยวข้องกับ Mojang หรือ Microsoft และไม่ได้รับการรับรองจากทั้งสองบริษัท\n\nเราเปิดเผยโค้ดที่เราเขียนภายใต้สัญญาอนุญาต MIT ดูสัญญาอนุญาตของสื่อต่าง ๆ ได้ที่การตั้งค่า → เครดิต\nผลงานโดย Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "ชอบ Minecraft ไหม? เล่น OpenCraft Evolution ฟรีในเบราว์เซอร์ได้เลย ไม่ต้องดาวน์โหลด จะเริ่มเล่นคนเดียวโดยไม่ต้องสมัครบัญชีหรือชวนเพื่อนมาก็ได้\n\n**ถ้าปรับกราฟิกขึ้นไปเรื่อย ๆ จะเป็นยังไง?** เริ่มจากสร้างกระท่อมใน Pixel ขยับขึ้นนิดเดียวก็เห็นลูกบาศก์เล็ก ๆ แบบ HD ใน Voxel พอปรับขึ้นอีก หุบเขาใน Toon ก็ให้บรรยากาศเหมือน Zelda บน Switch แล้วถ้าปรับสุดล่ะ? พระอาทิตย์ตกใน Real ทำให้นึกถึง GTA 6 บน PS5 สลับมุมมองบุคคลที่หนึ่งและสามได้ทุกเมื่อ บ้าน กระเป๋า และเพื่อนยังอยู่ที่เดิม แชร์โปสการ์ดที่รวมภาพสถานที่เดียวกันในหลายสไตล์ไว้ในใบเดียว\n\n**ลองในโหมดเอาชีวิตรอด** เริ่มด้วย Pixel ทุบบล็อก 3 ก้อน วาง 2 ก้อน แล้วคราฟต์ของสักชิ้น แต่ละขั้นจะเผยสไตล์ใหม่ จะเลือกสไตล์ที่ชอบตั้งแต่ต้นเลยก็ได้\n\nคุณจะมุงหลังคาทันก่อนมืดไหม ลองเก็บไม้ ทำอีเต้อ แล้วตามแสงคบไฟลงไปหาเพชรเม็ดแรก พอกลับถึงค่ายก็ปลูกแครอต ตกปลา หรือฝึกหมาป่าให้เชื่อง ในโหมดเอาชีวิตรอด คุณจะได้ฝ่าพายุที่คอยปกป้องประภาคารโบราณทั้งสี่ ส่วนโหมดสร้างสรรค์ให้คุณบินและใช้บล็อกทุกชนิดได้อย่างอิสระ\n\n**ชวนเพื่อนมาเล่น** ชวนเพื่อนสูงสุด 3 คนเข้าปาร์ตี้บน PlayDrop หรือส่งลิงก์หรือรหัสห้องให้เพื่อน สร้างโลกด้วยกันได้สูงสุด 8 คน แต่ละคนเลือกสไตล์ภาพของตัวเองได้ เพื่อนกลับมาเล่นต่อได้แม้คุณจะไม่อยู่ เข้าสู่ระบบเพื่อเล่นด้วยกัน หรือเล่นคนเดียวโดยไม่ต้องมีบัญชี เล่นฟรีบนเบราว์เซอร์ทั้งคอมพิวเตอร์และมือถือ\n\n[เกมสร้างโลกด้วยบล็อกอื่น ๆ](/th/games-like/minecraft)\n\nOpenCraft Evolution เป็นเกมอิสระที่ไม่มีส่วนเกี่ยวข้องกับ Mojang หรือ Microsoft และไม่ได้รับการรับรองจากทั้งสองบริษัท\n\nเราเปิดเผยโค้ดที่เราเขียนภายใต้สัญญาอนุญาต MIT ดูสัญญาอนุญาตของสื่อต่าง ๆ ได้ที่การตั้งค่า → เครดิต\nผลงานโดย Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "กด WASD เพื่อเดิน ใช้เมาส์มองรอบตัว คลิกซ้ายเพื่อขุด คลิกขวาเพื่อใช้หรือวางบล็อก กดเว้นวรรคเพื่อกระโดด E เปิดกระเป๋า B ดูสูตร V เปิดเมนูภาพ F1–F4 เปลี่ยนสไตล์ และ N เปลี่ยนมุมกล้อง บนจอสัมผัสให้ลากฝั่งซ้ายเพื่อเดินและฝั่งขวาเพื่อมอง แตะเพื่อใช้ กดค้างเพื่อขุด และแตะพู่กันเพื่อเปลี่ยนสไตล์ เล่นด้วยจอยเกมได้ด้วย",
-          "searchTitle": "OpenCraft Evolution – เกมสร้างโลกด้วยบล็อกออนไลน์ฟรี",
-          "searchDescription": "เล่น OpenCraft Evolution ฟรีในเบราว์เซอร์โดยไม่ต้องดาวน์โหลด ขุดแร่ สร้างเครื่องมือ และเอาชีวิตรอดด้วยกันได้สูงสุด 8 คน สลับจากพิกเซลเป็นแสงสมจริงในโลกเดิม",
-          "releaseNotes": "ผู้เล่นใหม่ข้ามคำแนะนำได้ ในโหมดเอาชีวิตรอด ทุบ 3 บล็อกเพื่อปลดล็อก Voxel วาง 2 บล็อกเพื่อปลดล็อก Toon แล้วสร้างของหรือปราบสิ่งมีชีวิตเพื่อปลดล็อก Real เห็นจุดที่โจมตีโดน ควบคุมแบบสัมผัสได้ดีขึ้น เลือกไฟล์เซฟได้เมื่อข้อมูลขัดแย้งกัน",
+          "searchTitle": "OpenCraft Evolution – เกมสร้างบ้านและเอาชีวิตรอดออนไลน์ฟรี",
+          "searchDescription": "เล่นฟรีบนเบราว์เซอร์โดยไม่ต้องดาวน์โหลด ขุดเพชร สร้างบ้าน และเอาชีวิตรอดด้วยกันได้สูงสุด 8 คน สลับกราฟิกได้ 4 แบบในโลกเดิม",
+          "releaseNotes": "ลองถือคบไฟเข้าไปในถ้ำด้วยภาพแบบ Real แล้วดูแสงสะท้อนบนผนังหินเมื่อเพื่อนเปิดประตู ในมุมมองบุคคลที่หนึ่งจะเห็นนิ้วมือกำด้ามเครื่องมือแล้ว และโลกก็โหลดเร็วขึ้นด้วย",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "วันเก็บเกี่ยวใน Voxel",
-                "alt": "ข้าวสาลีและแครอตขึ้นเป็นแนวตามทางไปโรงนาสีแดง มีวัว ไก่ และหมูอยู่ใกล้รั้วที่แขวนโคมไฟ"
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "ค่ำคืนหน้ากระท่อม",
-                "alt": "ผู้เล่นถือดาบเหล็กเฝ้าบ้านไม้ขณะที่ซอมบี้สองตัวกับโครงกระดูกหนึ่งตัวเดินเข้ามาในความมืด"
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "เพื่อนสามคนกับบ้านหนึ่งหลัง",
-                "alt": "เพื่อนสามคนกับหมาป่าหน้ากระท่อมริมทะเลสาบในโหมด Toon คนหนึ่งโบกมือ อีกคนกระโดด ส่วนคนที่สามถือดาบ"
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "เพชรใต้แสงไฟ",
@@ -1031,16 +1356,51 @@
                 "alt": "คบไฟสองดวงส่องประตูบ้านริมทะเลสาบ เป้าเล็งอยู่บนผนังที่ยังสร้างไม่เสร็จ มีบล็อกเรียงในแถบด้านล่าง"
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "เพื่อนสามคนกับบ้านหนึ่งหลัง",
+                "alt": "เพื่อนสามคนกับหมาป่าหน้ากระท่อมริมทะเลสาบในโหมด Toon คนหนึ่งโบกมือ อีกคนกระโดด ส่วนคนที่สามถือดาบ"
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "ค่ำคืนหน้ากระท่อม",
+                "alt": "ผู้เล่นถือดาบเหล็กเฝ้าบ้านไม้ขณะที่ซอมบี้สองตัวกับโครงกระดูกหนึ่งตัวเดินเข้ามาในความมืด"
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "ขี่ม้าไปทะเลสาบ",
                 "alt": "ใน Real ผู้เล่นขี่ม้าสีน้ำตาลข้ามทุ่งหญ้าที่เชิงเขาซึ่งมีป่าไม้และหิมะปกคลุมยอดเขา"
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "วันเก็บเกี่ยวใน Voxel",
+                "alt": "ข้าวสาลีและแครอตขึ้นเป็นแนวตามทางไปโรงนาสีแดง มีวัว ไก่ และหมูอยู่ใกล้รั้วที่แขวนโคมไฟ"
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "เพชรใต้แสงไฟ",
+                "alt": "ในมุมมองบุคคลที่หนึ่งของ Real คบไฟส่องให้เห็นสายแร่เพชรระหว่างอีเต้อกับลาวา"
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "วางไม้ทีละแผ่นใน Pixel",
+                "alt": "คบไฟสองดวงส่องประตูบ้านริมทะเลสาบ เป้าเล็งอยู่บนผนังที่ยังสร้างไม่เสร็จ มีบล็อกเรียงในแถบด้านล่าง"
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "เพื่อนสามคนกับบ้านหนึ่งหลัง",
+                "alt": "เพื่อนสามคนกับหมาป่าหน้ากระท่อมริมทะเลสาบในโหมด Toon คนหนึ่งโบกมือ อีกคนกระโดด ส่วนคนที่สามถือดาบ"
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "ออกตามหาเพชร",
                 "alt": "ในถ้ำมืด คนขุดแร่สวมเสื้อคลุมสีส้มกำลังเหวี่ยงอีเต้อใส่แร่สีเขียวอมฟ้าใต้ผลึกสีม่วง"
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "ขี่ม้าไปทะเลสาบ",
+                "alt": "ใน Real ผู้เล่นขี่ม้าสีน้ำตาลข้ามทุ่งหญ้าที่เชิงเขาซึ่งมีป่าไม้และหิมะปกคลุมยอดเขา"
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -1053,28 +1413,13 @@
         "vi": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "Miễn phí trên trình duyệt, không cần tải về. Bốn phong cách.",
-          "description": "Thích Minecraft? Chơi OpenCraft Evolution miễn phí ngay trên trình duyệt, không cần tải về. Bắt đầu chơi một mình không cần tài khoản hoặc rủ bạn bè cùng chơi.\n\n**Nếu cứ tăng đồ họa lên thì sao?** Dựng một căn nhà gỗ trong Pixel. Tăng nhẹ là thấy từng khối nhỏ sắc nét chuẩn HD trong Voxel. Tăng thêm nữa? Thung lũng trong Toon gợi nhớ đến Zelda trên Switch. Kéo hết cỡ, hoàng hôn trong Real mang phong vị GTA 6 trên PS5. Đổi giữa góc nhìn thứ nhất và thứ ba bất cứ lúc nào. Ngôi nhà, ba lô và bạn bè vẫn ở nguyên chỗ cũ. Hãy chia sẻ một tấm bưu thiếp có cùng khung cảnh trong nhiều phong cách.\n\nBạn có kịp lợp mái trước khi trời tối? Hãy gom gỗ, chế tạo cuốc chim rồi cầm đuốc xuống hang tìm viên kim cương đầu tiên. Về trại, bạn có thể trồng cà rốt, câu cá hoặc thuần hóa sói. Trong chế độ Sinh tồn, hãy vượt qua những cơn bão canh giữ bốn ngọn hải đăng cổ. Ở chế độ Sáng tạo, bạn có thể bay và xây dựng với mọi loại khối.\n\n**Rủ bạn bè cùng chơi.** Tạo nhóm trên PlayDrop với tối đa ba người bạn hoặc chia sẻ liên kết hay mã phòng. Tối đa tám người có thể xây dựng trong một thế giới chung. Mỗi người chọn kiểu đồ họa riêng và bạn bè có thể quay lại khi bạn vắng mặt. Đăng nhập để chơi cùng nhau hoặc chơi một mình mà không cần tài khoản. Chơi miễn phí trên trình duyệt máy tính và điện thoại.\n\n[Thêm trò chơi xây dựng bằng khối](/vi/games-like/minecraft)\n\nOpenCraft Evolution là trò chơi độc lập, không liên kết với Mojang hay Microsoft và không được hai công ty này bảo trợ.\n\nMã nguồn do chúng tôi viết được phát hành theo giấy phép MIT. Xem giấy phép tài nguyên trong Cài đặt → Đội ngũ thực hiện.\nCó sử dụng tác phẩm của Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "Thích Minecraft? Chơi OpenCraft Evolution miễn phí ngay trên trình duyệt, không cần tải về. Bắt đầu chơi một mình không cần tài khoản hoặc rủ bạn bè cùng chơi.\n\n**Nếu cứ tăng đồ họa lên thì sao?** Dựng một căn nhà gỗ trong Pixel. Tăng nhẹ là thấy từng khối nhỏ sắc nét chuẩn HD trong Voxel. Tăng thêm nữa? Thung lũng trong Toon gợi nhớ đến Zelda trên Switch. Kéo hết cỡ, hoàng hôn trong Real mang phong vị GTA 6 trên PS5. Đổi giữa góc nhìn thứ nhất và thứ ba bất cứ lúc nào. Ngôi nhà, ba lô và bạn bè vẫn ở nguyên chỗ cũ. Hãy chia sẻ một tấm bưu thiếp có cùng khung cảnh trong nhiều phong cách.\n\n**Thử sức trong chế độ Sinh tồn.** Bắt đầu với Pixel, phá ba khối, đặt hai khối rồi chế tạo một món đồ. Mỗi bước hé lộ một phong cách mới. Bạn cũng có thể chọn ngay kiểu mình thích từ đầu.\n\nBạn có kịp lợp mái trước khi trời tối? Hãy gom gỗ, chế tạo cuốc chim rồi cầm đuốc xuống hang tìm viên kim cương đầu tiên. Về trại, bạn có thể trồng cà rốt, câu cá hoặc thuần hóa sói. Trong chế độ Sinh tồn, hãy vượt qua những cơn bão canh giữ bốn ngọn hải đăng cổ. Ở chế độ Sáng tạo, bạn có thể bay và xây dựng với mọi loại khối.\n\n**Rủ bạn bè cùng chơi.** Tạo nhóm trên PlayDrop với tối đa ba người bạn hoặc chia sẻ liên kết hay mã phòng. Tối đa tám người có thể xây dựng trong một thế giới chung. Mỗi người chọn kiểu đồ họa riêng và bạn bè có thể quay lại khi bạn vắng mặt. Đăng nhập để chơi cùng nhau hoặc chơi một mình mà không cần tài khoản. Chơi miễn phí trên trình duyệt máy tính và điện thoại.\n\n[Thêm trò chơi xây dựng bằng khối](/vi/games-like/minecraft)\n\nOpenCraft Evolution là trò chơi độc lập, không liên kết với Mojang hay Microsoft và không được hai công ty này bảo trợ.\n\nMã nguồn do chúng tôi viết được phát hành theo giấy phép MIT. Xem giấy phép tài nguyên trong Cài đặt → Đội ngũ thực hiện.\nCó sử dụng tác phẩm của Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "Dùng WASD để di chuyển và chuột để nhìn quanh. Nhấp trái để đào, nhấp phải để dùng hoặc đặt khối. Nhấn phím cách để nhảy, E để mở ba lô, B để xem công thức, V để mở menu đồ họa, F1–F4 để đổi phong cách và N để đổi góc nhìn. Trên màn hình cảm ứng, vuốt bên trái để đi và bên phải để nhìn. Chạm để dùng, nhấn giữ để đào và chạm vào cọ để đổi phong cách. Bạn cũng có thể dùng tay cầm.",
-          "searchTitle": "OpenCraft Evolution – Game xây dựng miễn phí trực tuyến",
-          "searchDescription": "Chơi OpenCraft Evolution miễn phí trên trình duyệt, không cần tải về. Đào quặng, chế tạo công cụ và sinh tồn theo nhóm tối đa 8 người. Đổi từ đồ họa điểm ảnh sang ánh sáng chân thực ngay trong cùng thế giới.",
-          "releaseNotes": "Mới chơi? Trong chế độ Sinh tồn, phá 3 khối để mở Voxel, đặt 2 khối để mở Toon, rồi chế tạo đồ hoặc hạ sinh vật để mở Real. Có thể bỏ qua hướng dẫn. Đòn đánh hiện điểm trúng, cảm ứng tốt hơn và có thể chọn bản lưu khi xung đột.",
+          "searchTitle": "OpenCraft Evolution – Game xây dựng và sinh tồn miễn phí",
+          "searchDescription": "Chơi miễn phí trên trình duyệt, không cần tải về. Đào kim cương, xây nhà và sinh tồn theo nhóm tối đa 8 người. Một thế giới, bốn kiểu đồ họa.",
+          "releaseNotes": "Cầm đuốc vào hang ở chế độ Real và ngắm ánh sáng phản chiếu trên vách đá khi bạn cùng chơi mở cửa. Ở góc nhìn thứ nhất, các ngón tay giờ đã ôm lấy cán dụng cụ. Thế giới cũng tải nhanh hơn.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "Ngày thu hoạch trong Voxel",
-                "alt": "Lúa mì và cà rốt mọc thành hàng dọc lối vào nhà kho đỏ. Bò, gà và lợn tụ tập bên hàng rào treo đèn."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "Đêm bên căn nhà gỗ",
-                "alt": "Người chơi cầm kiếm sắt bảo vệ căn nhà gỗ khi hai thây ma và một bộ xương tiến đến trong bóng tối."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "Ba người bạn và một mái nhà",
-                "alt": "Ba người bạn cùng chú sói bên căn nhà gỗ ven hồ trong Toon. Một người vẫy tay, một người nhảy lên, người còn lại cầm kiếm."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "Kim cương dưới ánh lửa",
@@ -1086,16 +1431,51 @@
                 "alt": "Hai ngọn đuốc soi cửa nhà ven hồ. Tâm ngắm hướng vào bức tường đang xây dở, các khối nằm trên thanh công cụ bên dưới."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "Ba người bạn và một mái nhà",
+                "alt": "Ba người bạn cùng chú sói bên căn nhà gỗ ven hồ trong Toon. Một người vẫy tay, một người nhảy lên, người còn lại cầm kiếm."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "Đêm bên căn nhà gỗ",
+                "alt": "Người chơi cầm kiếm sắt bảo vệ căn nhà gỗ khi hai thây ma và một bộ xương tiến đến trong bóng tối."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "Cưỡi ngựa ra hồ",
                 "alt": "Trong Real, người cưỡi ngựa nâu băng qua đồng cỏ dưới chân ngọn núi phủ rừng có đỉnh trắng tuyết."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "Ngày thu hoạch trong Voxel",
+                "alt": "Lúa mì và cà rốt mọc thành hàng dọc lối vào nhà kho đỏ. Bò, gà và lợn tụ tập bên hàng rào treo đèn."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "Kim cương dưới ánh lửa",
+                "alt": "Ở góc nhìn thứ nhất trong Real, ngọn đuốc soi sáng mạch kim cương giữa cuốc chim và dòng dung nham."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "Từng tấm ván trong Pixel",
+                "alt": "Hai ngọn đuốc soi cửa nhà ven hồ. Tâm ngắm hướng vào bức tường đang xây dở, các khối nằm trên thanh công cụ bên dưới."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "Ba người bạn và một mái nhà",
+                "alt": "Ba người bạn cùng chú sói bên căn nhà gỗ ven hồ trong Toon. Một người vẫy tay, một người nhảy lên, người còn lại cầm kiếm."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "Tìm kim cương",
                 "alt": "Trong hang tối, người thợ mỏ mặc áo cam vung cuốc chim vào quặng xanh ngọc dưới những cụm pha lê tím."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "Cưỡi ngựa ra hồ",
+                "alt": "Trong Real, người cưỡi ngựa nâu băng qua đồng cỏ dưới chân ngọn núi phủ rừng có đỉnh trắng tuyết."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",
@@ -1108,28 +1488,13 @@
         "ar": {
           "displayName": "OpenCraft Evolution",
           "subtitle": "ابنِ مجانًا في المتصفح من دون تنزيل. عالم واحد بأربعة أنماط.",
-          "description": "تحب Minecraft؟ العب OpenCraft Evolution مجانًا في المتصفح من دون تنزيل. ابدأ بمفردك من دون حساب أو ادعُ أصدقاءك.\n\n**ماذا لو رفعت جودة الرسوم إلى أقصى حد؟** ابنِ كوخًا في Pixel. ارفعها قليلًا لتظهر المكعبات الصغيرة بدقة HD في Voxel. هل تريد المزيد؟ يمنح Toon الوادي أجواء Zelda على Switch. وعند أقصى درجة، يذكّرك غروب الشمس في Real بأجواء GTA 6 على PS5. بدّل بين منظور الشخص الأول والثالث متى شئت. سيبقى منزلك وحقيبتك وأصدقاؤك في أماكنهم. شارك بطاقة بريدية تعرض المكان نفسه بأكثر من نمط.\n\nهل ستنتهي من بناء السقف قبل حلول الظلام؟ اجمع الخشب واصنع معولًا ثم انزل على ضوء المشاعل بحثًا عن أول ألماسة. وعند العودة إلى المخيم، ازرع الجزر أو اصطد السمك أو روّض ذئبًا. في وضع البقاء، واجه العواصف التي تحرس أربع منارات قديمة. وفي الوضع الإبداعي، حلّق في السماء وابنِ ما تشاء بكل المكعبات المتاحة.\n\n**ادعُ أصدقاءك.** كوّن مجموعة على PlayDrop مع ثلاثة أصدقاء كحد أقصى أو شارك رابطًا أو رمز الغرفة. يمكن لما يصل إلى ثمانية لاعبين البناء معًا في عالم مشترك. يختار كل لاعب نمطه المفضل ويستطيع أصدقاؤك العودة حتى في غيابك. سجّل الدخول للعب مع الآخرين أو ابدأ بمفردك من دون حساب. العب مجانًا في متصفح الكمبيوتر أو الهاتف.\n\n[المزيد من ألعاب البناء بالمكعبات](/ar/games-like/minecraft)\n\nOpenCraft Evolution لعبة مستقلة لا ترتبط بشركتَي Mojang وMicrosoft ولا تحظى بتأييد رسمي منهما.\n\nنُتيح الشيفرة التي كتبناها بموجب ترخيص MIT. تجد تراخيص المواد في قسم المساهمون ضمن الإعدادات.\nتشمل اللعبة أعمالًا من Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
+          "description": "تحب Minecraft؟ العب OpenCraft Evolution مجانًا في المتصفح من دون تنزيل. ابدأ بمفردك من دون حساب أو ادعُ أصدقاءك.\n\n**ماذا لو رفعت جودة الرسوم إلى أقصى حد؟** ابنِ كوخًا في Pixel. ارفعها قليلًا لتظهر المكعبات الصغيرة بدقة HD في Voxel. هل تريد المزيد؟ يمنح Toon الوادي أجواء Zelda على Switch. وعند أقصى درجة، يذكّرك غروب الشمس في Real بأجواء GTA 6 على PS5. بدّل بين منظور الشخص الأول والثالث متى شئت. سيبقى منزلك وحقيبتك وأصدقاؤك في أماكنهم. شارك بطاقة بريدية تعرض المكان نفسه بأكثر من نمط.\n\n**جرّب وضع البقاء.** ابدأ بنمط Pixel، واكسر ثلاث كتل، ثم ضع كتلتين واصنع شيئًا. مع كل خطوة تكتشف نمطًا جديدًا. ويمكنك أيضًا اختيار أي نمط من البداية.\n\nهل ستنتهي من بناء السقف قبل حلول الظلام؟ اجمع الخشب واصنع معولًا ثم انزل على ضوء المشاعل بحثًا عن أول ألماسة. وعند العودة إلى المخيم، ازرع الجزر أو اصطد السمك أو روّض ذئبًا. في وضع البقاء، واجه العواصف التي تحرس أربع منارات قديمة. وفي الوضع الإبداعي، حلّق في السماء وابنِ ما تشاء بكل المكعبات المتاحة.\n\n**ادعُ أصدقاءك.** كوّن مجموعة على PlayDrop مع ثلاثة أصدقاء كحد أقصى أو شارك رابطًا أو رمز الغرفة. يمكن لما يصل إلى ثمانية لاعبين البناء معًا في عالم مشترك. يختار كل لاعب نمطه المفضل ويستطيع أصدقاؤك العودة حتى في غيابك. سجّل الدخول للعب مع الآخرين أو ابدأ بمفردك من دون حساب. العب مجانًا في متصفح الكمبيوتر أو الهاتف.\n\n[المزيد من ألعاب البناء بالمكعبات](/ar/games-like/minecraft)\n\nOpenCraft Evolution لعبة مستقلة لا ترتبط بشركتَي Mojang وMicrosoft ولا تحظى بتأييد رسمي منهما.\n\nنُتيح الشيفرة التي كتبناها بموجب ترخيص MIT. تجد تراخيص المواد في قسم المساهمون ضمن الإعدادات.\nتشمل اللعبة أعمالًا من Elvaerwyn & Mindfront (CC-BY), HUTUBS (CC-BY 4.0), NVIDIA SOMA-X & Google GNM (Apache 2.0).",
           "controls": "تحرّك بمفاتيح WASD وانظر حولك بالفأرة. انقر بالزر الأيسر للحفر وبالأيمن للاستخدام أو وضع المكعبات. اقفز بزر المسافة، وافتح الحقيبة بزر E والوصفات بزر B وقائمة الأنماط بزر V. بدّل النمط بالمفاتيح من F1 إلى F4 والمنظور بزر N. على شاشة اللمس، اسحب في الجانب الأيسر للتحرك والأيمن للنظر. المس للاستخدام واضغط مطولًا للحفر والمس الفرشاة لتغيير النمط. يمكنك أيضًا استخدام يد تحكم.",
-          "searchTitle": "OpenCraft Evolution – لعبة بناء بالمكعبات مجانًا",
-          "searchDescription": "العب OpenCraft Evolution مجانًا في المتصفح من دون تنزيل. استخرج المعادن واصنع الأدوات وحاول البقاء مع مجموعة تصل إلى ثمانية لاعبين. انتقل من البكسلات إلى الإضاءة الواقعية في العالم نفسه.",
-          "releaseNotes": "هل أنت لاعب جديد؟ في وضع البقاء اكسر 3 مكعبات لفتح Voxel وضع مكعبين لفتح Toon ثم اصنع غرضًا أو اهزم مخلوقًا لفتح Real. الدليل اختياري. تظهر مواضع الضربات وتحسّن التحكم باللمس ويمكن الاختيار بين ملفات الحفظ المتعارضة.",
+          "searchTitle": "OpenCraft Evolution – لعبة بناء وبقاء مجانية على الإنترنت",
+          "searchDescription": "العب مجانًا في المتصفح دون تنزيل. نقّب عن الألماس وابنِ كوخًا وحاول البقاء مع فريق يضم حتى 8 لاعبين. بدّل بين أربعة أنماط رسومية في العالم نفسه.",
+          "releaseNotes": "ادخل كهفًا ومعك شعلة في نمط Real. شاهد كيف ينعكس الضوء على الصخور حين يفتح صديقك الباب. في منظور الشخص الأول تلتف الأصابع الآن حول مقبض الأداة. وأصبح تحميل العوالم أسرع.",
           "listing": {
             "screenshotsLandscape": [
-              {
-                "path": "listing/screenshots/farm-landscape.png",
-                "title": "يوم الحصاد في Voxel",
-                "alt": "تصطف سنابل القمح ونباتات الجزر على الطريق إلى الحظيرة الحمراء، وتتجمع أبقار ودجاج وخنزير قرب سياج تضيئه الفوانيس."
-              },
-              {
-                "path": "listing/screenshots/voxel-landscape.png",
-                "title": "ليلة أمام الكوخ",
-                "alt": "يحرس لاعب المنزل الخشبي بسيف حديدي فيما يقترب اثنان من الزومبي وهيكل عظمي في الظلام."
-              },
-              {
-                "path": "listing/screenshots/toon-landscape.png",
-                "title": "ثلاثة أصدقاء ومنزل واحد",
-                "alt": "ثلاثة أصدقاء وذئبهم أمام كوخ على ضفاف البحيرة في نمط Toon. تلوّح صديقة بيدها ويقفز صديق ويحمل الثالث سيفًا."
-              },
               {
                 "path": "listing/screenshots/mine-landscape.png",
                 "title": "ألماس على ضوء النار",
@@ -1141,16 +1506,51 @@
                 "alt": "تضيء شعلتان باب منزل بجوار البحيرة. تظهر علامة التصويب على الجدار غير المكتمل والمكعبات في الشريط السفلي."
               },
               {
+                "path": "listing/screenshots/toon-landscape.png",
+                "title": "ثلاثة أصدقاء ومنزل واحد",
+                "alt": "ثلاثة أصدقاء وذئبهم أمام كوخ على ضفاف البحيرة في نمط Toon. تلوّح صديقة بيدها ويقفز صديق ويحمل الثالث سيفًا."
+              },
+              {
+                "path": "listing/screenshots/voxel-landscape.png",
+                "title": "ليلة أمام الكوخ",
+                "alt": "يحرس لاعب المنزل الخشبي بسيف حديدي فيما يقترب اثنان من الزومبي وهيكل عظمي في الظلام."
+              },
+              {
                 "path": "listing/screenshots/real-landscape.png",
                 "title": "على ظهر الخيل إلى البحيرة",
                 "alt": "يعبر فارس على حصان بني مرجًا عند سفح جبل تكسوه الأشجار وتتوج قمته الثلوج في Real."
+              },
+              {
+                "path": "listing/screenshots/farm-landscape.png",
+                "title": "يوم الحصاد في Voxel",
+                "alt": "تصطف سنابل القمح ونباتات الجزر على الطريق إلى الحظيرة الحمراء، وتتجمع أبقار ودجاج وخنزير قرب سياج تضيئه الفوانيس."
               }
             ],
             "screenshotsPortrait": [
               {
+                "path": "listing/screenshots/mine-portrait.png",
+                "title": "ألماس على ضوء النار",
+                "alt": "من منظور الشخص الأول في Real، تضيء شعلة عرقًا من الألماس بين المعول والحمم البركانية."
+              },
+              {
+                "path": "listing/screenshots/pixel-portrait.png",
+                "title": "لوحًا تلو الآخر في Pixel",
+                "alt": "تضيء شعلتان باب منزل بجوار البحيرة. تظهر علامة التصويب على الجدار غير المكتمل والمكعبات في الشريط السفلي."
+              },
+              {
+                "path": "listing/screenshots/friends-portrait.png",
+                "title": "ثلاثة أصدقاء ومنزل واحد",
+                "alt": "ثلاثة أصدقاء وذئبهم أمام كوخ على ضفاف البحيرة في نمط Toon. تلوّح صديقة بيدها ويقفز صديق ويحمل الثالث سيفًا."
+              },
+              {
                 "path": "listing/screenshots/voxel-portrait.png",
                 "title": "بحثًا عن الألماس",
                 "alt": "يضرب عامل منجم يرتدي سترة برتقالية خامًا فيروزي اللون بمعوله تحت بلورات بنفسجية في كهف مظلم."
+              },
+              {
+                "path": "listing/screenshots/real-portrait.png",
+                "title": "على ظهر الخيل إلى البحيرة",
+                "alt": "يعبر فارس على حصان بني مرجًا عند سفح جبل تكسوه الأشجار وتتوج قمته الثلوج في Real."
               },
               {
                 "path": "listing/screenshots/toon-portrait.png",

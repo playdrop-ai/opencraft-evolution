@@ -53,11 +53,13 @@ const front = (w: { place: N; power: N }, at: N): N => {
   return smoothstep(w.power.w.mul(-0.28), 0, behind).mul(exp(max(behind, 0).div(w.power.w).negate()));
 };
 
-/** vec3 linear: light the waves throw on the surface under this fragment. */
-export const waveLight: N = Fn(() => {
+/** Generate the wave shape once per shader language, even when dozens of actor
+ * materials receive it. All uniforms stay at the call site. */
+const waves = Fn(([place, power, post, strength, world, grain, tint, crestGain]: N[]) => {
+  const great = { place, power }, small = { place: post, power: strength };
   const sum = float(0).toVar(), line = float(0).toVar();
   If(great.power.x.add(great.power.y).add(small.power.x).add(small.power.y).greaterThan(0.001), () => {
-    const at = select(cut.x.greaterThan(0.5), floor(positionWorld.mul(cut.x).add(0.02)).add(0.5).div(max(cut.x, 1)), positionWorld).toVar();
+    const at = select(grain.x.greaterThan(0.5), floor(world.mul(grain.x).add(0.02)).add(0.5).div(max(grain.x, 1)), world).toVar();
     for (const w of [great, small]) {
       const away = at.sub(w.place.xyz).mul(vec3(1, 0.7, 1)).length().toVar(), inside = smoothstep(w.power.w.mul(-0.2), w.power.w, w.place.w.sub(away)), warm = w === great ? 34 : 7;
       const behind = w.place.w.sub(away), thick = w.place.w.mul(0.05).add(0.3);
@@ -65,8 +67,14 @@ export const waveLight: N = Fn(() => {
       sum.addAssign(front(w, at).mul(w.power.x)); sum.addAssign(inside.mul(exp(away.div(-warm))).mul(w.power.y));
     }
   });
-  return warmth.mul(stepped(sum, cut.y).add(line.mul(crest)));
-})();
+  return tint.mul(stepped(sum, grain.y).add(line.mul(crestGain)));
+}).setLayout({ name: "lampWaves", type: "vec3", inputs: [
+  { name: "place", type: "vec4" }, { name: "power", type: "vec4" }, { name: "post", type: "vec4" }, { name: "strength", type: "vec4" },
+  { name: "world", type: "vec3" }, { name: "grain", type: "vec4" }, { name: "tint", type: "vec3" }, { name: "crestGain", type: "float" },
+] });
+
+/** vec3 linear light the waves throw on the surface under this fragment. */
+export const waveLight: N = waves(great.place, great.power, small.place, small.power, positionWorld, cut, warmth, crest);
 
 /** float: metres of the way to a surface `metres` away that a Waylamp's wave has swept clear. */
 export const waveClear = (metres: N): N => {

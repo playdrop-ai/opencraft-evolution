@@ -1,6 +1,6 @@
 /**
  * Records one shot: every style it wants from one and the same run of the simulation, frame by frame, each into a
- * lossless file of its own. Next to the pictures it leaves a sidecar (take.json) with a fingerprint of every frame, and a
+ * file of its own. By default each file is lossless. Next to the pictures it leaves a sidecar (take.json) with a fingerprint of every frame, and a
  * log (log.jsonl) with everything that decided each frame: camera, actors, light and what happened. The land in earshot
  * (land.bin.gz) and the log are all that the sound step needs.
  */
@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import { openBrowser, openGame, reach, servePrint, twice } from "./browser.mjs";
-import { FrameWriter } from "./ff.mjs";
+import { COMPACT, FrameWriter, decodedSha1 } from "./ff.mjs";
 import { hiding, tellHiding } from "./foresee.mjs";
 import { screenFrame } from "./screen.mjs";
 import { FPS } from "./shot.mjs";
@@ -19,10 +19,16 @@ const sha1 = (data) => createHash("sha1").update(data).digest("hex");
 
 /** The pictures of a take on their way to disk, one file for each stream ("pixel", "real", "depth", ...). */
 export class Take {
-  constructor(folder, size) { this.folder = folder; this.size = size; this.streams = new Map(); }
+  constructor(folder, size, compact = false) {
+    this.folder = folder; this.size = size; this.compact = compact; this.streams = new Map();
+  }
   open(key) {
     const file = `${key}.mov`;
-    this.streams.set(key, { file, hashes: [], waiting: [], writer: new FrameWriter({ file: join(this.folder, file), size: this.size, fps: FPS }) });
+    // A depth stream packs numbers into RGB. Even a one-bit change can move
+    // the edge of a wipe. Only ordinary colour pictures may use compression.
+    const compact = this.compact && !/(^|-)depth$/.test(key), path = join(this.folder, file);
+    const writer = new FrameWriter({ file: path, size: this.size, fps: FPS, outputs: compact ? [...COMPACT, path] : undefined });
+    this.streams.set(key, { file, compact, hashes: [], waiting: [], writer });
   }
   /** Takes one frame. A few may wait for ffmpeg while the game already draws the next one. */
   async put(key, frame, pixels) {
@@ -37,7 +43,14 @@ export class Take {
   }
   async end() {
     const streams = {};
-    for (const [key, s] of this.streams) { await Promise.all(s.waiting); streams[key] = { file: s.file, frames: await s.writer.end(), sha1: s.hashes }; }
+    for (const [key, s] of this.streams) {
+      await Promise.all(s.waiting);
+      const frames = await s.writer.end();
+      // Keep raw hashes for comparing game runs. The editor must check the
+      // decoded pictures, which differ from the originals on lossy takes.
+      const codec = s.compact ? { encoding: "compact-rgb", decodedSha1: await decodedSha1(join(this.folder, s.file), frames) } : {};
+      streams[key] = { file: s.file, frames, sha1: s.hashes, ...codec };
+    }
     return streams;
   }
   abort() { for (const s of this.streams.values()) s.writer.child.kill("SIGKILL"); }
@@ -146,10 +159,10 @@ export async function scoutShot(print, shot, { size, only, frames, see, tell = (
  * before them is still played and drawn, or the pictures would differ), lang (the language of the game's words), say (progress), chrome
  * (a browser that is open already and stays open)
  */
-export async function recordShot(print, name, shot, { folder, size, only, from = 0, to = shot.frames, lang, say = () => undefined, chrome = null }) {
+export async function recordShot(print, name, shot, { folder, size, only, compact, from = 0, to = shot.frames, lang, say = () => undefined, chrome = null }) {
   const began = Date.now(), fresh = `${folder}.new`, { draw, keep } = streamsOf(shot, only);
   await rm(fresh, { recursive: true, force: true }); await mkdir(fresh, { recursive: true });
-  const take = new Take(fresh, size), log = [];
+  const take = new Take(fresh, size, compact), log = [];
   const server = await servePrint(print, recorder(take, fresh));
   const browser = chrome ?? await openBrowser();
   let game;

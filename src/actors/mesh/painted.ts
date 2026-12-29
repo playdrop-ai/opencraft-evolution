@@ -133,9 +133,8 @@ const meet = (a: Shape, b: Shape): boolean => {
 
 export function paintedMesh(out: MeshSink, cut: IconCut, painted: readonly Part[], detail: Detail): void {
   const parts = painted.map((p) => p.held ?? p), line = WIDE * Math.min(1, NORMAL / cut.painted!.texel);
-  const coat = COAT[detail], axes = TURNS[cut.turn], high = heights(parts), { texel: t, deep, at: grip, yaw, lies } = cut.painted!, sin = Math.sin(yaw), cos = Math.cos(yaw), wood = substanceId("wood");
-  // An arrow lies along the way it looks (`arrowGroups` in actors/items/tools.ts); whoever holds it raises it. Everything else stands.
-  const turn = (r: number, u: number, o: number): P3 => { const [x, y, z] = axes(r, u, o); return lies ? [x, -z, y] : [x * cos + z * sin, y, z * cos - x * sin]; };
+  const coat = COAT[detail], axes = TURNS[cut.turn], high = heights(parts), { texel: t, deep, at: grip, yaw } = cut.painted!, sin = Math.sin(yaw), cos = Math.cos(yaw), wood = substanceId("wood");
+  const turn = (r: number, u: number, o: number): P3 => { const [x, y, z] = axes(r, u, o); return [x * cos + z * sin, y, z * cos - x * sin]; };
   let bone: Part["bone"], sways: Part["sways"], middle = 0, reach = 1, tip = 0, foot = 1;
   const color = (c: string): void => { const k = ink(c), rgb = (k.r << 16) | (k.g << 8) | k.b; out.coat = { color: () => rgb, trim: null, glow: k.glow / 255, sub: wood, trimSub: 0, last: 0 }; };
   /** A place of the drawing, `z` texels before its middle. Rows of a drawing run down, the thing stands up. */

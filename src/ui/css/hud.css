@@ -178,23 +178,42 @@
   gap: 10px; background: rgb(20 23 30 / .92); border: 0; overflow: hidden;
   box-shadow: 0 2px 0 #0f121995, inset 0 0 0 1px #ffffff25;
 }
-.oc-discover img { width: 100%; height: 52px; object-fit: cover; border-radius: var(--radius-s); }
+.oc-discover .preview { position: relative; height: 52px; overflow: hidden; border-radius: var(--radius-s); }
+.oc-discover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.oc-discover img + img { display: none; }
 .oc-discover .task { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 9px; }
 .oc-ui .oc-discover b { color: var(--accent); font-size: 15px; overflow-wrap: anywhere; }
 .oc-discover .count { color: #fff; font-variant-numeric: tabular-nums; }
 .oc-discover .action { grid-area: 2 / 1 / auto / -1; line-height: 1.25; font-size: 14px; text-wrap: pretty; overflow-wrap: anywhere; }
-.oc-discover .oc-cap { margin-inline-end: 6px; vertical-align: middle; }
+.oc-discover .oc-cap, .oc-discover .mouse { margin-inline-end: 6px; vertical-align: middle; }
+.oc-discover .mouse { display: inline-flex; width: 18px; justify-content: center; }
+.oc-discover .oc-hand { width: 28px; height: 28px; flex: none; }
+.oc-discover .oc-hand .go { animation: none; }
 .oc-discover .earned { position: absolute; inset-inline-start: 0; bottom: 0; height: 3px; background: var(--accent); }
 .oc-ui .oc-goal.oc-discover.is-earned { color: var(--on-accent); background: var(--accent); box-shadow: 0 0 0 2px #fff, 0 3px 0 2px #11161c66; }
-.oc-discover.is-earned b { color: inherit; }
-.oc-discover.is-earned .action { font-weight: 800; }
+.oc-ui .oc-discover.is-earned b { color: inherit; }
+.oc-discover.is-earned .action { font-weight: 800; font-size: 16px; }
+.oc-ui[data-device="touch"] .oc-discover.is-earned .action {
+  display: flex; align-items: center; gap: 4px; justify-self: start;
+  background: var(--on-accent); color: #fff; padding: 4px 8px; border-radius: var(--radius-s);
+}
+.oc-discover.is-earned .oc-icon { flex: none; }
+.oc-discover.is-earned:lang(ar) .oc-icon { transform: scaleX(-1); }
+.oc-ui:is([data-layout="wide"], [data-layout="tall"]) .oc-goal.oc-discover.is-earned { grid-template-columns: minmax(88px, 124px) minmax(0, 1fr); }
+.oc-discover.is-earned .preview { height: 74px; }
 @media (prefers-reduced-motion: no-preference) {
   .oc-ui[data-motion="full"] .oc-discover.is-earned { animation: oc-come .28s ease-out; }
+  .oc-ui[data-motion="full"] .oc-discover img + img { display: block; animation: oc-compare 2.35s ease-in-out 2 both; }
+  @keyframes oc-compare {
+    0%, 18% { clip-path: inset(0); }
+    67%, 100% { clip-path: inset(0 0 0 100%); }
+  }
 }
 .oc-ui[data-layout="short"] .oc-goal.oc-discover { grid-template-columns: 54px minmax(0, 1fr); padding: 4px 8px 4px 4px; gap: 6px; }
-.oc-ui[data-layout="short"] .oc-discover img { height: 42px; }
+.oc-ui[data-layout="short"] .oc-discover .preview { height: 42px; }
 .oc-ui[data-layout="short"] .oc-discover .action { font-size: 12.5px; }
 @media (max-height: 375px) and (orientation: landscape), (max-width: 350px) {
-  .oc-ui[data-layout] .oc-goal.oc-discover { grid-template-columns: minmax(0, 1fr); padding: 6px 9px; }
-  .oc-discover img { display: none; }
+  .oc-ui[data-layout] .oc-goal.oc-discover,
+  .oc-ui[data-layout] .oc-goal.oc-discover.is-earned { grid-template-columns: minmax(0, 1fr); padding: 6px 9px; }
+  .oc-discover .preview { display: none; }
 }

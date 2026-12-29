@@ -33,7 +33,7 @@ describe("a warm-up behind a picture", () => {
       const materials = Array.from({ length: 10 }, (_, i) => named(String(i)));
       let now = 0, fences = 0;
       const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
-      const sizes: number[] = [], order: string[] = [];
+      const sizes: number[] = [], order: string[] = [], completed: number[] = [];
       const pace = { live: true, caps: { backend, mobile }, breathe: async () => {}, finished: async () => { fences++; } };
       try {
         await inPieces(pace, materials, () => {
@@ -41,9 +41,11 @@ describe("a warm-up behind a picture", () => {
           sizes.push(names.length);
           order.push(...names);
           now += sizes.length === 4 ? 16 : 1;
-        });
+        }, (p) => { expect(fences).toBe(sizes.length); completed.push(p); });
       } finally { clock.mockRestore(); }
       expect(sizes).toEqual(expected);
+      expect(completed).toEqual(sizes.map((_, i) =>
+        (1 + sizes.slice(0, i + 1).reduce((a, b) => a + b, 0)) / (materials.length + 1)));
       expect(order).toEqual(materials.map(m => m.name));
       expect(fences).toBe(sizes.length);
       expect(materials.every(m => m.visible)).toBe(true);

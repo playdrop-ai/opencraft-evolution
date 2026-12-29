@@ -27,9 +27,9 @@ export function sunAtOf(phase: number): { x: number; y: number; z: number } {
 }
 
 /** Strength of the light that `sunDir` points to, 0..1. Multiply whatever turns with that direction by it. */
-export const keyLight = (n: FrameNodes): N => abs(n.sunSide);
+export const keyLight = (n: Pick<FrameNodes, "sunSide">): N => abs(n.sunSide);
 /** The same for one of the two alone. */
-export const sunlit = (n: FrameNodes): N => max(n.sunSide, 0);
+export const sunlit = (n: Pick<FrameNodes, "sunSide">): N => max(n.sunSide, 0);
 export const moonlit = (n: FrameNodes): N => max(n.sunSide.negate(), 0);
 /** Where the disc stands: the true sun, which sinks, or the moon. */
 export const discDir = (n: FrameNodes): N => select(n.sunSide.greaterThan(0), n.sunAt, n.sunDir);

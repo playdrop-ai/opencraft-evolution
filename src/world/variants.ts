@@ -52,6 +52,8 @@ export const withFacing = (id: number, f: Facing, extra = 0): BlockState => make
 export const isUpper = (s: BlockState): boolean => (stateVariant(s) & V_UPPER) !== 0;
 export const isOpen = (s: BlockState): boolean => (stateVariant(s) & V_OPEN) !== 0;
 export const toggleOpen = (s: BlockState): BlockState => makeState(stateId(s), stateVariant(s) ^ V_OPEN);
+/** Surface height in sixteenths for liquid levels 0-7. */
+export const LIQUID_HEIGHT = [14, 12, 11, 9, 7, 5, 4, 2] as const;
 export const liquidLevel = (s: BlockState): number => stateVariant(s) & 7;
 export const isFalling = (s: BlockState): boolean => (stateVariant(s) & V_FALLING) !== 0;
 export const liquidState = (id: number, level: number, falling = false): BlockState => makeState(id, (level & 7) | (falling ? V_FALLING : 0));

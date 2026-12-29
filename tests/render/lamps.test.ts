@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HEIGHT, makeState, type WorldView } from "../../src/contract";
 import { BLOCK } from "../../src/content/blocks";
 import { LAMP_WAITS, Occupancy } from "../../src/render/styles/real/occupancy";
-import { V_DIMMED } from "../../src/world/variants";
+import { V_DIMMED, V_UPPER, V_WALL } from "../../src/world/variants";
 
 const LIT = makeState(BLOCK.lantern), OUT = makeState(BLOCK.lantern, V_DIMMED);
 /** A floor of stone with whatever is put on it. */
@@ -39,6 +39,30 @@ describe("real style: lamps that are out", () => {
     expect(o.set(1, 41, 1, OUT)).toBe(true); expect(lamps(o)).toEqual([]);
     expect(o.set(1, 41, 1, LIT)).toBe(true); expect(o.set(1, 41, 1, 0)).toBe(true); expect(lamps(o)).toEqual([]);
   });
+  it("removes a Waylamp by its block even though its light is higher, without erasing a lantern above it", () => {
+    const w = land(); w.put(-3, 41, 1, makeState(BLOCK.waylamp_lit)); w.put(-3, 42, 1, LIT);
+    const o = load(w.view);
+    expect(o.nearestLamps(0, 41, 0, 16)).toHaveLength(2);
+    o.set(-3, 42, 1, OUT);
+    expect(o.nearestLamps(0, 41, 0, 16)).toHaveLength(1);
+    o.set(-3, 42, 1, LIT); o.set(-3, 41, 1, makeState(BLOCK.waylamp_dark));
+    expect(o.nearestLamps(0, 41, 0, 16)).toHaveLength(1);
+    o.set(-3, 42, 1, 0); expect(lamps(o)).toEqual([]);
+  });
+
+  it("moves the source when a hanging lantern or a wall torch replaces a standing one", () => {
+    const o = load(land().view), light = () => o.nearestLamps(0, 41, 0, 1)[0];
+    o.set(1, 41, 1, LIT); const standing = light().y;
+    expect(o.set(1, 41, 1, makeState(BLOCK.lantern, V_UPPER))).toBe(true);
+    expect(light().y - standing).toBeCloseTo(2 / 16);
+    o.set(1, 41, 1, makeState(BLOCK.torch));
+    const upright = light(), onWall = makeState(BLOCK.torch, V_WALL);
+    expect(o.set(1, 41, 1, onWall)).toBe(true);
+    expect(light().y - upright.y).toBeCloseTo(3 / 16);
+    expect(Math.hypot(light().x - upright.x, light().z - upright.z)).toBeGreaterThan(0.15);
+    expect(o.set(1, 41, 1, onWall)).toBe(false);
+  });
+
   it("lights the ground in the frame that shows the lamp, not one before", () => {
     // The middle of the space is looked at in every other frame, so the lamp is found before its mesh comes in one of these and after it in the other.
     for (const first of [0, 1]) {

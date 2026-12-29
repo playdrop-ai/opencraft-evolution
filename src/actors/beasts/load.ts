@@ -4,6 +4,7 @@
  */
 import type { StyleId } from "../../contract";
 import type { Detail, LookMesh } from "../mesh/build";
+import { anatomy } from "./anatomy";
 import type { BeastModel } from "./beast";
 import skeletons from "./data/herd.json";
 import paintLarge from "./data/herd-paint.webp?url";
@@ -39,7 +40,7 @@ function open(look: StyleId, kind: string): Promise<LookMesh["solid"][]> {
   const id = `${look}|${kind}`, packed = file(look); let job = opening.get(id);
   if (!job) {
     // Only the unpacking stands in line. A file that is slow to come, or never comes, holds up no animal of another look.
-    job = packed.then((bytes) => { const mine = line.then(() => new Promise((next) => setTimeout(next, 0))).then(() => unpack(partOf(bytes, kind), tileOf(kind))); line = mine.catch(() => undefined); return mine; });
+    job = packed.then((bytes) => { const mine = line.then(() => new Promise((next) => setTimeout(next, 0))).then(() => { const all = unpack(partOf(bytes, kind), tileOf(kind)); return look === "real" ? anatomy(kind, all) : all; }); line = mine.catch(() => undefined); return mine; });
     opening.set(id, job); const done = (): void => { opening.delete(id); }; job.then(done, done);
   }
   return job;

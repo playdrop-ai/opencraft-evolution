@@ -26,32 +26,39 @@ export const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1], [
 /** Square roots of linear light, 0-255: far-land.ts squares them again. */
 export type Tone = readonly [number, number, number];
 export type Pair = readonly [top: Tone, side: Tone];
-const tones = new Map<string, Tone>();
-/** Mean colour of a block's drawing, so that far land has the colour of the land it stands for. `deep` darkens it, for what stands in its own shade. */
-export function tone(key: string, slot: "top" | "side" = "side", deep = 1): Tone {
-  const name = `${key} ${slot} ${deep}`; let t = tones.get(name);
-  if (!t) tones.set(name, (t = linearOf(key, slot).map((v) => Math.round(Math.sqrt(v * deep) * 255)) as unknown as Tone));
-  return t;
-}
-const pairs = new Map<string, Pair>();
-/** What looks up, and what shows where it breaks off. One object for one kind, since the ground compares them. */
-export function pair(top: string, side = top, deepTop = 1, deepSide = 1): Pair {
-  const name = `${top} ${side} ${deepTop} ${deepSide}`; let p = pairs.get(name);
-  if (!p) pairs.set(name, (p = [tone(top, "top", deepTop), tone(side, "side", deepSide)]));
-  return p;
-}
-export const water = (): Pair => pair("water", "water", 0.85, 0.85);
 /** What shows where the ground breaks off, if that is not the same as on top. */
 const UNDER: Readonly<Record<string, string>> = { grass_block: "dirt", snowy_grass: "dirt", forest_floor: "dirt", coarse_dirt: "dirt", snow_block: "stone", gravel: "stone", red_sand: "red_sandstone" };
 const KEYS = Object.fromEntries(Object.entries(BLOCK).map(([key, id]) => [id, key])) as Record<number, string>;
-export const ground = (block: number): Pair => (block === BLOCK.water ? water() : pair(KEYS[block], UNDER[KEYS[block]]));
+/** Mean colour of a block from above or from the side, in linear light. */
+export type Paint = (key: string, slot: "top" | "side") => readonly number[];
+/** The tones of one look. Each holds its own, so that no look can find the colours of another here. There are only as many as kinds of blocks. */
+export class Tones {
+  private readonly tones = new Map<string, Tone>(); private readonly pairs = new Map<string, Pair>();
+  constructor(private readonly paint: Paint) {}
+  /** `deep` darkens a tone, for what stands in its own shade. */
+  tone(key: string, slot: "top" | "side" = "side", deep = 1): Tone {
+    const name = `${key} ${slot} ${deep}`; let t = this.tones.get(name);
+    if (!t) this.tones.set(name, (t = this.paint(key, slot).map((v) => Math.round(Math.sqrt(v * deep) * 255)) as unknown as Tone));
+    return t;
+  }
+  /** What looks up, and what shows where it breaks off. One object for one kind, since the ground compares them. */
+  pair(top: string, side = top, deepTop = 1, deepSide = 1): Pair {
+    const name = `${top} ${side} ${deepTop} ${deepSide}`; let p = this.pairs.get(name);
+    if (!p) this.pairs.set(name, (p = [this.tone(top, "top", deepTop), this.tone(side, "side", deepSide)]));
+    return p;
+  }
+  water(): Pair { return this.pair("water", "water", 0.85, 0.85); }
+  ground(block: number): Pair { return block === BLOCK.water ? this.water() : this.pair(KEYS[block], UNDER[KEYS[block]]); }
+}
+/** Mean colours of the drawings, so that far land has the colour of the drawn land it stands for. */
+export const DRAWN = new Tones(linearOf);
 export const WOOD: Readonly<Record<TreeKind, "oak" | "birch" | "spruce">> = {
   [TreeKind.Oak]: "oak", [TreeKind.BigOak]: "oak", [TreeKind.SwampOak]: "oak", [TreeKind.Umbrella]: "oak", [TreeKind.GiantOak]: "oak", [TreeKind.Birch]: "birch", [TreeKind.Spruce]: "spruce", [TreeKind.GiantSpruce]: "spruce",
 };
 
 /** Faces of a tile, sorted by the way they look: `from[f]` to `from[f + 1]` look along `FACES[f]`. Four corners each, in world metres; one tone a face. */
 /** What a corner of round land belongs to, so that a look can draw leaves, water and rock each in its own way. */
-export const KIND = { land: 255, water: 128, trunk: 64, crown: 0 } as const;
+export const KIND = { land: 255, water: 128, hem: 96, built: 84, trunk: 64, crown: 0 } as const;
 export interface FarTile {
   count: number; corners: Float32Array; tones: Uint8Array; from: readonly number[]; top: number;
   /** One a corner, see `crownCorner`. */
@@ -122,7 +129,7 @@ export function farTile(layout: Layout, rx: number, rz: number): FarTile {
   const n = ACROSS + 2, high = new Int16Array(n * n), skin: Pair[] = [];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const g = land.at(x0 + (i - 0.5) * CELL, z0 + (j - 0.5) * CELL), wet = g.top + 1 < SEA;
-    high[j * n + i] = wet ? SEA : g.top + 1; skin.push(wet ? water() : ground(g.block));
+    high[j * n + i] = wet ? SEA : g.top + 1; skin.push(wet ? DRAWN.water() : DRAWN.ground(g.block));
   }
   for (let j = 1; j <= ACROSS; j++) {
     const z = z0 + (j - 1) * CELL;
@@ -144,9 +151,9 @@ export function farTile(layout: Layout, rx: number, rz: number): FarTile {
   return cuts.done();
 }
 /** Towers and larger ruins of a tile. */
-export function buildings(cuts: Cuts, layout: Layout, x0: number, z0: number): void {
-  for (const l of layout.landmarksIn(x0 - 8, z0 - 8, REGION_SIZE + 16)) landmark(cuts, l);
-  for (const w of layout.waylamps) if (Math.abs(w.x - x0 - REGION_SIZE / 2) < REGION_SIZE && Math.abs(w.z - z0 - REGION_SIZE / 2) < REGION_SIZE) tower(cuts, w);
+export function buildings(cuts: Cuts, layout: Layout, x0: number, z0: number, tones = DRAWN): void {
+  for (const l of layout.landmarksIn(x0 - 8, z0 - 8, REGION_SIZE + 16)) landmark(cuts, l, tones);
+  for (const w of layout.waylamps) if (Math.abs(w.x - x0 - REGION_SIZE / 2) < REGION_SIZE && Math.abs(w.z - z0 - REGION_SIZE / 2) < REGION_SIZE) tower(cuts, w, tones);
 }
 
 /**
@@ -154,7 +161,7 @@ export function buildings(cuts: Cuts, layout: Layout, x0: number, z0: number): v
  * holes in its rim. In the middle of a wood nobody sees the trunk or the tip of a common tree, and half the faces go.
  */
 function tree(cuts: Cuts, t: Tree, snowed: boolean, inside: boolean): void {
-  const h = tallOf(t), x = t.x + 0.5, z = t.z + 0.5, y = t.y + 1, wood = WOOD[t.kind], bark = tone(`${wood}_log`), [lit, side] = pair(`${wood}_leaves`, `${wood}_leaves`, 0.86, 0.7), top = snowed ? tone("snow_block", "top", 0.9) : lit;
+  const h = tallOf(t), x = t.x + 0.5, z = t.z + 0.5, y = t.y + 1, wood = WOOD[t.kind], bark = DRAWN.tone(`${wood}_log`), [lit, side] = DRAWN.pair(`${wood}_leaves`, `${wood}_leaves`, 0.86, 0.7), top = snowed ? DRAWN.tone("snow_block", "top", 0.9) : lit;
   switch (t.kind) {
     case TreeKind.Oak: case TreeKind.Birch: {
       const birch = t.kind === TreeKind.Birch, low = y + crownFrom(birch, h) - (birch ? 0 : 1);
@@ -179,8 +186,8 @@ function tree(cuts: Cuts, t: Tree, snowed: boolean, inside: boolean): void {
 }
 
 /** The small places that stand higher than the grass. */
-function landmark(cuts: Cuts, l: Landmark): void {
-  const x = l.x + 0.5, z = l.z + 0.5, y = l.y + 1, WALL = pair("cobblestone"), SANDSTONE = pair(l.region === CANYON ? "red_sandstone" : "sandstone"), THATCH = pair("thatch");
+function landmark(cuts: Cuts, l: Landmark, tones: Tones): void {
+  const x = l.x + 0.5, z = l.z + 0.5, y = l.y + 1, WALL = tones.pair("cobblestone"), SANDSTONE = tones.pair(l.region === CANYON ? "red_sandstone" : "sandstone"), THATCH = tones.pair("thatch");
   switch (l.kind) {
     case "house": { const along = l.facing < 2; cuts.box(x, z, along ? 3.5 : 4.5, y - 1, y + 2.6, ...WALL, along ? 4.5 : 3.5); return; }
     case "watch": cuts.box(x, z, 2.5, y - 1, y + 5, ...WALL); cuts.box(x - 1, z - 1, 1.4, y + 5, y + 9, ...WALL); return;
@@ -188,13 +195,13 @@ function landmark(cuts: Cuts, l: Landmark): void {
       cuts.box(x, z, 5.5, y - 1, y + 1, ...SANDSTONE); cuts.box(x, z, 4.5, y + 1, y + 2, ...SANDSTONE);
       for (const [a, b] of [[3, 3], [-3, 3], [-3, -3], [3, -3]]) cuts.post(x + a, z + b, 0.5, y + 2, y + 6, SANDSTONE[1]);
       cuts.box(x, z, 3.5, y + 6, y + 7, ...SANDSTONE, 0.5); return;
-    case "hut": cuts.post(x, z, 1.8, y - 3, y + 6, tone("spruce_planks")); cuts.box(x, z, 3.5, y + 6, y + 7, ...THATCH); cuts.box(x, z, 2.3, y + 7, y + 8.6, ...THATCH); return;
+    case "hut": cuts.post(x, z, 1.8, y - 3, y + 6, tones.tone("spruce_planks")); cuts.box(x, z, 3.5, y + 6, y + 7, ...THATCH); cuts.box(x, z, 2.3, y + 7, y + 8.6, ...THATCH); return;
     case "camp": case "cave": return;
   }
 }
 /** The open tower over a lamp: four piers and the crowned deck they carry. */
-function tower(cuts: Cuts, w: WaylampSite): void {
-  const x = w.x + 0.5, z = w.z + 0.5, y = w.y - 3, [top, side] = pair(w.region === "desert" || w.region === "red_canyon" ? "sandstone" : "stone_bricks");
+function tower(cuts: Cuts, w: WaylampSite, tones: Tones): void {
+  const x = w.x + 0.5, z = w.z + 0.5, y = w.y - 3, [top, side] = tones.pair(w.region === "desert" || w.region === "red_canyon" ? "sandstone" : "stone_bricks");
   for (const a of [-3.5, 3.5]) for (const b of [-3.5, 3.5]) cuts.post(x + a, z + b, 1, y, y + 11.5, side);
   cuts.box(x, z, 5.4, y + 11.5, y + 12.8, top, side); cuts.flat(x - 5.4, z - 5.4, x + 5.4, z + 5.4, y + 11.5, side, true); cuts.box(x, z, 4.5, y + 12.8, y + 14.4, top, side);
 }

@@ -5,16 +5,38 @@
  * once its text is being written, so an answer given in that stage stays true until the stage ends. The shader text is
  * the same to the letter; tests/render/node-types.test.ts holds that.
  */
-import { ConditionalNode, JoinNode, MathNode, OperatorNode, SplitNode, VarNode, type NodeBuilder } from "three/webgpu";
+import { ConditionalNode, JoinNode, MathNode, OperatorNode, SplitNode, VarNode, NodeBuilder, REVISION, type Node } from "three/webgpu";
 
 type Typed = { getNodeType(builder: NodeBuilder, output?: string | null): string };
 const known = new WeakMap<NodeBuilder, Map<Typed, string>>();
 let installed = false;
 
+/**
+ * In r183 NodeBuilder.addNode scans the builder's append-only array on
+ * every visit. Real's terrain shaders revisit thousands of shared nodes.
+ * Index by identity while preserving insertion order and registering a hash
+ * just once per node. Keep the index scoped to that one shader build.
+ */
+function indexBuilderNodes(): void {
+  const indexes = new WeakMap<NodeBuilder, Set<Node>>();
+  NodeBuilder.prototype.addNode = function (node) {
+    let seen = indexes.get(this);
+    if (!seen || seen.size !== this.nodes.length) {
+      seen = new Set(this.nodes);
+      indexes.set(this, seen);
+    }
+    if (seen.has(node)) return;
+    seen.add(node);
+    this.nodes.push(node);
+    this.setHashNode(node, node.getHash(this));
+  };
+}
+
 /** Safe to call more than once. The nodes with several children are enough: every long walk goes through them. */
 export function rememberNodeTypes(): void {
   if (installed) return;
   installed = true;
+  if (REVISION === "183") indexBuilderNodes();
   for (const kind of [OperatorNode, MathNode, ConditionalNode, JoinNode, SplitNode, VarNode]) {
     const proto = kind.prototype as unknown as Typed, work = proto.getNodeType;
     proto.getNodeType = function (this: Typed, builder, output) {

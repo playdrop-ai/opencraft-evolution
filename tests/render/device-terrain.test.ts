@@ -1,7 +1,7 @@
 /** A dug block sends only what changed to the graphics card, and the card then draws exactly the rebuilt mesh. */
 import { describe, expect, it } from "vitest";
 import * as THREE from "three/webgpu";
-import { stateId, type MeshBucket, type RegionMesh } from "../../src/contract";
+import { makeState, stateId, type MeshBucket, type RegionMesh } from "../../src/contract";
 import { BLOCK, BLOCKS } from "../../src/content/blocks";
 import { TerrainStore } from "../../src/render/core/terrain";
 import { World } from "../../src/world/world";
@@ -59,6 +59,34 @@ describe("a region that is edited", () => {
     });
     return { data, index, quads: sorted.length, ...(name === "opaque" ? { surfaceIndex: sorted.filter((n) => !buried(n)).length * 6 } : {}) };
   };
+  it("expands ladders in Real and its shadows only, and replaces them after an edit", () => {
+    const all = stage(), real = stage(all.store, true), world = new World(7);
+    world.load(16, 16, 4);
+    for (let i = 0; i < 4; i++) world.setBlock(8 + i * 4, 106, 16, makeState(BLOCK.ladder, i));
+    const ladders = (view: typeof all, shadow = false) => view.drawn("cutout", false, shadow)
+      .map((s) => s.split(",").slice(0, 16).map(Number)).filter((q) => stateId(q[1]) === BLOCK.ladder);
+    for (const remaining of [4, 3, 2, 1, 0]) {
+      const mesh = world.meshRegion(0, 0);
+      expect(mesh.skin.ladders).toBe(remaining);
+      all.store.setRegion({ ...mesh, version: 10 - remaining });
+      const cards = ladders(all), pieces = ladders(real);
+      expect(cards).toHaveLength(remaining);
+      expect(pieces).toHaveLength(remaining * 26);
+      expect(ladders(real, true)).toEqual(pieces);
+      for (const q of pieces) {
+        const facing = (q[1] >> 10) & 3, card = cards.find((c) => ((c[1] >> 10) & 3) === facing)!;
+        for (let i = 0; i < 16; i += 4) {
+          const x = (q[i] & 1023) - (8 + 4 * facing) * 16, z = ((q[i] >>> 10) & 1023) - 16 * 16;
+          const y = (q[i] >>> 20) - 106 * 16, depth = [x, 16 - x, z, 16 - z][facing];
+          if (Math.min(x, y, z, depth) < 0 || Math.max(x, y, z) > 16 || depth > 2) throw Error("Ladder left its cell");
+          expect(q[i + 2] & 65535).toBe(card[2] & 65535);
+        }
+      }
+      if (remaining > 0) world.setBlock(8 + (remaining - 1) * 4, 106, 16, 0);
+    }
+    all.store.dispose();
+  });
+
   it("keeps ladders and torches in the close and far cuts when a leafy region is edited", () => {
     const all = stage(), real = stage(all.store, true), surface = new Uint32Array();
     for (const version of [1, 2, 3]) {
