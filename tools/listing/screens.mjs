@@ -3,7 +3,7 @@
  * makes a picture is data here: the land and the point in it, the hour, who does what, the lens, and the frame that is kept.
  * Nobody touches a finished picture. If the land or a look has changed, change numbers here and run shoot.mjs again.
  *
- * The order moves from food and shelter to a shared home, mining and building, then a ride across the valley.
+ * The landscape gallery opens with mining and building, then shows the friends, defence, riding and farming.
  * Land, house and tower are the ones of the films, tools/film/films/scenes.mjs. When that land moves, the films and these pictures move together.
  */
 import { readFileSync } from "node:fs";
@@ -93,33 +93,6 @@ const waking = (path, look, fov, more) => seen(scenes.lamp, { path: [path], look
  * reason why it lost; `shoot.mjs --tries` makes them all again, small and beside each other, with the chosen one first.
  */
 export const SCREENS = {
-  "farm-landscape": {
-    file: "screenshots/farm-landscape.png", size: WIDE, look: "voxel", tells: "harvest", frame: 12,
-    shot: harvest(), tried: {},
-    why: "One field seen from above, with two kinds of crops, the animals they feed and a carrot in hand.",
-    text: captions("farm-landscape"),
-  },
-  "voxel-landscape": {
-    file: "screenshots/voxel-landscape.png", size: WIDE, look: "voxel", tells: "danger", frame: 150,
-    shot: seen(night, { path: [w(-2, 1.6, -5.4)], look: [w(1.7, 1.4, -0.9)] }),
-    why: "The one picture in which something is at stake: a lit house at night, somebody with a sword before its door, and what comes out of the dark towards them.",
-    text: captions("voxel-landscape"),
-    tried: {
-      sooner: { why: "Earlier. An arrow has just struck, so the one before the door is red all over.", frame: 40 },
-      far: { why: "From further off. One sees more of the house, and the figures are small.", shot: night },
-      slope: { why: "At the foot of a dark slope, in world 7. Grass stands before the legs of the maker.", shot: (() => { const B = { seed: 7, o: [36, 44, 75], d: [0, -1], time: 0.13 }, b = from(yard(B)); return seen(shots(B).fight, { path: [b(-2, 1.6, -5.4)], look: [b(1.7, 1.4, -0.9)] }); })() },
-    },
-  },
-  "toon-landscape": {
-    file: "screenshots/toon-landscape.png", size: WIDE, look: "toon", eye: "Tavi", tells: "friends", frame: 178,
-    shot: friends({ path: [q(-1.8, 1.44, -8.63)], look: [q(0.42, 2.9, 0)], fov: 66 }),
-    why: "The three friends celebrate by their lake house. One waves a lantern, one jumps and one has a sword. The wolf wears the same red collar as on the cover.",
-    text: captions("toon-landscape"),
-    tried: {
-      near: { why: "From nearer. The friends are larger, and the house is only a wall.", shot: friends() },
-      lake: { why: "From the shore. Lake and cane belong to it, and the cane hides the friends.", shot: friends({ path: [q(-5, 2.6, -12)], look: [q(0, 1.8, -1)] }) },
-    },
-  },
   "mine-landscape": {
     file: "screenshots/mine-landscape.png", size: WIDE, look: "real", tells: "mining", frame: 18,
     shot: firelight({ backlight: true }), tried: {},
@@ -135,6 +108,27 @@ export const SCREENS = {
       right: { why: "From the other side. The lake is gone.", shot: building([-3, 2.6, -4.6], [-1, 2.98, 0], 74) },
     },
   },
+  "toon-landscape": {
+    file: "screenshots/toon-landscape.png", size: WIDE, look: "toon", eye: "Tavi", tells: "friends", frame: 178,
+    shot: friends({ path: [q(-1.8, 1.44, -8.63)], look: [q(0.42, 2.9, 0)], fov: 66 }),
+    why: "The three friends celebrate by their lake house. One waves a lantern, one jumps and one has a sword. The wolf wears the same red collar as on the cover.",
+    text: captions("toon-landscape"),
+    tried: {
+      near: { why: "From nearer. The friends are larger, and the house is only a wall.", shot: friends() },
+      lake: { why: "From the shore. Lake and cane belong to it, and the cane hides the friends.", shot: friends({ path: [q(-5, 2.6, -12)], look: [q(0, 1.8, -1)] }) },
+    },
+  },
+  "voxel-landscape": {
+    file: "screenshots/voxel-landscape.png", size: WIDE, look: "voxel", tells: "danger", frame: 150,
+    shot: seen(night, { path: [w(-2, 1.6, -5.4)], look: [w(1.7, 1.4, -0.9)] }),
+    why: "The one picture in which something is at stake: a lit house at night, somebody with a sword before its door, and what comes out of the dark towards them.",
+    text: captions("voxel-landscape"),
+    tried: {
+      sooner: { why: "Earlier. An arrow has just struck, so the one before the door is red all over.", frame: 40 },
+      far: { why: "From further off. One sees more of the house, and the figures are small.", shot: night },
+      slope: { why: "At the foot of a dark slope, in world 7. Grass stands before the legs of the maker.", shot: (() => { const B = { seed: 7, o: [36, 44, 75], d: [0, -1], time: 0.13 }, b = from(yard(B)); return seen(shots(B).fight, { path: [b(-2, 1.6, -5.4)], look: [b(1.7, 1.4, -0.9)] }); })() },
+    },
+  },
   "real-landscape": {
     file: "screenshots/real-landscape.png", size: WIDE, look: "real", tells: "creatures", frame: 150,
     shot: scenes.ride,
@@ -144,6 +138,12 @@ export const SCREENS = {
       sooner: { why: "At the start of the ride. The post with the flag stands right behind the rider.", frame: 20 },
       later: { why: "At the end. A long flat rock hides the lake.", frame: 290 },
     },
+  },
+  "farm-landscape": {
+    file: "screenshots/farm-landscape.png", size: WIDE, look: "voxel", tells: "harvest", frame: 12,
+    shot: harvest(), tried: {},
+    why: "One field seen from above, with two kinds of crops, the animals they feed and a carrot in hand.",
+    text: captions("farm-landscape"),
   },
   "mine-portrait": {
     file: "screenshots/mine-portrait.png", size: TALL, look: "real", tells: "mining", frame: 18,
