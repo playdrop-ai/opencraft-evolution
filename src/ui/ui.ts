@@ -4,7 +4,7 @@ import { RECIPE } from "../content/recipes";
 import type { HubEvent, Nav } from "../input/actions";
 import type { InputHub } from "../input/hub";
 import { haptics } from "../input/haptics";
-import { setHoldWords, setKeyWords } from "../input/prompts";
+import { keyLabel, setHoldWords, setKeyWords } from "../input/prompts";
 import type { TouchLayer } from "../input/touch";
 import { data, flag, h, svg } from "./dom";
 import { focusFirst, moveFocus, trapTab } from "./focus";
@@ -161,7 +161,9 @@ export class GameUI {
       pack: new PackPage(this.ctx), map: new MapPage(this.ctx), almanac: new AlmanacPage(this.ctx), looks: new LooksPage(this.ctx, pick), settings: new SettingsPage(this.ctx), help: new HelpPage(this.ctx),
       worlds: new WorldsPage(this.ctx), friends: new FriendsPage(this.ctx), signals: new SignalsPage(this.ctx, options.says ?? [], options.points ?? []),
     };
-    this.bar = new Hotbar(showIcon, (slot) => { hub.selectSlot(slot); }, () => { if (hub.device !== "pad") host.match?.(); });
+    this.bar = new Hotbar(showIcon, (slot) => hub.selectSlot(slot), () => { if (hub.device !== "pad") host.match?.(); }, (slot) => {
+      if (!this.screen && !this.asking && hub.getMode() === "play" && hub.slot === slot) host.command({ type: "dropStack", slot, count: 1 });
+    });
     this.hands = new Hands(hub);
     this.notes = new Notes(showIcon);
     this.dock = h("div", { class: "oc-dock" }, this.bar.held, this.vitals.el, this.bar.el);
@@ -174,6 +176,11 @@ export class GameUI {
       this.hands.el, this.line.el, this.sleep.el, this.banner.el, this.notes.el, this.notes.call, this.probe, this.stage);
     touchEl.append(this.signalThumb);
     options.root.append(this.el);
+    const cancelHud = () => this.bar.cancelTouch();
+    layer.cancelHud = cancelHud;
+    window.addEventListener("blur", cancelHud);
+    document.addEventListener("visibilitychange", cancelHud);
+    this.offs.push(() => window.removeEventListener("blur", cancelHud), () => document.removeEventListener("visibilitychange", cancelHud));
     hub.attachTouch(layer);
 
     this.offs.push(hub.on((e) => this.onHub(e)), onLanguage(() => this.relabel()));
@@ -658,6 +665,8 @@ export class GameUI {
       else if (this.screen) return;
       else if (a === "camera" && this.inWorld) this.ctx.set("thirdPerson", !this.ctx.settings.thirdPerson);
       else if (a === "match") this.host.match?.();
+      else if (this.ctx.crew && ((a === "goal" && e.device === "pad") ||
+        (a === "rest" && e.code === "KeyT" && !s.resting))) this.go("signals");
       else if (a === "goal") this.askGoal();
       else if (a === "rest") this.host.command({ type: "rest" });
       else if (a === "drop") { if (s.slots[s.slot]) this.host.command({ type: "dropStack", slot: s.slot, count: 1 }); }
@@ -766,18 +775,20 @@ export class GameUI {
   /** The browser has told what is printed on the keys, which differs from country to country. */
   keysKnown(): void { this.hints(); if (this.screen) this.again(true); }
   private hints(): void {
-    this.hands.clear(); this.goal.label(this.hub.prompt("goal")); this.moved = true;
+    const partyPad = !!this.ctx.crew && this.hub.device === "pad";
+    this.hands.clear(); this.goal.label(partyPad ? "" : this.hub.prompt("goal")); this.moved = true;
     const { device } = this.hub, touch = device === "touch";
     // Few and small. A finger has the pack at the end of the bar; whoever has keys reads them here.
     const items: ["goal" | "pack" | "map" | "looks" | "pause", string][] = [];
-    if (this.ctx.state.goal) items.push(["goal", "help"]);
+    if (this.ctx.state.goal && !partyPad) items.push(["goal", "help"]);
     if (!touch) items.push(["pack", "pack"]);
     items.push(["map", "map"], ["looks", "looks"]);
     if (!this.ctx.hosted) items.push(["pause", "pause"]);
-    const signals = this.ctx.crew && !touch ? h("button", { type: "button", tabindex: "-1", "aria-label": t("friends.signals"), title: t("friends.signals"), on: { click: () => this.go("signals") } }, device === "keyboard" ? h("span", { class: "oc-cap" }, "J") : null, icon("signal")) : null;
+    const signalKey = partyPad ? this.hub.prompt("goal") : this.hub.keys.actionFor("KeyT") === "rest" && !this.ctx.state.resting ? keyLabel("KeyT") : this.hub.keys.actionFor(SIGNAL_KEY) ? "" : keyLabel(SIGNAL_KEY);
+    const signals = this.ctx.crew && !touch ? h("button", { type: "button", tabindex: "-1", "aria-label": t("friends.signals"), title: t("friends.signals"), on: { click: () => this.go("signals") } }, signalKey ? h("span", { class: "oc-cap" }, signalKey) : null, icon("signal")) : null;
     this.signalThumb.setAttribute("aria-label", t("friends.signals"));
-    this.rail.replaceChildren(...(signals && device !== "pad" ? [signals] : []), ...items.map(([action, pic]) => {
-      const label = t(`act.${action}`), key = action === "looks" ? this.hub.prompt("looks").replace(/ ↑$/, " ↕") : this.hub.prompt(action);
+    this.rail.replaceChildren(...(signals ? [signals] : []), ...items.map(([action, pic]) => {
+      const label = t(`act.${action}`), key = this.hub.prompt(action);
       return h("button", { type: "button", tabindex: "-1", class: action === "looks" ? "oc-brush" : "", "aria-label": label, title: label, on: { click: () => (action === "goal" ? this.askGoal() : this.go(action)) } }, key ? h("span", { class: "oc-cap" }, key) : null, icon(pic),
         action === "looks" ? h("span", { class: "word" }, t("looks.offer")) : null);
     }));
@@ -843,8 +854,10 @@ function buildTouchLayer(): { layer: TouchLayer; el: HTMLElement; word: HTMLElem
   const stick = h("div", { class: "oc-stick", "aria-hidden": "true" }, h("div", { class: "well" }), knob);
   const circle = (cls: string) => svg("circle", { cx: 46, cy: 46, r: 36, class: cls, pathLength: 100 });
   const ring = h("div", { class: "oc-ring", "aria-hidden": "true" }, svg("svg", { viewBox: "0 0 92 92" }, circle("back"), circle("go")) as unknown as Node);
-  const jump = thumb("jump", "jump"), crouch = thumb("crouch", "crouch"), pack = thumb("pack", "pack"), word = h("span", { class: "word", "aria-hidden": "true" });
+  const sprint = thumb("sprint", "sprint");
+  sprint.setAttribute("aria-pressed", "false");
+  const jump = thumb("jump", "jump"), crouch = thumb("crouch", "crouch"), pack = thumb("pack", "dots"), word = h("span", { class: "word", "aria-hidden": "true" });
   pack.append(word);
-  const el = h("div", { class: "oc-touch" }, area, stick, ring, jump, crouch, pack);
-  return { el, word, layer: { area, stick, knob, ring, buttons: [{ el: jump, action: "jump" }, { el: crouch, action: "crouch" }, { el: pack, action: "pack" }] } };
+  const el = h("div", { class: "oc-touch" }, area, stick, ring, jump, crouch, sprint, pack);
+  return { el, word, layer: { area, stick, knob, ring, buttons: [{ el: jump, action: "jump" }, { el: crouch, action: "crouch" }, { el: sprint, action: "sprint" }, { el: pack, action: "pack" }] } };
 }

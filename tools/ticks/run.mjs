@@ -2,7 +2,7 @@
 /**
  * The longest single step of the simulation, and who spent it. Plays small scenes in Node, without a browser.
  *   node tools/ticks/run.mjs                          every scene
- *   node tools/ticks/run.mjs flock storm --seeds=7,42 some scenes on some worlds
+ *   node tools/ticks/run.mjs herd storm --seeds=7,42 some scenes on some worlds
  *   --room        the same scenes in the room's own simulation, where light is worked out inside the step
  *   --top=3       how many of the longest steps are taken apart
  *   --cold=4      new processes that play the scene once each, 0 for none

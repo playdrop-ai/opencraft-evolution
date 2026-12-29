@@ -11,6 +11,8 @@ export interface TouchLayer {
   knob: HTMLElement;
   /** Follows the digging finger. `--charge` runs 0..1 while the hold forms. */
   ring: HTMLElement;
+  /** End gestures owned by the HUD when the host interrupts play. */
+  cancelHud?: () => void;
   /** Held buttons (jump, crouch) and press buttons (pack). */
   buttons: readonly { el: HTMLElement; action: Action }[];
 }
@@ -63,6 +65,15 @@ export class TouchInput {
   private stickId: number | null = null;
   private stickX = 0; private stickY = 0;
   private sprint = false;
+  /** The run button can be tapped before moving. Letting go of the stick ends that run. */
+  private runButton: HTMLElement | null = null;
+  private setRun(el: HTMLElement | null): void {
+    if (this.runButton === el) return;
+    this.runButton?.setAttribute("aria-pressed", "false");
+    this.runButton = el;
+    el?.setAttribute("aria-pressed", "true");
+    this.sink.press("sprint", !!el);
+  }
   /** When the finger on the stick came down. 0 once it has walked, or once it was noticed that it does not. */
   private stickSince = 0;
   private lookers = new Map<number, Finger>();
@@ -88,6 +99,11 @@ export class TouchInput {
         if (!sink.active()) return;
         e.preventDefault(); e.stopPropagation();
         hold(el, e.pointerId);
+        if (action === "sprint") {
+          sink.used(); sink.buzz("press");
+          this.setRun(this.runButton ? null : el);
+          return;
+        }
         el.classList.add("is-down");
         this.pressed.set(e.pointerId, { action, gesture: new LookGesture(e.clientX, e.clientY, sink.now(), false) });
         if (e.pointerType === "touch") sink.used();
@@ -146,6 +162,8 @@ export class TouchInput {
   }
 
   release(): void {
+    this.layer.cancelHud?.();
+    this.setRun(null);
     if (this.stickId !== null) this.dropStick();
     for (const f of this.lookers.values()) if (f.held) this.sink.press(f.held, false);
     this.lookers.clear();
@@ -215,6 +233,7 @@ export class TouchInput {
   }
 
   private dropStick(): void {
+    this.setRun(null);
     this.stickId = null; this.sprint = false;
     this.sink.move(0, 0, false);
     this.layer.stick.classList.remove("is-on", "is-sprint");

@@ -1,0 +1,35 @@
+name: Report a bug
+description: Tell us how to reproduce a gameplay, controls, save or multiplayer problem.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep account details, invite links and room codes out of public posts and screenshots.
+        [Report security problems privately](https://github.com/playdrop-ai/opencraft-evolution/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include the last thing you did before the problem appeared.
+      placeholder: |
+        1. Start a new world in Creative.
+        2. Open the inventory.
+  - type: input
+    id: setup
+    attributes:
+      label: Device and browser
+      placeholder: Laptop with Chrome, iPad with Safari, Android app, or another setup
+  - type: input
+    id: scene
+    attributes:
+      label: World and graphics settings
+      description: Include the graphics look and quality setting, solo or multiplayer, and the world seed if known.
+      placeholder: Survival, solo, Voxel, Medium

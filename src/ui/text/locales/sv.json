@@ -354,7 +354,7 @@
     "help.t.camera": "Välj första eller tredje person under Stilar. Du kan också byta under Bild i inställningarna.",
     "help.p.walk": "Vänster spak",
     "help.p.look": "Höger spak",
-    "help.p.looks": "Styrkors ↑ ↓",
+    "help.p.looks": "Styrkors ↑",
     "help.pointer": "Mus",
     "help.trackpad": "På styrplatta gräver du med {dig}, placerar med {place} och tittar med piltangenterna. Håll {place} för en rad i blickens riktning. En pelare bygger du lättast från sidan eller medan du stiger.",
     "help.p.rows": "Håll {place} för att lägga en rad i blickens riktning.",

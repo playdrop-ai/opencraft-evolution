@@ -287,7 +287,11 @@ export class App {
       this.terrain.prepare(this.nextSeed | 0, FIRM + 8, x !== null && z !== null ? { x, z } : undefined);
     }
     const { quality } = this.settings, tier = this.opening.tier ?? (quality === "auto" ? undefined : quality);
-    const first = this.looks.initialStyle(), gl = this.opening.backend === "webgl";
+    // After a fatal loss the browser can still be restarting its graphics process
+    // when the host opens the next frame. Keep the saved look for the next normal start.
+    let recovering = !!gone.read();
+    const requested = this.looks.initialStyle();
+    const first = recovering ? "pixel" : requested, gl = this.opening.backend === "webgl";
     // On a cold Real start, compiling the actors after the first frame leaves
     // the hands and even nearby enemies invisible while play has already begun.
     // Pixel can still overlap this short job with loading the first chunk.
@@ -306,20 +310,26 @@ export class App {
         this.looks.shown(id);
       },
     });
-    // Switch to Pixel on WebGL 2 once. If either attempt meets a refused context, allow one short wait for
-    // the browser to release graphics resources. Healthy devices never wait, and a permanent refusal terminates.
-    let core: RenderCore, fallback = false, waited = false;
+    // Ordinary failures get a single WebGL fallback. A refused context can be transient.
+    // Wait only after an actual refusal and give a recovering browser more time.
+    const delays = [450, 2500];
+    let core: RenderCore, fallback = false, refusals = 0;
     for (;;) {
-      try { core = await open(gl || fallback, fallback ? "pixel" : first); break; }
+      // On the last retry let an automatic device use WebGPU if WebGL is unavailable.
+      const forceGL = gl || ((fallback || recovering) && refusals < delays.length);
+      try { core = await open(forceGL, fallback ? "pixel" : first); break; }
       catch (cause) {
-        const pause = !waited && graphicsUnavailable(cause);
+        if (cause instanceof GraphicsLostError && !this.dead) {
+          recovering = true;
+          gone.write("yes");
+        }
+        const pause = graphicsUnavailable(cause) && (recovering || refusals === 0) ? delays[refusals++] : undefined;
         if (this.dead || ((gl || fallback) && !pause)) {
           early?.dispose();
           throw new GraphicsInitError(fallback ? "Graphics retry failed" : "Graphics startup failed", { cause });
         }
         if (pause) {
-          await wait(450);
-          waited = true;
+          await wait(pause);
           if (this.dead) { early?.dispose(); throw new Error("Opening cancelled"); }
         }
         // A WebGPU canvas cannot switch to WebGL. Keep the world, first click and chosen style on the same app.

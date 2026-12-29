@@ -120,7 +120,7 @@ export const fr: Record<TextKey, string> = {
   "help.t.walk": "Faites glisser le pouce gauche, n’importe où. Allez plus loin pour courir.", "help.t.look": "Faites glisser un doigt de l’autre côté pour regarder autour de vous.",
   "help.t.place": "Touchez pour poser ou utiliser. Si le bouton des rangées est allumé, gardez le doigt posé, puis faites-le glisser : les blocs suivent la vue.", "help.t.dig": "Pour creuser, gardez un doigt immobile sur un bloc proche, loin du pouce qui fait marcher. La vue se tourne vers le bloc.", "help.t.jump": "Le grand bouton sert à sauter. En mode Créatif, deux fois pour voler.",
   "help.t.match": "Touchez la case choisie de la barre : le bloc visé y vient.", "help.t.goal": "Le bouton au point d’interrogation dit quoi faire ensuite.", "help.t.camera": "Choisissez la première ou la troisième personne avec le style du jeu ou dans les réglages sous Vue.",
-  "help.p.walk": "Stick gauche", "help.p.look": "Stick droit", "help.p.looks": "Croix ↑ ↓", "help.pointer": "Souris",
+  "help.p.walk": "Stick gauche", "help.p.look": "Stick droit", "help.p.looks": "Croix ↑", "help.pointer": "Souris",
   "help.trackpad": "Sur un pavé tactile, {dig} creuse, {place} pose et les flèches font tourner la vue. Maintenez {place} pour faire une rangée vers où vous regardez. Pour une colonne, mettez-vous à côté, ou montez en même temps qu’elle.",
   "help.p.rows": "Maintenez {place} pour poser une rangée vers où vous regardez.",
   "help.t.pack": "Ce bouton ouvre votre sac. Touchez un objet, puis sa nouvelle place.", "help.t.send": "Dans le sac : deux fois pour envoyer de l’autre côté, longuement pour la moitié.",

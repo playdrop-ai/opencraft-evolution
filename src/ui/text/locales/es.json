@@ -354,7 +354,7 @@
     "help.t.camera": "Elige primera o tercera persona en Estilos. También puedes cambiar en Ajustes, en Vista.",
     "help.p.walk": "Palanca izquierda",
     "help.p.look": "Palanca derecha",
-    "help.p.looks": "Cruceta ↑ ↓",
+    "help.p.looks": "Cruceta ↑",
     "help.pointer": "Ratón",
     "help.trackpad": "Con panel táctil, usa {dig} para cavar, {place} para colocar y las flechas para mirar. Mantén {place} para construir en fila. Haz columnas de lado o mientras subes.",
     "help.p.rows": "Mantén {place} para construir en fila hacia donde miras.",

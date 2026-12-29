@@ -29,7 +29,7 @@ export type Device = "keyboard" | "touch" | "pad";
 export type OneShot = Exclude<PressAction, "slotNext" | "slotPrev">;
 /** One-shot intents that are not part of PlayerInput. The game and the UI decide what they mean. */
 export type HubEvent =
-  | { type: "action"; action: OneShot; device: Device }
+  | { type: "action"; action: OneShot; device: Device; code?: string }
   | { type: "style"; style: StyleId }
   | { type: "slot"; slot: number }
   | { type: "device"; device: Device }

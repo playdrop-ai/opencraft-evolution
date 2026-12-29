@@ -354,7 +354,7 @@
     "help.t.camera": "Velg Førsteperson eller Tredjeperson under Stiler. Du kan også bytte under Visning i Innstillinger.",
     "help.p.walk": "Venstre spak",
     "help.p.look": "Høyre spak",
-    "help.p.looks": "Styrekryss ↑ ↓",
+    "help.p.looks": "Styrekryss ↑",
     "help.pointer": "Mus",
     "help.trackpad": "På styreflaten graver du med {dig}, plasserer med {place} og ser deg rundt med piltastene. Hold {place} for å legge en rad i synsretningen. Søyler er enklest fra siden eller mens du stiger langs dem.",
     "help.p.rows": "Hold {place} for å legge en rad i synsretningen.",

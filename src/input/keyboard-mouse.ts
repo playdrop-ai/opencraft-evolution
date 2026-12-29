@@ -3,7 +3,7 @@ import type { Bindings } from "./bindings";
 import { LookGesture } from "./gestures";
 
 export interface PointerSink {
-  press(action: Action, down: boolean): void;
+  press(action: Action, down: boolean, code?: string): void;
   look(dx: number, dy: number): void;
   wheel(steps: number): void;
   tap(action: Action): void;
@@ -148,7 +148,7 @@ export class KeyboardMouse {
     if (!action) return;
     // Two keys may share an action: only the last one released ends it.
     if (!down && [...this.down].some((c) => this.doing(c) === action)) return;
-    this.sink.press(action, down);
+    this.sink.press(action, down, code);
   }
 
   private keyDown(e: KeyboardEvent): void {
@@ -164,6 +164,8 @@ export class KeyboardMouse {
       return;
     }
     if (e.metaKey || e.altKey) return;                      // leave browser shortcuts alone
+    // A plain F5 changes perspective while playing. Leave modified reloads alone.
+    if (e.code === "F5" && (e.ctrlKey || e.shiftKey)) return;
     const action = this.doing(e.code), control = isControl(e.code);
     // Hands that know Control as the key for running hold it while they walk. They must not stop for it.
     if (e.ctrlKey && !control && !this.runs && !(action && MOVES.has(action))) return;

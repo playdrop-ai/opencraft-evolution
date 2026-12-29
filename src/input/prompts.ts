@@ -1,6 +1,6 @@
 import type { Action, Device } from "./actions";
 import type { Bindings } from "./bindings";
-import { PAD_DOUBLE, type PadInput } from "./gamepad";
+import { PAD_DOUBLE, PLAY_BUTTON, type PadInput } from "./gamepad";
 
 /** Text for a key cap. `Keyboard.getLayoutMap` gives the printed letter on AZERTY and others where it exists. */
 let layout: ReadonlyMap<string, string> | null = null;
@@ -25,11 +25,7 @@ export function keyLabel(code: string): string {
   return code.replace(/^Key|^Digit/, "").replace(/^Numpad/, "Num ").replace(/^Bracket(Left|Right)$/, (_, s) => (s === "Left" ? "[" : "]"));
 }
 
-const PAD_BUTTON: Partial<Record<Action, number>> = {
-  jump: 0, crouch: 1, pack: 2, offhand: 3, slotPrev: 4, slotNext: 5, place: 6, dig: 7, map: 8, pause: 9, sprint: 10, camera: 11,
-  looks: 12, match: 14, goal: 15,
-};
-const FACES = { letters: ["A", "B", "X", "Y"], shapes: ["✕", "○", "□", "△"], swapped: ["B", "A", "Y", "X"] } as const;
+const FACES = { letters: ["A", "B", "X", "Y"], shapes: ["✕", "○", "□", "△"], swapped: ["A", "B", "X", "Y"] } as const;
 const SHOULDERS = { letters: ["LB", "RB", "LT", "RT"], shapes: ["L1", "R1", "L2", "R2"], swapped: ["L", "R", "ZL", "ZR"] } as const;
 const REST: Record<number, string> = { 8: "View", 9: "Menu", 10: "L3", 11: "R3", 12: "D-pad ↑", 13: "D-pad ↓", 14: "D-pad ←", 15: "D-pad →" };
 
@@ -47,7 +43,7 @@ export function setHoldWords(next: string): void { holdWords = next; }
 export function promptFor(action: Action, device: Device, keys: Bindings, family: PadInput["family"]): string {
   if (device === "touch") return "";
   if (device === "pad") {
-    const b = PAD_BUTTON[action], long = PAD_LONG[action];
+    const b = PLAY_BUTTON[action], long = PAD_LONG[action];
     return b !== undefined ? padLabel(b, family) : long !== undefined ? holdWords.replace("{key}", padLabel(long, family)) : "";
   }
   const codes = keys.codesFor(action);

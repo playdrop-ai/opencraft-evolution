@@ -354,7 +354,7 @@
     "help.t.camera": "Scegli Prima o Terza persona in Stili. Puoi cambiare anche in Vista nelle impostazioni.",
     "help.p.walk": "Levetta sinistra",
     "help.p.look": "Levetta destra",
-    "help.p.looks": "Croce ↑ ↓",
+    "help.p.looks": "Croce ↑",
     "help.pointer": "Mouse",
     "help.trackpad": "Sul touchpad, scava con {dig}, posa con {place} e guardati attorno con le frecce. Tieni premuto {place} per una fila nella direzione dello sguardo. Una colonna si posa meglio di lato o salendo.",
     "help.p.rows": "Tieni premuto {place} per posare una fila nella direzione dello sguardo.",

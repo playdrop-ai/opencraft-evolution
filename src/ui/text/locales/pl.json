@@ -354,7 +354,7 @@
     "help.t.camera": "W menu Style wybierz Z oczu postaci lub Za postacią. Zmiana jest też dostępna w ustawieniach widoku.",
     "help.p.walk": "Lewy drążek",
     "help.p.look": "Prawy drążek",
-    "help.p.looks": "Krzyżak ↑ ↓",
+    "help.p.looks": "Krzyżak ↑",
     "help.pointer": "Mysz",
     "help.trackpad": "Na gładziku {dig} kopie, {place} stawia, a strzałki obracają widok. Przytrzymaj {place}, by ułożyć rząd w kierunku patrzenia. Kolumny najłatwiej budować z boku lub wznosząc się wzdłuż nich.",
     "help.p.rows": "Przytrzymaj {place}, by ułożyć rząd w kierunku patrzenia.",

@@ -354,7 +354,7 @@
     "help.t.camera": "Valitse Tyylit-valikosta Omin silmin tai Selän takaa. Voit vaihtaa myös asetusten Näkymä-kohdasta.",
     "help.p.walk": "Vasen sauva",
     "help.p.look": "Oikea sauva",
-    "help.p.looks": "Ristiohjain ↑ ↓",
+    "help.p.looks": "Ristiohjain ↑",
     "help.pointer": "Hiiri",
     "help.trackpad": "Kosketuslevyllä {dig} kaivaa, {place} asettaa ja nuolinäppäimet kääntävät katsetta. Pidä {place} pohjassa asettaaksesi rivin katseen suuntaan. Pylväs syntyy helpoiten sivulta tai noustessasi sen vieressä.",
     "help.p.rows": "Pidä {place} pohjassa asettaaksesi rivin katseesi suuntaan.",

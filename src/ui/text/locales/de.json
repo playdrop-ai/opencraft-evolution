@@ -354,7 +354,7 @@
     "help.t.camera": "Wähle unter Stile die Ich-Perspektive oder Außenansicht. Auch unter Einstellungen im Bereich Sicht kannst du wechseln.",
     "help.p.walk": "Linker Stick",
     "help.p.look": "Rechter Stick",
-    "help.p.looks": "Steuerkreuz ↑ ↓",
+    "help.p.looks": "Steuerkreuz ↑",
     "help.pointer": "Maus",
     "help.trackpad": "Am Touchpad baust du mit {dig} ab, setzt mit {place} und schaust dich mit den Pfeiltasten um. Halte {place} für eine Reihe in Blickrichtung. Säulen baust du von der Seite oder beim Aufsteigen.",
     "help.p.rows": "Halte {place} für eine Reihe in Blickrichtung.",

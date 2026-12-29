@@ -146,6 +146,11 @@ const hand = (width, height) => browser.newContext({ viewport: { width, height }
 
 /** A page inside the pretend PlayDrop. Its fields are set by their id. */
 async function hosted(context, name, fields) { const p = await Player.open(context, name, `tools/mock-host.html?${new URLSearchParams(fields)}`); p.host = true; return p; }
+/** The graphics guide takes the place of the survival goal until the player asks for that goal. */
+const firstTask = (p) => p.ask(() => {
+  const card = document.querySelector(".oc-discover");
+  return card?.checkVisibility({ visibilityProperty: true }) && card.querySelector(".count")?.textContent === "0/3" && !!card.querySelector(".action")?.textContent;
+});
 /** A pretend controller, plugged in before the page loads. `push` presses a button, `lean` holds a stick. */
 async function padded(context, name, path = "") {
   const p = new Player(await context.newPage(), name);
@@ -650,9 +655,9 @@ const parts = {
       check(`${name}: every button of the title is on screen and large enough`, !ways.some((c) => c.out || c.small), ways.filter((c) => c.out || c.small).map((c) => c.t).join(", "));
       check(`${name}: the browser's language is spoken`, await p.ask(() => document.querySelector(".oc-ui").lang) === "fr");
       await p.press(WAY.first); await p.playing();
-      check(`${name}: advice is there first`, await p.ask(() => !!document.querySelector(".oc-goal .hint.is-on"))); await p.shot(`phone-${name}-2-hint`);
+      check(`${name}: advice is there first`, await firstTask(p)); await p.shot(`phone-${name}-2-hint`);
       await pause(5200); await p.shot(`phone-${name}-3-play`);
-      check(`${name}: and stays until something was begun`, await p.ask(() => !!document.querySelector(".oc-goal .hint.is-on")));
+      check(`${name}: and stays until something was begun`, await firstTask(p));
       await story(`${name}: a thumb that walks against a step goes up by itself`, async () => {
         // A level place with a step two blocks ahead, wide enough not to be missed.
         const from = await p.ask(async () => {
@@ -750,7 +755,7 @@ const parts = {
   },
 
   async shelf() {
-    const open = { keys: (p) => p.key(KEY.pack), pad: (p) => p.push(2), "thumb wide": (p) => p.press(".oc-thumb.pack"), "thumb tall": (p) => p.press(".oc-thumb.pack") };
+    const open = { keys: (p) => p.key(KEY.pack), pad: (p) => p.push(3), "thumb wide": (p) => p.press(".oc-thumb.pack"), "thumb tall": (p) => p.press(".oc-thumb.pack") };
     for (const [name, w, h] of [["keys", 1280, 720], ["pad", 1044, 587], ["thumb wide", 844, 390], ["thumb tall", 390, 844]]) {
       const touch = name.startsWith("thumb"), context = touch ? await hand(w, h) : await desk({ viewport: { width: w, height: h } }), p = name === "pad" ? await padded(context, `shelf ${name}`, "?seed=7") : await Player.open(context, `shelf ${name}`, "?seed=7"), file = `shelf-${name.replace(" ", "-")}`;
       await story(`${name}: any block to build with is in hand two presses after opening the pack`, async () => {
@@ -858,7 +863,7 @@ const parts = {
       await context.addInitScript(() => { Object.defineProperty(navigator, "vibrate", { value: (p) => { (window.__buzz ??= []).push(["phone", p]); return true; } }); });
       const p = name === "phone" ? await Player.open(context, `moments ${name}`, "?seed=7") : await padded(context, `moments ${name}`, "?seed=7");
       await story(`${name}: a lamp, a flame lost, a landing and a wayspark each have a pulse of their own`, async () => {
-        await enter(p, "journey"); await fill(p, []); if (name === "pad") await p.push(2, 60).then(() => p.ask(() => window.__game.ui.close?.())); await pause(400); await felt(p);
+        await enter(p, "journey"); await fill(p, []); if (name === "pad") await p.push(3, 60).then(() => p.ask(() => window.__game.ui.close?.())); await pause(400); await felt(p);
         const all = []; for (const [what, go] of [["lamp", () => tell(p, lamp)], ["lost", () => tell(p, "stormTires")], ["spark", () => tell(p, spark)], ["land", () => fall(p)]]) { await go(); await pause(500); const f = await felt(p); if (f.length !== 1) return `${what}: ${f.length} pulses ${f.join(" ")}`; all.push(f[0]); }
         return new Set(all).size === 4 || all.join(" ");
       });
@@ -880,10 +885,10 @@ const parts = {
     const hint = (p) => p.ask(() => { const e = document.querySelector(".oc-goal .hint.is-on"); return !!e && e.checkVisibility({ visibilityProperty: true }); });
     /** Everything a hand does in the first minute, in the words of one device. */
     const hands = {
-      keys: { open: (c, n) => Player.open(c, n, "?seed=7"), go: (p) => p.press(".oc-way", "Survival"), walk: (p) => p.key("KeyW", 700), look: (p) => p.key("ArrowRight", 900), dig: (p) => p.key(KEY.dig, 5000), place: (p) => p.key(KEY.place), jump: (p) => p.key("Space", 90), goal: (p) => p.key("KeyO"), size: [1280, 720] },
-      pad: { open: (c, n) => padded(c, n, "?seed=7"), go: async (p) => { await p.push(13); await p.press(".oc-way", "Survival"); }, walk: (p) => p.lean(1, -1, 700), look: (p) => p.lean(2, 1, 700), dig: (p) => p.push(7, 5000), place: (p) => p.push(6), jump: (p) => p.push(0), goal: (p) => p.push(15), size: [1044, 587] },
+      keys: { open: (c, n) => Player.open(c, n, "?seed=7"), go: (p) => p.press(".oc-way", "Survival"), walk: (p) => p.key("KeyW", 700), look: (p) => p.key("ArrowRight", 900), dig: (p) => p.key(KEY.dig, 1450), place: (p) => p.key(KEY.place), jump: (p) => p.key("Space", 90), goal: (p) => p.key("KeyO"), size: [1280, 720] },
+      pad: { open: (c, n) => padded(c, n, "?seed=7"), go: async (p) => { await p.push(13); await p.press(".oc-way", "Survival"); }, walk: (p) => p.lean(1, -1, 700), look: (p) => p.lean(2, 1, 700), dig: (p) => p.push(7, 1450), place: (p) => p.push(6), jump: (p) => p.push(0), goal: (p) => p.push(15), size: [1044, 587] },
     };
-    const thumb = (w, h) => ({ open: async (c, n) => fingers(await Player.open(c, n, "?seed=7")), go: (p) => p.press(WAY.first), walk: (p) => p.slide([w * 0.2, h * 0.6], [0, -50], 160, 700), look: async (p) => { for (let i = 0; i < 2; i++) await p.slide([w * 0.8, h * 0.5], [-w * 0.24, 0], 260); }, dig: (p) => p.hold([w * 0.62, h * 0.5], 5200), place: (p) => p.hold([w * 0.62, h * 0.5], 60), jump: (p) => p.press(".oc-thumb.jump"), goal: (p) => p.press(".oc-goal .ask"), size: [w, h] });
+    const thumb = (w, h) => ({ open: async (c, n) => fingers(await Player.open(c, n, "?seed=7")), go: (p) => p.press(WAY.first), walk: (p) => p.slide([w * 0.2, h * 0.6], [0, -50], 160, 700), look: async (p) => { for (let i = 0; i < 2; i++) await p.slide([w * 0.8, h * 0.5], [-w * 0.24, 0], 260); }, dig: (p) => p.hold([w * 0.55, h * 0.5], 1750), place: (p) => p.hold([w * 0.55, h * 0.5], 60), jump: (p) => p.press(".oc-thumb.jump"), goal: (p) => p.press(".oc-rail button:first-child"), size: [w, h] });
     for (const [name, d] of [["keys", hands.keys], ["pad", hands.pad], ["thumb-wide", thumb(844, 390)], ["thumb-tall", thumb(390, 844)]].filter((d) => !process.env.ONLY || process.env.ONLY.includes(d[0]))) {
       const [w, h] = d.size, context = name.startsWith("thumb") ? await hand(w, h) : await desk({ viewport: { width: w, height: h } }), p = await d.open(context, `first ${name}`);
       await story(`${name}: from the title to the last tag`, async () => {
@@ -891,13 +896,20 @@ const parts = {
         const at = await tags(p);
         if (!at.startsWith("walk look")) return `the first tags are: ${at || "none"}`;
         await p.shot(`first-${name}-1`);
-        if (!await hint(p)) return "no advice";
+        if (!await firstTask(p)) return "no visible first mining task";
         const over = await p.ask(() => { const b = document.querySelector(".oc-hands").getBoundingClientRect(), a = [innerWidth / 2, innerHeight / 2]; return a[0] > b.left && a[0] < b.right && a[1] > b.top - 6 && a[1] < b.bottom ? "the tags lie over the aim" : (b.width * b.height) / (innerWidth * innerHeight) > 0.12 ? "the tags take more than an eighth of the view" : ""; });
         if (over) return over;
         await until(p, "walk", d.walk); await until(p, "look", d.look);
         const now = await tags(p); if (/walk|look/.test(now) || !now.includes("dig")) return `after walking and looking: ${now}`;
-        await stage(p, ["dirt", "dirt", "dirt"]); await p.turn(0, -0.62); await pause(200); await p.shot(`first-${name}-2`);
-        await d.dig(p); await gone(p, "dig");
+        // The guide and the lesson count three broken blocks. Give each input a fresh target.
+        for (let hit = 0; hit < 3; hit++) {
+          const { x, y, z } = await stage(p, ["dirt", "dirt", "dirt"]);
+          await p.turn(0, -0.62); await pause(200);
+          if (hit === 0) await p.shot(`first-${name}-2`);
+          await d.dig(p);
+          await p.until(([x, y, z]) => !window.__game.land.world.get(x, y, z - 2), [x, y, z], 2500);
+        }
+        await gone(p, "dig");
         // What the hands dug up lies there or is in the pack by now. The first block that can be set down brings the next tag.
         // Where it rolled is chance, and it may lie in the hole, so it is brought to the maker's feet.
         await p.until(() => { const s = window.__game.session.sim, m = s.player, d = [...s.drops.values()].find((x) => x.item === "dirt"); if (m.slots.some((x) => x?.item === "dirt")) return true; if (d) { d.x = d.px = m.x; d.y = d.py = m.y + 0.2; d.z = d.pz = m.z; } return false; }, null, 9000).catch(async (e) => { throw new Error(`${e.message.slice(0, 40)} ${await p.ask(() => { const s = window.__game.session.sim, m = s.player, f = (v) => Math.round(v * 10) / 10; return JSON.stringify({ at: [f(m.x), f(m.y), f(m.z)], pack: m.slots.filter(Boolean), drops: [...s.drops.values()].map((d) => ({ ...d, x: f(d.x), y: f(d.y), z: f(d.z) })).slice(0, 4), tick: s.tick, stage: window.__game.stage }); })}`); });
@@ -909,10 +921,15 @@ const parts = {
         await p.shot(`first-${name}-4`);
         return true;
       });
-      await story(`${name}: the advice folds with the first step and a press brings it back`, async () => {
+      await story(`${name}: the survival hint opens over the guide and clears again`, async () => {
         await p.ask(() => { const g = window.__game; g.session.command({ type: "craft", recipe: "none", count: 1 }); g.session.sim.gained("oak_log", 1); g.session.sim.player.slots[8] = { item: "oak_log", count: 1 }; });
         await p.until(() => !document.querySelector(".oc-goal .hint.is-on"), null, 4000); await p.shot(`first-${name}-5-folded`);
-        await d.goal(p); await pause(200); if (!await hint(p)) return "pressing the goal shows nothing"; await d.goal(p); await pause(200); return !await hint(p) || "it stays open";
+        await d.goal(p); await pause(200);
+        if (!await hint(p)) return "pressing the goal shows nothing";
+        // The keyboard and pad request advice for 20 seconds. Only a tap on the card toggles it.
+        if (p.touch) await p.press(".oc-goal .ask");
+        await p.until(() => !document.querySelector(".oc-goal .hint.is-on"), null, p.touch ? 2000 : 24_000);
+        return !await hint(p) || "it stays open";
       });
       await story(`${name}: no tag comes back after a reload`, async () => {
         await pause(3500); await p.page.reload(); await p.title(); await p.press(WAY.first, /First World|Premier monde/); await p.playing(); await pause(900);
@@ -924,7 +941,10 @@ const parts = {
     await story("a Creative world says fly and open the pack", async () => {
       await p.title(); await p.press(".oc-way", "Creative"); await p.playing(); await pause(600);
       const at = await tags(p); if (at !== "walk look place dig") return `the first tags are: ${at}`; await p.shot("first-creative-1");
-      await p.key("KeyW", 700); await p.key("ArrowRight", 900); await stage(p, ["dirt"]); await p.turn(0, -0.62); await pause(150); await p.key(KEY.place); await p.key(KEY.dig, 300);
+      await p.key("KeyW", 700); await p.key("ArrowRight", 900); await stage(p, ["dirt"]); await p.turn(0, -0.62); await pause(150); await p.key(KEY.place);
+      for (let hit = 0; hit < 3; hit++) {
+        await stage(p, ["dirt"]); await p.turn(0, -0.62); await pause(150); await p.key(KEY.dig, 300);
+      }
       await p.until(() => [...document.querySelectorAll(".oc-handtag:not(.is-done)")].map((e) => e.dataset.lesson).join(" ") === "fly pack", null, 4000); await p.shot("first-creative-2");
       await p.key("Space", 50); await p.key("Space", 50); await gone(p, "fly"); await p.key(KEY.pack); await pause(300); await p.key(KEY.pack); await pause(900); return await tags(p) === "" || `left: ${await tags(p)}`;
     });

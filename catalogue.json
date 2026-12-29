@@ -10,8 +10,8 @@
       "searchDescription": "Play free in your browser. No download. Mine diamonds, build a cabin and survive with up to 8 players. Switch graphics from pixels to realistic lighting.",
       "color": "#F3BD55",
       "file": "index.html",
-      "version": "2.4.0",
-      "releaseNotes": "Play as your PlayDrop avatar. Sword hits now make enemies recoil, and you can see the pick meet the stone. Running and riding look smoother in third person.",
+      "version": "2.4.1",
+      "releaseNotes": "F5 switches views. Y or Triangle opens inventory, X or Square opens recipes, and D-pad down drops an item. Tap the double arrow to sprint on mobile. Hold a slot to drop one item. Startup now retries after a graphics reset.",
       "visibility": "PRIVATE",
       "license": "MIT",
       "sourceRepository": "https://github.com/playdrop-ai/opencraft-evolution",
@@ -142,7 +142,7 @@
           "controls": "Déplacez-vous avec ZQSD ou WASD et regardez autour de vous avec la souris. Clic gauche pour creuser, clic droit pour utiliser ou poser, Espace pour sauter, E pour le sac, B pour les recettes, V pour les styles, F1 à F4 pour en changer et N pour la caméra. Sur écran tactile, glissez à gauche pour marcher et à droite pour regarder. Touchez pour agir, maintenez pour creuser et touchez le pinceau pour changer de style. La manette est prise en charge.",
           "searchTitle": "OpenCraft Evolution – Jeu de construction et survie gratuit",
           "searchDescription": "Jouez gratuitement dans votre navigateur, sans téléchargement. Creusez, bâtissez et survivez jusqu’à 8 dans un même monde. Testez quatre styles visuels.",
-          "releaseNotes": "Jouez avec votre avatar PlayDrop. Les ennemis reculent sous les coups d’épée et la pointe de la pioche touche la roche. La course et la chevauchée sont plus fluides à la troisième personne.",
+          "releaseNotes": "Y ouvre le sac, X les recettes et la flèche du bas lâche un objet. Sur écran tactile, touchez la double flèche pour courir ou maintenez une case de la barre pour lâcher un objet. Le jeu réessaie après une panne graphique.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -217,7 +217,7 @@
           "controls": "Laufe mit WASD und sieh dich mit der Maus um. Linksklick zum Abbauen, Rechtsklick zum Benutzen oder Platzieren. Leertaste zum Springen, E für den Rucksack, B für Rezepte, V für die Stilauswahl, F1–F4 für den Stilwechsel und N für die Kamera. Auf dem Touchscreen links ziehen zum Laufen und rechts zum Umsehen. Tippen zum Benutzen, gedrückt halten zum Abbauen. Der Pinsel wechselt den Stil. Auch mit Controller spielbar.",
           "searchTitle": "OpenCraft Evolution – Kostenlos bauen und überleben",
           "searchDescription": "Spiele gratis im Browser ohne Download. Finde Diamanten, baue eine Hütte und überlebe mit bis zu 8 Spielern. Eine Welt, vier Grafikstile.",
-          "releaseNotes": "Spiele mit deinem PlayDrop-Avatar. Gegner taumeln nach einem Schwerttreffer, und du siehst, wie die Spitzhacke auf den Fels trifft. Laufen und Reiten wirken in der Außenansicht flüssiger.",
+          "releaseNotes": "Y öffnet das Inventar, X die Rezepte. Steuerkreuz unten lässt einen Gegenstand fallen. Auf dem Touchscreen zum Sprinten den Doppelpfeil antippen. Nach einem Grafikausfall versucht das Spiel erneut zu starten.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -292,7 +292,7 @@
           "controls": "WASDで移動、マウスで視点を操作。左クリックで掘り、右クリックで使用・設置。スペースでジャンプ、Eでバッグ、Bでレシピ、Vでスタイル一覧を開きます。F1～F4でスタイル、Nでカメラを切り替えます。タッチ操作では画面の左側をドラッグして移動、右側をドラッグして見回します。タップで使い、長押しで掘り、ブラシをタップしてスタイルを変更。コントローラーにも対応しています。",
           "searchTitle": "OpenCraft Evolution – 無料のブロック建築・サバイバルゲーム",
           "searchDescription": "ダウンロード不要。ブラウザで無料で遊べるブロック世界で、ダイヤを掘り、家を建てよう。最大8人でサバイバルに挑戦。世界はそのまま、4つのグラフィックを切り替えられます。",
-          "releaseNotes": "自分のPlayDropアバターで冒険しよう。剣が当たると敵がのけぞり、ツルハシの先が岩に当たる瞬間も見えるようになりました。三人称視点で走る動きや乗馬もより自然に。",
+          "releaseNotes": "Yで持ち物、Xでクラフトを開き、十字キーの下でアイテムを1個落とします。タッチ操作では二重矢印でダッシュし、ホットバーの長押しで1個落とせます。グラフィック機能がリセットされると再試行します。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -367,7 +367,7 @@
           "controls": "WASD로 이동하고 마우스로 둘러보세요. 왼쪽 클릭으로 캐고 오른쪽 클릭으로 사용하거나 놓아요. 스페이스바로 점프하고 E로 가방, B로 제작법, V로 스타일 목록을 열어요. F1~F4로 스타일을, N으로 시점을 바꿔요. 터치 화면에서는 왼쪽을 밀어 이동하고 오른쪽을 밀어 둘러보세요. 탭하면 사용하고 길게 누르면 캐요. 붓을 탭해 스타일을 바꿔요. 컨트롤러도 지원해요.",
           "searchTitle": "OpenCraft Evolution – 무료 블록 건축 서바이벌 게임",
           "searchDescription": "다운로드 없이 브라우저에서 무료로 즐기세요. 다이아몬드를 캐고 집을 지어 최대 8명이 함께 살아남으세요. 같은 세상을 네 가지 그래픽 스타일로 만나 보세요.",
-          "releaseNotes": "내 PlayDrop 아바타로 모험하세요. 검에 맞은 적이 뒤로 밀리고 곡괭이 끝이 바위에 닿는 순간도 볼 수 있어요. 3인칭 시점에서 달리기와 승마 동작이 더 자연스러워졌어요.",
+          "releaseNotes": "Y로 소지품을, X로 제작 창을 열고 방향 패드 아래쪽을 눌러 아이템 하나를 버리세요. 터치 화면에서는 이중 화살표를 누르면 달립니다. 그래픽 장치가 초기화되면 게임이 다시 시도합니다.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -442,7 +442,7 @@
           "controls": "Muévete con WASD y mira con el ratón. Clic izquierdo para cavar, derecho para usar o colocar. Espacio para saltar, E para la mochila, B para las recetas, V para los estilos, F1–F4 para cambiarlos y N para la cámara. En pantalla táctil, desliza a la izquierda para moverte y a la derecha para mirar. Toca para usar, mantén pulsado para cavar y toca el pincel para cambiar de estilo. También puedes usar un mando.",
           "searchTitle": "OpenCraft Evolution – Construye y sobrevive gratis",
           "searchDescription": "Juega gratis en el navegador sin descargar nada. Busca diamantes, construye y sobrevive con hasta 8 jugadores. Un mundo, cuatro estilos gráficos.",
-          "releaseNotes": "Juega con tu avatar de PlayDrop. Los enemigos retroceden al recibir un espadazo y puedes ver cómo el pico golpea la roca. Las animaciones en tercera persona son más fluidas al correr y cabalgar.",
+          "releaseNotes": "Pulsa Y para el inventario, X para fabricar y abajo en la cruceta para soltar un objeto. En pantalla táctil, toca la doble flecha para correr. El juego vuelve a intentarlo si se reinician los gráficos.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -517,7 +517,7 @@
           "controls": "Use WASD para andar e o mouse para olhar. Clique com o botão esquerdo para cavar e com o direito para usar ou colocar. Espaço pula, E abre a mochila, B mostra receitas, V abre os estilos, F1 a F4 trocam o visual e N muda a câmera. No celular, arraste à esquerda para andar e à direita para olhar. Toque para usar, segure para cavar e toque no pincel para mudar o estilo. Também aceita controle.",
           "searchTitle": "OpenCraft Evolution – Construa e sobreviva de graça",
           "searchDescription": "Jogue grátis no navegador, sem baixar nada. Minere diamantes, construa e sobreviva em grupos de até 8 pessoas. Um mundo, quatro estilos visuais.",
-          "releaseNotes": "Jogue com seu avatar do PlayDrop. Os inimigos recuam ao levar um golpe de espada e dá para ver a picareta bater na rocha. Correr e cavalgar em terceira pessoa ficou mais natural.",
+          "releaseNotes": "Aperte Y para abrir o inventário, X para criar e o direcional para baixo para soltar um item. Na tela de toque, toque na seta dupla para correr. O jogo tenta novamente se o sistema gráfico reiniciar.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -592,7 +592,7 @@
           "controls": "Bergerak dengan WASD dan arahkan pandangan dengan mouse. Klik kiri untuk menggali, klik kanan untuk memakai atau memasang. Spasi untuk melompat, E untuk tas, B untuk resep, V untuk menu gaya, F1–F4 untuk beralih gaya, dan N untuk kamera. Di layar sentuh, geser sisi kiri untuk bergerak dan sisi kanan untuk melihat sekitar. Ketuk untuk memakai, tahan untuk menggali, dan ketuk kuas untuk berganti gaya. Kontroler juga didukung.",
           "searchTitle": "OpenCraft Evolution – Game Bangun dan Bertahan Hidup Gratis",
           "searchDescription": "Main gratis di browser tanpa unduhan. Gali berlian, bangun rumah, dan bertahan hidup bersama hingga 8 pemain. Satu dunia dengan empat gaya grafis.",
-          "releaseNotes": "Mainkan avatar PlayDrop milikmu. Musuh terpental saat terkena tebasan pedang dan ujung beliung terlihat menghantam batu. Gerakan berlari dan berkuda lebih mulus dalam sudut pandang orang ketiga.",
+          "releaseNotes": "Tekan Y untuk membuka tas, X untuk merakit, dan tombol arah bawah untuk menjatuhkan satu benda. Di layar sentuh, ketuk panah ganda untuk berlari. Game mencoba lagi jika sistem grafis dimulai ulang.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -667,7 +667,7 @@
           "controls": "用 WASD 移動，滑鼠控制視角。左鍵挖掘，右鍵使用或放置，空白鍵跳躍，E 開啟背包，B 查看配方，V 開啟畫風選單，F1 到 F4 切換畫風，N 切換視角。使用觸控螢幕時，滑動左側移動，滑動右側轉動視角，輕點使用，長按挖掘，點選畫筆切換畫風。也支援遊戲控制器。",
           "searchTitle": "OpenCraft Evolution – 免費線上方塊建造與生存遊戲",
           "searchDescription": "免下載，開啟瀏覽器就能免費玩。挖鑽石、蓋小屋，最多 8 人一起挑戰生存。在同一個世界自由切換四種畫風，從像素方塊一路變成寫實光影。",
-          "releaseNotes": "用你的 PlayDrop 虛擬化身展開冒險。敵人被劍擊中時會踉蹌後退，採礦時也看得見鎬尖敲上岩石。第三人稱視角下的奔跑和騎馬動作更流暢了。",
+          "releaseNotes": "按 Y 開啟物品欄，按 X 開啟合成介面，按方向鍵下丟出一個物品。使用觸控螢幕時，點兩個箭頭的按鈕即可衝刺，長按快捷欄格子可丟出一個物品。圖形裝置重設後，遊戲會自動重試。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -742,7 +742,7 @@
           "controls": "用 WASD 移动，鼠标控制视角。左键挖掘，右键使用或放置，空格键跳跃，E 打开背包，B 查看配方，V 打开画风菜单，F1 至 F4 切换画风，N 切换视角。触屏上滑动左侧移动，滑动右侧转动视角，轻点使用，长按挖掘，点画笔切换画风。也支持手柄。",
           "searchTitle": "OpenCraft Evolution – 免费在线方块建造与生存游戏",
           "searchDescription": "无需下载，打开浏览器就能免费玩。挖钻石、盖小屋，最多 8 人一起挑战生存。在同一个世界里自由切换四种画风，从像素方块到写实光影。",
-          "releaseNotes": "用你的 PlayDrop 虚拟形象开启冒险。敌人被剑击中时会踉跄后退，采矿时也能看见镐尖敲上岩石。第三人称视角下的奔跑和骑马动作更流畅了。",
+          "releaseNotes": "按 Y 打开物品栏，按 X 打开合成界面，按方向键下丢出一个物品。触屏玩家可以轻点双箭头疾跑，长按快捷栏格子丢出一个物品。图形设备重置后，游戏会自动重试。",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -817,7 +817,7 @@
           "controls": "Muoviti con WASD e guarda con il mouse. Clic sinistro per scavare, destro per usare o posare. Spazio per saltare, E per lo zaino, B per le ricette, V per gli stili, F1–F4 per cambiarli e N per la visuale. Sullo schermo tattile trascina a sinistra per muoverti e a destra per guardare. Tocca per usare, tieni premuto per scavare e tocca il pennello per cambiare stile. Puoi usare anche un controller.",
           "searchTitle": "OpenCraft Evolution – Costruisci e sopravvivi gratis",
           "searchDescription": "Gioca gratis nel browser senza scaricare nulla. Cerca diamanti, costruisci e sopravvivi in gruppi fino a 8 persone. Un mondo, quattro stili grafici.",
-          "releaseNotes": "Gioca con il tuo avatar PlayDrop. I nemici indietreggiano quando li colpisci con la spada e puoi vedere il piccone battere sulla roccia. La corsa e le cavalcate sono più fluide in terza persona.",
+          "releaseNotes": "Premi Y per l’inventario, X per creare e giù sulla croce direzionale per lasciare un oggetto. Sullo schermo tocca la doppia freccia per correre. Il gioco riprova se la grafica si blocca.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -892,7 +892,7 @@
           "controls": "Poruszaj się klawiszami WASD i rozglądaj myszą. Lewym przyciskiem kopiesz, prawym używasz lub stawiasz. Spacja to skok, E otwiera plecak, B pokazuje przepisy, V otwiera menu stylów, F1–F4 zmieniają styl, a N przełącza kamerę. Na ekranie dotykowym przeciągaj po lewej, by iść, i po prawej, by się rozglądać. Dotknij, by użyć, przytrzymaj, by kopać. Zmieniaj styl ikoną pędzla. Możesz też użyć kontrolera.",
           "searchTitle": "OpenCraft Evolution – Darmowa gra w budowanie i przetrwanie",
           "searchDescription": "Graj za darmo w przeglądarce bez pobierania. Wydobywaj diamenty, buduj i walcz o przetrwanie w grupie do 8 osób. Jeden świat, cztery style grafiki.",
-          "releaseNotes": "Graj swoim awatarem PlayDrop. Po ciosie mieczem wrogowie się cofają, a podczas kopania widać, jak kilof uderza w skałę. Bieg i jazda konna są płynniejsze w widoku z trzeciej osoby.",
+          "releaseNotes": "Y otwiera ekwipunek, X pokazuje przepisy, a strzałka w dół na krzyżaku upuszcza przedmiot. Na ekranie dotykowym dotknij podwójnej strzałki, aby biec. Po resecie grafiki gra ponawia próbę uruchomienia.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -967,7 +967,7 @@
           "controls": "Loop met WASD en kijk rond met de muis. Klik links om te graven en rechts om iets te gebruiken of te plaatsen. Spatie om te springen, E voor je rugzak, B voor recepten, V voor de stijlen, F1–F4 om te wisselen en N voor de camera. Op een aanraakscherm sleep je links om te lopen en rechts om te kijken. Tik om te gebruiken, houd vast om te graven en tik op het penseel om van stijl te wisselen. Je kunt ook een controller gebruiken.",
           "searchTitle": "OpenCraft Evolution – Gratis bouwen en overleven",
           "searchDescription": "Speel gratis in je browser zonder download. Graaf naar diamanten, bouw een hut en overleef met maximaal 8 spelers. Eén wereld, vier grafische stijlen.",
-          "releaseNotes": "Speel met je PlayDrop-avatar. Vijanden deinzen terug bij een zwaardhouw en je ziet je pikhouweel de rots raken. Rennen en paardrijden zien er vloeiender uit als je van achter je personage speelt.",
+          "releaseNotes": "Open je inventaris met Y en de recepten met X. Druk omlaag op het D-pad om één voorwerp te laten vallen. Tik op de dubbele pijl om te sprinten. Het spel probeert het opnieuw als de grafische driver opnieuw start.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1042,7 +1042,7 @@
           "controls": "Gå med WASD och titta runt med musen. Vänsterklicka för att gräva och högerklicka för att använda eller placera. Hoppa med mellanslag. E öppnar ryggsäcken, B visar recept, V öppnar stilmenyn, F1–F4 byter stil och N byter kamera. På pekskärm drar du till vänster för att gå och till höger för att se dig om. Tryck för att använda, håll kvar för att gräva och tryck på penseln för att byta stil. Handkontroll fungerar också.",
           "searchTitle": "OpenCraft Evolution – Bygg och överlev gratis online",
           "searchDescription": "Spela gratis i webbläsaren utan att ladda ner något. Gräv efter diamanter, bygg och överlev i grupper på upp till 8 spelare. En värld, fyra stilar.",
-          "releaseNotes": "Spela med din PlayDrop-avatar. Fiender ryggar tillbaka när du träffar dem med svärdet och du ser hur hackan slår i berget. Löpning och ridning ser mjukare ut i tredjepersonsvy.",
+          "releaseNotes": "Y öppnar ryggsäcken, X visar recepten och nedåt på styrkorset släpper ett föremål. Tryck på dubbelpilen för att springa på pekskärm. Spelet försöker igen om grafiken startar om.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1117,7 +1117,7 @@
           "controls": "Bruk WASD til å gå og musen til å se deg rundt. Venstreklikk for å grave og høyreklikk for å bruke eller plassere. Hopp med mellomrom. E åpner sekken, B viser oppskrifter, V åpner stilmenyen, F1–F4 bytter stil og N bytter kamera. På berøringsskjerm drar du til venstre for å gå og til høyre for å se deg rundt. Trykk for å bruke, hold inne for å grave og trykk på penselen for å bytte stil. Du kan også bruke en håndkontroller.",
           "searchTitle": "OpenCraft Evolution – Bygg og overlev gratis i nettleseren",
           "searchDescription": "Spill gratis i nettleseren uten nedlasting. Grav etter diamanter, bygg en hytte og overlev sammen med opptil 8 spillere. Én verden, fire stiler.",
-          "releaseNotes": "Spill med PlayDrop-avataren din. Fiendene viker tilbake når du treffer dem med sverdet, og du ser hakken slå mot fjellet. Løping og ridning ser jevnere ut i tredjeperson.",
+          "releaseNotes": "Y åpner sekken, X viser oppskrifter, og ned på styrekrysset slipper én gjenstand. Trykk på dobbeltpilen på berøringsskjermen for å løpe. Spillet prøver på nytt hvis grafikken starter på nytt.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1192,7 +1192,7 @@
           "controls": "Liiku WASD-näppäimillä ja katsele ympärillesi hiirellä. Kaiva hiiren vasemmalla painikkeella ja käytä tai aseta esine oikealla. Hyppää välilyönnillä. E avaa repun, B näyttää reseptit, V avaa tyylivalikon, F1–F4 vaihtavat tyyliä ja N kuvakulmaa. Kosketusnäytöllä liikut vetämällä vasemmalla ja käännät katsetta oikealla. Käytä napauttamalla ja kaiva pitämällä sormi paikallaan. Vaihda tyyliä napauttamalla sivellintä. Myös peliohjain käy.",
           "searchTitle": "OpenCraft Evolution – Ilmainen rakentelu- ja selviytymispeli",
           "searchDescription": "Pelaa selaimessa ilmaiseksi ilman latausta. Kaiva timantteja, rakenna maja ja selviydy jopa 8 pelaajan ryhmässä. Yksi maailma, neljä grafiikkatyyliä.",
-          "releaseNotes": "Pelaa omalla PlayDrop-hahmollasi. Viholliset horjahtavat miekaniskusta ja näet, kuinka hakku osuu kallioon. Juoksu ja ratsastus näyttävät sulavammilta kolmannen persoonan näkymässä.",
+          "releaseNotes": "Y avaa repun, X reseptit ja ristiohjaimen alas-painike pudottaa esineen. Napauta kosketusnäytön kaksoisnuolta juostaksesi. Peli yrittää uudelleen, jos grafiikka lakkaa toimimasta.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1267,7 +1267,7 @@
           "controls": "WASD ile hareket et ve fareyle etrafa bak. Sol tıkla kaz, sağ tıkla kullan veya yerleştir. Boşluk ile zıpla, E ile çantayı, B ile tarifleri, V ile tarz menüsünü aç. F1–F4 ile tarzı, N ile kamerayı değiştir. Dokunmatik ekranda yürümek için solda, bakmak için sağda kaydır. Kullanmak için dokun, kazmak için basılı tut ve tarz değiştirmek için fırçaya dokun. Oyun kumandası da kullanabilirsin.",
           "searchTitle": "OpenCraft Evolution – Ücretsiz İnşa ve Hayatta Kalma Oyunu",
           "searchDescription": "İndirmeden tarayıcıda ücretsiz oyna. Elmas çıkar, kulübe inşa et ve 8 kişilik bir grupta hayatta kal. Aynı dünyada dört grafik tarzını dene.",
-          "releaseNotes": "PlayDrop avatarınla oyna. Kılıç darbesi alan düşmanlar sendeleyip geri çekiliyor, kazmanın kayaya vurduğu anı görebiliyorsun. Üçüncü şahıs görünümünde koşu ve ata binme hareketleri daha akıcı.",
+          "releaseNotes": "Y ile envanteri, X ile tarifleri aç. Bir eşya bırakmak için yön tuşlarında aşağı bas. Dokunmatik ekranda koşmak için çift oka dokun. Grafik sistemi sıfırlanırsa oyun yeniden dener.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1342,7 +1342,7 @@
           "controls": "กด WASD เพื่อเดิน ใช้เมาส์มองรอบตัว คลิกซ้ายเพื่อขุด คลิกขวาเพื่อใช้หรือวางบล็อก กดเว้นวรรคเพื่อกระโดด E เปิดกระเป๋า B ดูสูตร V เปิดเมนูภาพ F1–F4 เปลี่ยนสไตล์ และ N เปลี่ยนมุมกล้อง บนจอสัมผัสให้ลากฝั่งซ้ายเพื่อเดินและฝั่งขวาเพื่อมอง แตะเพื่อใช้ กดค้างเพื่อขุด และแตะพู่กันเพื่อเปลี่ยนสไตล์ เล่นด้วยจอยเกมได้ด้วย",
           "searchTitle": "OpenCraft Evolution – เกมสร้างบ้านและเอาชีวิตรอดออนไลน์ฟรี",
           "searchDescription": "เล่นฟรีบนเบราว์เซอร์โดยไม่ต้องดาวน์โหลด ขุดเพชร สร้างบ้าน และเอาชีวิตรอดด้วยกันได้สูงสุด 8 คน สลับกราฟิกได้ 4 แบบในโลกเดิม",
-          "releaseNotes": "เล่นด้วยอวตาร PlayDrop ของคุณ ศัตรูจะเซถอยเมื่อถูกฟัน และคุณจะเห็นปลายพลั่วขุดแร่กระทบหิน การวิ่งและขี่ม้าในมุมมองบุคคลที่สามดูลื่นไหลขึ้น",
+          "releaseNotes": "กด Y เพื่อเปิดกระเป๋า กด X เพื่อคราฟต์ และกดปุ่มทิศทางลงเพื่อทิ้งของหนึ่งชิ้น บนจอสัมผัสให้แตะลูกศรคู่เพื่อวิ่ง เกมจะลองอีกครั้งเมื่อระบบกราฟิกรีเซ็ต",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1417,7 +1417,7 @@
           "controls": "Dùng WASD để di chuyển và chuột để nhìn quanh. Nhấp trái để đào, nhấp phải để dùng hoặc đặt khối. Nhấn phím cách để nhảy, E để mở ba lô, B để xem công thức, V để mở menu đồ họa, F1–F4 để đổi phong cách và N để đổi góc nhìn. Trên màn hình cảm ứng, vuốt bên trái để đi và bên phải để nhìn. Chạm để dùng, nhấn giữ để đào và chạm vào cọ để đổi phong cách. Bạn cũng có thể dùng tay cầm.",
           "searchTitle": "OpenCraft Evolution – Game xây dựng và sinh tồn miễn phí",
           "searchDescription": "Chơi miễn phí trên trình duyệt, không cần tải về. Đào kim cương, xây nhà và sinh tồn theo nhóm tối đa 8 người. Một thế giới, bốn kiểu đồ họa.",
-          "releaseNotes": "Chơi với hình đại diện PlayDrop của bạn. Kẻ địch lùi lại khi trúng kiếm và bạn có thể thấy mũi cuốc chạm vào đá. Chuyển động chạy và cưỡi ngựa mượt mà hơn ở góc nhìn thứ ba.",
+          "releaseNotes": "Nhấn Y để mở túi đồ, X để chế tạo và phím hướng xuống để thả một vật phẩm. Trên màn hình cảm ứng, chạm mũi tên kép để chạy nhanh. Trò chơi sẽ thử lại nếu hệ thống đồ họa khởi động lại.",
           "listing": {
             "screenshotsLandscape": [
               {
@@ -1492,7 +1492,7 @@
           "controls": "تحرّك بمفاتيح WASD وانظر حولك بالفأرة. انقر بالزر الأيسر للحفر وبالأيمن للاستخدام أو وضع المكعبات. اقفز بزر المسافة، وافتح الحقيبة بزر E والوصفات بزر B وقائمة الأنماط بزر V. بدّل النمط بالمفاتيح من F1 إلى F4 والمنظور بزر N. على شاشة اللمس، اسحب في الجانب الأيسر للتحرك والأيمن للنظر. المس للاستخدام واضغط مطولًا للحفر والمس الفرشاة لتغيير النمط. يمكنك أيضًا استخدام يد تحكم.",
           "searchTitle": "OpenCraft Evolution – لعبة بناء وبقاء مجانية على الإنترنت",
           "searchDescription": "العب مجانًا في المتصفح دون تنزيل. نقّب عن الألماس وابنِ كوخًا وحاول البقاء مع فريق يضم حتى 8 لاعبين. بدّل بين أربعة أنماط رسومية في العالم نفسه.",
-          "releaseNotes": "العب بشخصيتك من PlayDrop. يتراجع الأعداء عند إصابتهم بالسيف، ويمكنك رؤية طرف المعول يضرب الصخر. أصبحت حركات الركض وركوب الخيل أكثر سلاسة من منظور الشخص الثالث.",
+          "releaseNotes": "اضغط Y لفتح الحقيبة وX للصنع والسهم السفلي في لوحة الاتجاهات لإسقاط غرض واحد. على شاشة اللمس، انقر على السهم المزدوج للركض. تعيد اللعبة المحاولة إذا أُعيد تشغيل نظام الرسومات.",
           "listing": {
             "screenshotsLandscape": [
               {

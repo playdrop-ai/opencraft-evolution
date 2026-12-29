@@ -15,7 +15,11 @@ export class HelpPage implements Page {
     const { keys, pad, device } = this.ui.hub, cap = (text: string) => h("span", { class: "oc-cap" }, text);
     const row = (label: string, caps: (string | HTMLElement)[]) => h("li", null, h("span", { class: "caps" }, caps.map((c) => (typeof c === "string" ? cap(c) : c))), h("span", null, label));
     const key = (action: Action) => [...new Set(keys.codesFor(action).map(keyLabel))];
-    const acts = (list: Action[]) => list.map((a) => row(t(`act.${a}` as TextKey), key(a)));
+    const acts = (list: Action[]) => list.flatMap((a) => {
+      if (a !== "rest" || !this.ui.crew || keys.actionFor("KeyT") !== "rest") return [row(t(`act.${a}` as TextKey), key(a))];
+      const other = keys.codesFor(a).filter((code) => code !== "KeyT").map(keyLabel);
+      return [row(t("friends.signals"), [keyLabel("KeyT")]), ...(other.length ? [row(t("act.rest"), other)] : [])];
+    });
     const first = (a: Action) => keys.codesFor(a).filter((c) => !c.startsWith("Mouse")).map(keyLabel)[0] ?? "";
     const sheets: Record<Device, HTMLElement> = {
       keyboard: this.sheet("help.keyboard", [
@@ -27,10 +31,11 @@ export class HelpPage implements Page {
         row(t("pack.toBar"), ["1–9"]), row(t("pack.throw"), key("drop")),
       ]),
       touch: this.sheet("help.touch", (["walk", "look", "place", "dig", "match", "jump", "pack", "send", "goal", "camera"] as const).map((k) =>
-        row(t(`help.t.${k}`), [h("span", { class: "oc-round" }, icon(({ walk: "arrow", look: "eye", place: "place", dig: "dig", match: "hand", jump: "jump", pack: "pack", send: "right", goal: "help", camera: "gear" } as const)[k]))]))),
+        row(t(`help.t.${k}`), [h("span", { class: "oc-round" }, icon(({ walk: "arrow", look: "eye", place: "place", dig: "dig", match: "hand", jump: "jump", pack: "dots", send: "right", goal: "help", camera: "gear" } as const)[k]))]))),
       pad: this.sheet("help.pad", [
         row(t("act.walk"), [t("help.p.walk")]), row(t("act.look"), [t("help.p.look")]),
-        ...([["dig", 7], ["place", 6], ["match", 14], ["jump", 0], ["crouch", 1], ["pack", 2], ["offhand", 3], ["map", 8], ["goal", 15], ["sprint", 10], ["camera", 11]] as [Action, number][]).map(([a, b]) => row(t(`act.${a}` as TextKey), [padLabel(b, pad.family)])),
+        ...(["dig", "place", "match", "jump", "crouch", "pack", "book", "drop", "map", "goal", "sprint", "camera"] as const)
+          .map((a) => row(a === "goal" && this.ui.crew ? t("friends.signals") : t(`act.${a}`), [promptFor(a, "pad", keys, pad.family)])),
         row(t("act.fly"), [padLabel(0, pad.family), "×2"]),
         row(t("act.bar"), [padLabel(4, pad.family), padLabel(5, pad.family)]), row(t("looks.title"), [t("help.p.looks")]),
         ...PAD_DOUBLE.map(([, , long]) => row(t(`act.${long}` as TextKey), [promptFor(long, "pad", keys, pad.family)])),

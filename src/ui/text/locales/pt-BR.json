@@ -354,7 +354,7 @@
     "help.t.camera": "Escolha primeira ou terceira pessoa em Estilos. Também dá para mudar em Ajustes, na aba Visão.",
     "help.p.walk": "Analógico esquerdo",
     "help.p.look": "Analógico direito",
-    "help.p.looks": "Direcional ↑ ↓",
+    "help.p.looks": "Direcional ↑",
     "help.pointer": "Mouse",
     "help.trackpad": "No trackpad, use {dig} para cavar, {place} para colocar e as setas para olhar. Segure {place} para construir em linha. Para fazer uma coluna, fique de lado ou suba junto dela.",
     "help.p.rows": "Segure {place} para construir em linha na direção da mira.",

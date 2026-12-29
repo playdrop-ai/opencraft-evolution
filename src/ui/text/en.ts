@@ -119,7 +119,7 @@ export const en = {
   "help.title": "Controls", "help.keyboard": "Keyboard and mouse", "help.touch": "Touch", "help.pad": "Controller",
   "help.t.walk": "Slide your left thumb anywhere. Push further to run.", "help.t.look": "Slide on the other side to look around.",
   "help.t.place": "Tap to place or use. With the row button lit, hold still, then slide your finger: the blocks follow your view.", "help.t.dig": "Hold a finger still on a block nearby, away from your walking thumb. The view turns to it and you dig.", "help.t.jump": "The large button jumps. In Creative press it twice to fly.", "help.t.match": "Tap the chosen slot of the bar, and the block in front comes to it.", "help.t.goal": "The button with the question mark says what to do next.", "help.t.camera": "Choose First person or Third person in Looks. You can also switch in Settings under Sight.",
-  "help.p.walk": "Left stick", "help.p.look": "Right stick", "help.p.looks": "D-pad ↑ ↓", "help.pointer": "Mouse",
+  "help.p.walk": "Left stick", "help.p.look": "Right stick", "help.p.looks": "D-pad ↑", "help.pointer": "Mouse",
   "help.trackpad": "On a trackpad, {dig} digs, {place} places and the arrow keys look around. Hold {place} to lay a row toward where you look. A column is easiest from the side, or while you rise along it.",
   "help.p.rows": "Keep {place} held to lay a row toward where you look.",
   "help.t.pack": "This button opens your pack. Tap a thing, then its new place.", "help.t.send": "In the pack: tap twice to send across, hold to take half.",

@@ -157,14 +157,14 @@ describe("a controller in the hands", () => {
     expect(t.update(0, 0, 1 / 60)).toEqual([0, 0]); expect(t.update(0.6, 0.05, 1 / 60)[1]).toBe(0);
   });
   it("gives four buttons a second job when held", () => {
-    for (const [button, short, long] of [[2, "pack", "eat"], [3, "offhand", "drop"], [8, "map", "help"], [11, "camera", "rest"]] as const) {
+    for (const [button, short, long] of [[2, "book", "eat"], [3, "pack", "offhand"], [8, "map", "help"], [11, "camera", "rest"]] as const) {
       const p = phone(), did = () => p.events.flatMap((e) => (e.type === "action" ? [e.action] : []));
       p.setPad([0, 0, 0, 0], button); for (let i = 0; i < 6; i++) p.pass(); expect(did()).toEqual([]); p.setPad([0, 0, 0, 0]); p.pass(); expect(did()).toEqual([short]);
       p.setPad([0, 0, 0, 0], button); for (let i = 0; i < 60; i++) p.pass(); p.setPad([0, 0, 0, 0]); p.pass(); expect(did()).toEqual([short, long]);
     }
   });
   it("walks along the bar while a bumper is held", () => { const p = phone(); p.setPad([0, 0, 0, 0], 5); for (let i = 0; i < 50; i++) p.pass(); expect(p.hub.slot).toBeGreaterThan(3); expect(p.hub.slot).toBeLessThan(6); });
-  it("names a held button", () => { const p = phone(); p.setPad([0, 0, 0, 0], 0); p.pass(); expect(p.hub.prompt("eat")).toBe("Hold X"); expect(p.hub.prompt("pack")).toBe("X"); });
+  it("names a held button", () => { const p = phone(); p.setPad([0, 0, 0, 0], 0); p.pass(); expect(p.hub.prompt("eat")).toBe("Hold X"); expect(p.hub.prompt("pack")).toBe("Y"); expect(p.hub.prompt("book")).toBe("X"); expect(p.hub.prompt("drop")).toBe("D-pad ↓"); });
 });
 
 describe("the bar under a thumb", () => {

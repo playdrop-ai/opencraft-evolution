@@ -1,16 +1,20 @@
 # OpenCraft Evolution
 
-[![OpenCraft Evolution cover showing a pixel cabin by a mountain lake and a pickaxe striking diamond ore](listing/social-landscape.jpg)](https://www.playdrop.ai/@mnouz/opencraft-evolution)
+**[Play free on PlayDrop](https://www.playdrop.ai/@mnouz/opencraft-evolution)** · **[Watch the trailer on YouTube](https://www.youtube.com/watch?v=ia3G9zH7FS0)** · [Watch the Short](https://www.youtube.com/shorts/LYxTc5T7Ulw) · [Contribute](#contribute)
 
-**[Play free in a browser](https://www.playdrop.ai/@mnouz/opencraft-evolution)** · [Run locally](#run-it-on-your-computer) · [Host a world](#play-with-friends) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+OpenCraft Evolution is a free, open-source voxel sandbox game for desktop and mobile browsers.
+Mine ore, craft tools and survive the night, or fly over a town you build with friends in Creative.
+Play solo without signing in. No download required.
 
-OpenCraft Evolution is an open source block sandbox. Build a cabin before night falls, dig down to a river of lava or fly
-over a town your friends built. Press **F1–F4** or tap the brush to see the same world in Pixel, Voxel, Toon and Real.
-Your friends can each choose a different look. Start in first person and press **N** or use **Looks** to see your PlayDrop avatar. PlayDrop uses your equipped skin when supported. Guest players start as Josh or Nat. The standalone game and players waiting for the Avatar Kit use the two built-in builders.
+[![Watch OpenCraft Evolution on YouTube. A pickaxe strikes diamond ore beside a mountain lake.](listing/social-landscape.jpg)](https://www.youtube.com/watch?v=ia3G9zH7FS0)
 
-The game runs on desktop and mobile. You can play solo without signing in. There are no ads or purchases.
+**One world, four looks.** Stand at the door of your first cabin and switch from Pixel to Voxel, Toon or Real.
+The light, trees and tools change. Every block stays where you placed it. Friends in the same world can each pick their own look.
+Press **F1–F4** or tap the brush. The optional guide reveals each look as you play.
 
-It is inspired by the genre that Minecraft made popular. OpenCraft Evolution is not affiliated with or endorsed by Mojang or Microsoft.
+[Compare the four looks](#four-looks-one-world) · [Play with friends](#play-with-friends) · [Run locally](#run-it-on-your-computer) · [Architecture](docs/ARCHITECTURE.md) · [Download the game trailers](https://github.com/playdrop-ai/opencraft-evolution/releases/tag/v2.4.0)
+
+OpenCraft Evolution is inspired by the genre that Minecraft made popular. OpenCraft Evolution is not affiliated with or endorsed by Mojang or Microsoft.
 
 ## The game
 
@@ -84,6 +88,8 @@ HDR output is experimental on compatible WebGPU displays. It is disabled on macO
 
 ## How to play
 
+Start in first person and press **N** or use **Looks** to see your PlayDrop avatar. PlayDrop uses your equipped skin when supported. Guests start as Josh. Signed-in players without a supported skin get Josh or Nat.
+
 The keys are positions on the keyboard, so on AZERTY and QWERTZ your fingers stay in the same place. You can change them in
 the settings. This list comes from [bindings.ts](src/input/bindings.ts) and [gamepad.ts](src/input/gamepad.ts).
 
@@ -94,30 +100,30 @@ the settings. This list comes from [bindings.ts](src/input/bindings.ts) and [gam
 | Dig, strike | Left button, or Enter | Right trigger |
 | Place, use, ride. Hold it to lay a row | Right button, or the right Shift | Left trigger |
 | Jump. With a glider in your pack, hold it while you fall | Space | A |
-| Run | R, or W twice | Press the left stick |
+| Run | Double-tap W, R or Ctrl with full-screen keyboard lock | Press the left stick |
 | Sneak | Left Shift, or C | B |
 | Fly, in Creative | U, or Space twice | A twice |
 | Choose on the bar | 1 to 9, or the wheel | LB and RB |
 | Take the block in front in hand | Z, or press the wheel | D-pad left |
-| Pack | E | X |
-| Recipe book | B | In the pack |
-| Swap with the off hand | F | Y |
-| Throw | Q | Hold Y |
-| Eat | G | Hold X |
-| Rest | T | Hold the right stick |
+| Pack | E | Y / △ |
+| Recipe book | B | X / □ |
+| Swap with the off hand | F | Hold Y / △ |
+| Throw | Q | D-pad down |
+| Eat | G | Hold X / □ |
+| Rest | T in solo play | Hold the right stick |
 | Map | M | View |
-| What to do next | O | D-pad right |
-| Change the view | N | Press the right stick |
+| What to do next | O | D-pad right in solo play |
+| Change the view | F5 or N | Press the right stick |
 | Show the controls | H | Hold View |
 | Pause | P | Menu |
-| **Switch the look** | **F1 Pixel, F2 Voxel, F3 Toon, F4 Real**, or V for all of them | **D-pad up or down** opens the page of looks |
+| **Switch the look** | **F1 Pixel, F2 Voxel, F3 Toon, F4 Real**, or V for all of them | **D-pad up** opens the page of looks |
 
-In a shared world, press **J** to send a short phrase or place a marker for your friends.
+In a shared world, press **T** or **J**, or tap **D-pad right** to send a short phrase or place a marker for your friends. Use a bed to rest.
 
 On PlayDrop, Escape and the Menu button belong to PlayDrop.
 
-**On a phone or tablet**, drag your left thumb to walk and push further to run. Slide on the other side to look
-around. Tap to place or use something. Hold a finger still on a block nearby to dig it. The large button jumps. Hold it to
+**On a phone or tablet**, drag your left thumb to walk. Tap the double arrow or push further to run. Tap **…** to open your inventory. Slide on the other side to look
+around. Tap to place or use something. Hold a finger still on a block nearby to dig it. Tap a creature to attack. Hold a hotbar slot still for about two seconds to drop one item. The large button jumps. Hold it to
 glide. There is a setting for left-handed players.
 
 ## Run it on your computer
@@ -242,7 +248,7 @@ The manual [Phone checks](.github/workflows/phones.yml) workflow builds test app
 Their [observer](tools/phones/observer.js) reads visible controls and timing marks while native tests tap the title,
 hold to break a block and switch to Voxel. It is only included in test builds. Run the resulting test packages in a device lab.
 Actual phones, controllers, browsers and graphics drivers can behave differently. If you encounter a problem, include your device, browser, graphics style
-and steps to reproduce it when you [open an issue](https://github.com/playdrop-ai/opencraft-evolution/issues).
+and steps to reproduce it when you [open an issue](https://github.com/playdrop-ai/opencraft-evolution/issues/new/choose).
 Please keep account information and world invite codes out of reports.
 
 PlayDrop started OpenCraft Evolution in December 2026. Claude Code and Codex helped write the simulation, art tools,
@@ -250,8 +256,12 @@ translations, tests and release scripts. The game draws its own world in the bro
 
 ## Contribute
 
-Bug reports, ideas and changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how. For a security problem please read
-[SECURITY.md](SECURITY.md) first.
+**We welcome pull requests for bug fixes, performance improvements and new content.** A single reproducible
+fix, a faster chunk rebuild or one original crafting recipe makes a good first contribution.
+
+- [Report a bug](https://github.com/playdrop-ai/opencraft-evolution/issues/new?template=bug.yml), [describe a slowdown](https://github.com/playdrop-ai/opencraft-evolution/issues/new?template=performance.yml) or [suggest new content](https://github.com/playdrop-ai/opencraft-evolution/issues/new?template=content.yml).
+- [Find the right files and tests](CONTRIBUTING.md), then [open a pull request](https://github.com/playdrop-ai/opencraft-evolution/compare) against `main`.
+- For security problems, use [private reporting](SECURITY.md). Please follow our [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License and origin
 

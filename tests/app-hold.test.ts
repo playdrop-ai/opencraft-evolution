@@ -5,6 +5,7 @@ import { App } from "../src/app/app";
 import { Course } from "../src/app/course";
 import { PartyWatch } from "../src/app/party-watch";
 import type { SdkParty } from "../src/platform";
+import { GraphicsLostError } from "../src/render/types";
 import { CameraRig, drowned } from "../src/app/camera";
 import { handsFree, marksOf } from "../src/app/hold";
 import { LaySwitch } from "../src/app/lay";
@@ -322,6 +323,49 @@ describe("graphics that go away", () => {
       expect(fail.mock.calls).toEqual([["game_boot_failed: renderer_init:not_supported"]]);
     } finally { open.mockRestore(); warn.mockRestore(); log.mockRestore(); }
   });
+
+  it("gives a lost graphics device a bounded recovery window on Pixel without changing saved preferences", async () => {
+    const k = app(), core = await import("../src/render/core");
+    const canvas = () => Object.assign(new StandIn(), { ownerDocument: doc, cloneNode: canvas, replaceWith() {} });
+    k.ui.loading = () => undefined; k.a.looks.resetStatus = vi.fn();
+    Object.assign(k.a, { opening: {}, settings: { quality: "auto", look: "voxel" }, canvas: canvas() });
+    vi.stubGlobal("sessionStorage", { getItem: (key: string) => key === "oc-lost" ? "yes" : null });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const open = vi.spyOn(core.RenderCore, "open").mockRejectedValue(new DOMException("Not ready", "NotSupportedError"));
+    try {
+      await expect(k.a.openCore()).rejects.toThrow("Graphics retry failed");
+      expect(open.mock.calls.map(([o]) => [o.style, o.forceWebGL])).toEqual([["pixel", true], ["pixel", true], ["pixel", false]]);
+      expect(k.a.settings).toEqual({ quality: "auto", look: "voxel" });
+    } finally { warn.mockRestore(); open.mockRestore(); vi.unstubAllGlobals(); }
+  }, 15_000);
+
+  it("remembers a loss during the first compile when the next context is refused, then clears it on recovery", async () => {
+    const k = app(), core = await import("../src/render/core");
+    const canvas = () => Object.assign(new StandIn(), { ownerDocument: doc, cloneNode: canvas, replaceWith() {} });
+    const memory = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: (n: string) => memory.get(n) ?? null, setItem: (n: string, v: string) => memory.set(n, v), removeItem: (n: string) => memory.delete(n) });
+    const ok = vi.fn(), fail = vi.fn();
+    Object.assign(k.a, { opening: {}, settings: { quality: "auto" }, canvas: canvas(), bootDone: ok,
+      bootFailed: fail, actors: { people: { wardrobe: { profiles: {} } } }, prepareAvatar() {},
+      looks: { ...k.a.looks, resetStatus() {}, bindCore() {} }, mark() {} });
+    k.ui.loading = () => undefined;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const restored = { setDropLayer() {}, hold() {}, portrait() {} } as unknown as Awaited<ReturnType<typeof core.RenderCore.open>>;
+    const open = vi.spyOn(core.RenderCore, "open")
+      .mockRejectedValueOnce(new GraphicsLostError("lost during compile"))
+      .mockImplementationOnce(async () => {
+        expect(memory.get("oc-lost")).toBe("yes");
+        throw new DOMException("Busy", "NotSupportedError");
+      })
+      .mockResolvedValueOnce(restored);
+    try {
+      await k.a.boot();
+      expect(open.mock.calls.map(([o]) => [o.style, o.forceWebGL])).toEqual([["voxel", false], ["pixel", true], ["pixel", true]]);
+      expect(memory.has("oc-lost")).toBe(false);
+      expect(fail).not.toHaveBeenCalled();
+      expect(ok).toHaveBeenCalledWith(restored);
+    } finally { warn.mockRestore(); open.mockRestore(); vi.unstubAllGlobals(); }
+  }, 15_000);
 
   it("does not replace the canvas or report a failure when the player leaves during the retry delay", async () => {
     const k = app(), core = await import("../src/render/core"), bootFailed = vi.fn(), fail = vi.fn();

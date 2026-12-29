@@ -1,0 +1,27 @@
+name: Suggest new content
+description: Propose an original block, recipe, creature or other addition to the world.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep account details, invite links and room codes out of public posts and screenshots.
+        [Report security problems privately](https://github.com/playdrop-ai/opencraft-evolution/security/advisories/new).
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you add?
+      description: Describe what the player could do and why it would be fun.
+    validations:
+      required: true
+  - type: textarea
+    id: discovery
+    attributes:
+      label: How would a player discover or use it?
+      description: Consider how it fits into crafting, exploration, building or play with friends.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Interested in building it?
+      options:
+        - label: I would like to work on this in a pull request.

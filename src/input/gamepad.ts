@@ -24,16 +24,19 @@ export const browserPads: PadSource = () => {
 const HELD: readonly (readonly [number, Action])[] = [
   [0, "jump"], [1, "crouch"], [6, "place"], [7, "dig"],
 ];
-/** A press does the first, a held press the second. So eating or throwing needs no page, and no button is spent on them. */
+/** A tap opens the main action. A long press does only the second action. */
 export const PAD_DOUBLE: readonly (readonly [number, PressAction, PressAction])[] = [
-  [2, "pack", "eat"], [3, "offhand", "drop"], [8, "map", "help"], [11, "camera", "rest"],
+  [2, "book", "eat"], [3, "pack", "offhand"], [8, "map", "help"], [11, "camera", "rest"],
 ];
 const PRESS: readonly (readonly [number, Action])[] = [
   [4, "slotPrev"], [5, "slotNext"],
-  // Building comes first: left brings the block in front to hand, right asks what to do. Up and down open the page of the looks:
-  // a thumb that slips must not change the whole picture.
-  [14, "match"], [15, "goal"], [12, "looks"], [13, "looks"],
+  [14, "match"], [15, "goal"], [12, "looks"], [13, "drop"],
 ];
+/** In play, the prompt and input must use the same button, including tap versus hold. */
+export const PLAY_BUTTON: Partial<Record<Action, number>> = Object.fromEntries([
+  ...HELD, ...PRESS, ...PAD_DOUBLE, [9, "pause"], [10, "sprint"],
+].map(([button, action]) => [action, button]));
+
 const MENU: readonly (readonly [number, Nav])[] = [
   [0, "accept"], [1, "back"], [2, "extra"], [3, "send"], [6, "drop"], [4, "tabPrev"], [5, "tabNext"], [12, "up"], [13, "down"], [14, "left"], [15, "right"],
 ];
@@ -92,7 +95,10 @@ export class PadInput {
       this.down.forEach((on, i) => { if (on) this.stale.add(i); });
     }
     const edges: number[] = [];
-    pad.buttons.forEach((b, i) => {
+    // The browser reports physical positions. On Nintendo layouts the printed
+    // A/B and X/Y pairs are reversed. Normalize both play and menu navigation.
+    pad.buttons.forEach((b, physical) => {
+      const i = this.family === "swapped" && physical < 4 ? physical ^ 1 : physical;
       const was = this.down[i] ?? false;
       const analog = i === 6 || i === 7;
       const on = analog ? (b.value > (was ? TRIGGER_OFF : TRIGGER_ON) || (b.pressed && b.value === 0)) : b.pressed;

@@ -354,7 +354,7 @@
     "help.t.camera": "Chọn Ngôi thứ nhất hoặc Ngôi thứ ba trong Đồ họa. Bạn cũng có thể đổi trong Cài đặt, mục Hiển thị.",
     "help.p.walk": "Cần trái",
     "help.p.look": "Cần phải",
-    "help.p.looks": "Phím hướng ↑ ↓",
+    "help.p.looks": "Phím hướng ↑",
     "help.pointer": "Chuột",
     "help.trackpad": "Với bàn di chuột, {dig} để đào, {place} để đặt và các phím mũi tên để nhìn. Giữ {place} để đặt một hàng theo hướng nhìn. Dựng cột dễ nhất từ bên cạnh hoặc khi bay lên dọc cột.",
     "help.p.rows": "Giữ {place} để đặt một hàng theo hướng nhìn.",

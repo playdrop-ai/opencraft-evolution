@@ -18,7 +18,7 @@ export const DEFAULT_KEYS: Readonly<Record<string, readonly string[]>> = {
   // The wheel is where a hand looks for it first; the key is for trackpads.
   match: ["Mouse1", "KeyZ"],
   pack: ["KeyE"], book: ["KeyB"], drop: ["KeyQ"], offhand: ["KeyF"], eat: ["KeyG"], rest: ["KeyT"], map: ["KeyM"], looks: ["KeyV"],
-  goal: ["KeyO"], camera: ["KeyN"], help: ["KeyH"], pause: ["KeyP"],
+  goal: ["KeyO"], camera: ["KeyN", "F5"], help: ["KeyH"], pause: ["KeyP"],
   slot1: ["Digit1"], slot2: ["Digit2"], slot3: ["Digit3"], slot4: ["Digit4"], slot5: ["Digit5"],
   slot6: ["Digit6"], slot7: ["Digit7"], slot8: ["Digit8"], slot9: ["Digit9"],
   stylePixel: ["F1"], styleVoxel: ["F2"], styleToon: ["F3"], styleReal: ["F4"],
@@ -86,7 +86,7 @@ export class Bindings {
     this.reset();
     for (const [action, codes] of Object.entries(saved)) {
       if (!(action in DEFAULT_KEYS) || !Array.isArray(codes)) continue;
-      this.byAction.set(action as Action, codes.filter((c) => typeof c === "string" && !FORBIDDEN.has(c)).slice(0, 3));
+      this.byAction.set(action as Action, codes.filter((c) => typeof c === "string" && (!FORBIDDEN.has(c) || (action === "camera" && c === "F5"))).slice(0, 3));
     }
     this.index();
   }

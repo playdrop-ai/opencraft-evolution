@@ -38,6 +38,16 @@ describe("a replacement graphics surface", () => {
 });
 
 describe("keyboard", () => {
+  it("takes F5 for the camera only during play and leaves explicit reload shortcuts alone", () => {
+    const r = rig(); r.hub.setMode("play");
+    expect(r.key("F5").defaultPrevented).toBe(true);
+    r.key("F5", false);
+    expect(r.events.filter(e => e.type === "action")).toMatchObject([{ action: "camera" }]);
+    expect(r.send(r.win, "keydown", { code: "F5", ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(r.send(r.win, "keydown", { code: "F5", shiftKey: true }).defaultPrevented).toBe(false);
+    r.hub.setMode("menu"); expect(r.key("F5").defaultPrevented).toBe(false);
+    r.hub.destroy();
+  });
   it("walks, evens out diagonals and releases", () => {
     const r = rig(); r.hub.setMode("play");
     r.key("KeyW"); expect(r.hub.sample(0)).toMatchObject({ moveX: 0, moveZ: 1 });
@@ -120,6 +130,14 @@ describe("bindings", () => {
     const again = new Bindings(b.save()); expect(again.actionFor("KeyW")).toBe("jump");
     again.reset(); expect(again.actionFor("KeyW")).toBe("forward");
   });
+  it("keeps F5 after another action takes N and cannot assign reload to unrelated actions", () => {
+    const keys = new Bindings();
+    keys.bind("book", "KeyN");
+    const again = new Bindings(keys.save());
+    expect(again.actionFor("F5")).toBe("camera");
+    expect(again.actionFor("KeyN")).toBe("book");
+    expect(new Bindings({ jump: ["F5"] }).codesFor("jump")).not.toContain("F5");
+  });
   it("survives damaged saves", () => { expect(() => new Bindings({ jump: "x", bogus: ["KeyA"] } as never)).not.toThrow(); });
 });
 
@@ -145,9 +163,26 @@ describe("controller", () => {
     r.setPad({ buttons: buttons() }); r.pass(16); r.setPad({ buttons: buttons(4) }); r.pass(16); expect(r.hub.slot).toBe(0);
     r.events.length = 0;
     const tap = (n: number) => { r.setPad({ buttons: buttons(n) }); r.pass(16); r.setPad({ buttons: buttons() }); r.pass(16); return r.events.splice(0).filter((e) => e.type !== "device" && e.type !== "slot"); };
-    // Up and down open the page of the looks and change nothing by themselves, left and right belong to the hands.
-    expect(tap(12)).toMatchObject([{ type: "action", action: "looks" }]); expect(tap(13)).toMatchObject([{ type: "action", action: "looks" }]);
+    // Down drops one item. Menu navigation uses the same D-pad without dropping.
+    expect(tap(12)).toMatchObject([{ type: "action", action: "looks" }]); expect(tap(13)).toMatchObject([{ type: "action", action: "drop" }]);
     expect(tap(14)).toMatchObject([{ type: "action", action: "match" }]); expect(tap(15)).toMatchObject([{ type: "action", action: "goal" }]);
+  });
+  it.each([
+    ["Xbox", 0, 1, 2, 3, "X", "Y"],
+    ["DualSense", 0, 1, 2, 3, "□", "△"],
+    ["Nintendo Switch Pro Controller", 1, 0, 3, 2, "X", "Y"],
+  ] as const)("keeps %s face buttons and prompts consistent in play and in menus", (id, jump, crouch, craft, pack, bookLabel, packLabel) => {
+    const r = rig(); r.hub.setMode("play");
+    const poll = (...down: number[]) => { r.setPad({ id, buttons: buttons(...down) }); r.pass(16); };
+    poll(jump); expect(r.hub.sample(1).jump).toBe(true);
+    poll(crouch); expect(r.hub.sample(2).crouch).toBe(true);
+    expect(r.hub.prompt("book")).toBe(bookLabel); expect(r.hub.prompt("pack")).toBe(packLabel);
+    poll(); poll(craft); poll(); poll(pack); poll(); poll(13); poll(13); poll();
+    expect(r.events.filter(e => e.type === "action")).toMatchObject([{ action: "book" }, { action: "pack" }, { action: "drop" }]);
+    r.hub.setMode("menu"); poll(); poll(jump); poll(); poll(crouch); poll(); poll(13); poll();
+    expect(r.events.filter(e => e.type === "nav")).toMatchObject([{ nav: "accept" }, { nav: "back" }, { nav: "down" }]);
+    expect(r.events.filter(e => e.type === "action" && e.action === "drop")).toHaveLength(1);
+    r.hub.destroy();
   });
   it("waits for release before steering a new confirmation with the stick or D-pad", () => {
     for (const controls of [{ axes: [-1, 0, 0, 0] }, { axes: [0, -1, 0, 0] }, { buttons: buttons(14) }]) {
@@ -193,6 +228,18 @@ describe("a controller that vanishes", () => {
 describe("touch", () => {
   const layer = () => { const r = rig(), area = r.node(), jump = r.node(); r.hub.attachTouch({ area, stick: r.node(), knob: r.node(), ring: r.node(), buttons: [{ el: jump, action: "jump", kind: "hold" }] } as never); r.hub.setMode("play"); return { ...r, area, jump }; };
   const at = (pointerId: number, clientX: number, clientY: number) => ({ pointerId, clientX, clientY, pointerType: "touch", button: 0, isPrimary: pointerId === 1 });
+  it("taps sprint before walking, stops on release and clears the toggle when opening a menu", () => {
+    const r = rig(), area = r.node(), sprint = Object.assign(r.node(), { setAttribute() {} });
+    r.hub.attachTouch({ area, stick: r.node(), knob: r.node(), ring: r.node(), buttons: [{ el: sprint, action: "sprint" }] });
+    r.hub.setMode("play");
+    const walk = () => { r.send(area, "pointerdown", at(1, 100, 280)); r.send(area, "pointermove", at(1, 100, 240)); r.pass(16); };
+    const toggle = () => { r.send(sprint, "pointerdown", at(2, 700, 200)); r.send(sprint, "pointerup", at(2, 700, 200)); };
+    toggle(); walk(); expect(r.hub.sample(0).sprint).toBe(true);
+    r.send(area, "pointerup", at(1, 100, 240)); walk(); expect(r.hub.sample(1).sprint).toBe(false);
+    toggle(); expect(r.hub.sample(2).sprint).toBe(true);
+    r.hub.setMode("menu"); r.hub.setMode("play"); walk(); expect(r.hub.sample(3).sprint).toBe(false);
+    r.hub.destroy();
+  });
   it("walks with one thumb and looks with the other at the same time", () => {
     const r = layer();
     r.send(r.area, "pointerdown", at(1, 120, 280)); r.send(r.area, "pointerdown", at(2, 600, 200));

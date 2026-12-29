@@ -122,7 +122,7 @@ export class InputHub {
     this.device = win.matchMedia?.("(pointer: coarse)").matches ? "touch" : "keyboard";
     const active = () => this.mode === "play";
     this.mouse = new KeyboardMouse(options.surface, win, this.keys, {
-      press: (a, d) => this.press(a, d, "keyboard"),
+      press: (a, d, code) => this.press(a, d, "keyboard", code),
       tap: (a) => this.tap(a),
       look: (dx, dy) => this.look(dx * MOUSE_RAD * this.feel.mouse, dy * MOUSE_RAD * this.feel.mouse),
       wheel: (steps) => this.selectSlot(this.slot + steps),
@@ -341,11 +341,11 @@ export class InputHub {
 
   private tap(action: Action, ticks = TAP_TICKS): void { if (this.mode === "play") this.latched.set(action, ticks); }
 
-  private press(action: Action, down: boolean, device: Device): void {
+  private press(action: Action, down: boolean, device: Device, code?: string): void {
     if (HELD_ACTIONS.has(action)) {
       if (!down) { this.held.delete(action); return; }
       if (this.mode !== "play") return;
-      if (action === "sprint" && this.feel.sprintToggle) { this.sprintLatch = !this.sprintLatch; return; }
+      if (action === "sprint" && device !== "touch" && this.feel.sprintToggle) { this.sprintLatch = !this.sprintLatch; return; }
       if (action === "dig" && device !== "keyboard" && !this.held.has(action)) this.land();
       if (action === "forward" && this.twice(action)) this.sprintLatch = true;
       // The rules know who may fly. For everybody else a double press of jump is two jumps.
@@ -355,7 +355,7 @@ export class InputHub {
       return;
     }
     if (!down) return;
-    this.fire(action as PressAction, device);
+    this.fire(action as PressAction, device, code);
   }
 
   /** The second press of two quick ones. A third one begins anew. */
@@ -365,7 +365,7 @@ export class InputHub {
     return second;
   }
 
-  private fire(action: PressAction, device: Device): void {
+  private fire(action: PressAction, device: Device, code?: string): void {
     const style = STYLE_ACTION[action];
     if (style) this.emit({ type: "style", style });
     else if (action === "slotNext") this.selectSlot(this.slot + 1);
@@ -373,7 +373,7 @@ export class InputHub {
     else if (action.startsWith("slot")) this.selectSlot(Number(action.slice(4)) - 1);
     else {
       if (action === "fly") this.flyPending = true;
-      this.emit({ type: "action", action: action as OneShot, device });
+      this.emit({ type: "action", action: action as OneShot, device, code });
     }
   }
 

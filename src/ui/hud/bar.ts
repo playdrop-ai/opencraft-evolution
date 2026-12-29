@@ -32,10 +32,10 @@ export class Hotbar {
   private slot = -1;
   private heldItem: string | null = null;
   private heldUntil = 0;
-  private sliding: { id: number; boxes: Box[]; at: number; from: number; x: number; y: number; time: number; slid?: boolean } | null = null;
+  private sliding: { id: number; boxes: Box[]; at: number; from: number; x: number; y: number; time: number; slid?: boolean; dropItem: string | null } | null = null;
 
   /** `again` is a tap on the slot that is in hand already. */
-  constructor(show: ShowIcon, private readonly pick: (slot: number) => void, private readonly again: () => void = () => undefined) {
+  constructor(show: ShowIcon, private readonly pick: (slot: number) => void, private readonly again: () => void = () => undefined, private readonly drop?: (slot: number) => void) {
     this.el = h("div", { class: "oc-bar", role: "toolbar" });
     for (let i = 0; i < BAR; i++) {
       const slot = new SlotView(show, i);
@@ -46,7 +46,7 @@ export class Hotbar {
     // pointerdown, not click: a thumb that slides a little must still pick the slot.
     this.el.addEventListener("pointerdown", (e) => this.down(e));
     this.el.addEventListener("pointermove", (e) => this.slide(e));
-    for (const type of ["pointerup", "pointercancel"] as const) this.el.addEventListener(type, (e) => { if (e.pointerId === this.sliding?.id) { if (type === "pointerup") this.lift(e); this.sliding = null; } });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) this.el.addEventListener(type, (e) => { if (e.pointerId === this.sliding?.id) { if (type === "pointerup") this.lift(e); this.sliding = null; } });
   }
   /** A short tap that stayed where it was, on the slot that was in hand before it. */
   private lift(e: PointerEvent): void {
@@ -60,7 +60,8 @@ export class Hotbar {
     const boxes = this.slots.map((s) => s.el.getBoundingClientRect()), at = slotUnder(boxes, e.clientX, e.clientY);
     // A finger stays with the bar by itself. A mouse has to be held, or nobody hears it let go somewhere else.
     if (e.pointerType === "mouse") this.el.setPointerCapture(e.pointerId);
-    this.sliding = { id: e.pointerId, boxes, at, from: this.slot, x: e.clientX, y: e.clientY, time: e.timeStamp };
+    const dropItem = e.pointerType === "touch" ? this.slots[at].item : null;
+    this.sliding = { id: e.pointerId, boxes, at, from: this.slot, x: e.clientX, y: e.clientY, time: e.timeStamp, dropItem };
     this.pick(at);
   }
   private slide(e: PointerEvent): void {
@@ -76,6 +77,7 @@ export class Hotbar {
       return;
     }
     const at = slotUnder(s.boxes, e.clientX, e.clientY, s.at);
+    if (at !== s.at || Math.hypot(e.clientX - s.x, e.clientY - s.y) >= 12) s.dropItem = null;
     if (at !== s.at) { s.at = at; s.slid = true; this.pick(at); }
   }
 
@@ -86,7 +88,18 @@ export class Hotbar {
   /** Names what is in hand once more. */
   name(now: number): void { if (this.heldItem) this.say(itemName(this.heldItem), now, false, NAMED); }
 
+  cancelTouch(): void { this.sliding = null; }
+
   update(s: HudState, now: number): void {
+    // Only a stationary touch can drop one item. Never repeat or drop a replacement stack.
+    const finger = this.sliding;
+    if (finger?.dropItem) {
+      if (s.slots[finger.at]?.item !== finger.dropItem || document.hidden) finger.dropItem = null;
+      else if (now - finger.time >= 1600) {
+        finger.dropItem = null;
+        if (s.slot === finger.at) this.drop?.(finger.at);
+      }
+    }
     for (let i = 0; i < BAR; i++) {
       const view = this.slots[i], { item, count } = view, stack = s.slots[i] ?? null;
       if (!view.set(stack, t("hud.slot", { n: i + 1 })) || count < 0) continue;

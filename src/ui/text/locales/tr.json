@@ -354,7 +354,7 @@
     "help.t.camera": "Tarzlar menüsünde Birinci şahıs veya Üçüncü şahıs seç. Ayarlar içindeki Görüntü bölümünden de değiştirebilirsin.",
     "help.p.walk": "Sol çubuk",
     "help.p.look": "Sağ çubuk",
-    "help.p.looks": "Yön tuşları ↑ ↓",
+    "help.p.looks": "Yön tuşları ↑",
     "help.pointer": "Fare",
     "help.trackpad": "Dokunmatik yüzeyde {dig} kazma, {place} yerleştirme, yön tuşları bakma içindir. Baktığın yöne sıra döşemek için {place} tuşuna basılı tut. Sütunları yandan veya kenarında yükselirken yapmak kolaydır.",
     "help.p.rows": "Baktığın yönde sıra döşemek için {place} tuşuna basılı tut.",

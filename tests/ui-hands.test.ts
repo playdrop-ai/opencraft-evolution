@@ -46,6 +46,83 @@ describe.skipIf(!there)("the hands on the page", () => {
     await page.close();
   }, 300_000);
 
+  it("drops a single item after a steady touch, never after a slide, cancellation or opening the pack", async () => {
+    for (const [w, h] of [[390, 844], [844, 390]]) {
+      const page = await open("screen=hud&inworld", { w, h, device: "touch" });
+      const results = await page.evaluate(() => {
+        const { ui, state, log, hub } = (window as any).sheet;
+        ui.play();
+        const slot = document.querySelector<HTMLElement>('.oc-bar [data-slot="3"]')!;
+        const { x, y, width, height } = slot.getBoundingClientRect();
+        const fire = (type: string, offset = 0) => slot.dispatchEvent(new PointerEvent(type, {
+          pointerType: "touch", pointerId: 5, clientX: x + width / 2 + offset, clientY: y + height / 2, bubbles: true, cancelable: true,
+        }));
+        const count = () => log.filter((s: string) => s.includes("dropStack")).length;
+        const frame = (ms: number) => { state.slot = hub.slot; ui.bar.update(state, performance.now() + ms); };
+        const counts = [];
+        fire("pointerdown"); frame(1000); counts.push(count()); frame(1800); frame(3800); fire("pointerup"); counts.push(count());
+        fire("pointerdown"); fire("pointermove", width); fire("pointermove"); frame(2400); fire("pointerup"); counts.push(count());
+        fire("pointerdown"); fire("pointercancel"); frame(2400); counts.push(count());
+        fire("pointerdown"); hub.setMode("menu"); hub.setMode("play"); frame(2400); counts.push(count());
+        fire("pointerdown"); window.dispatchEvent(new Event("blur")); frame(2400); counts.push(count());
+        fire("pointerdown"); ui.go("pack"); frame(2400); counts.push(count());
+        return { counts, drops: log.filter((s: string) => s.includes("dropStack")).map((s: string) => JSON.parse(s)) };
+      });
+      expect(results).toEqual({ counts: [0, 1, 1, 1, 1, 1, 1], drops: [{ type: "dropStack", slot: 3, count: 1 }] });
+      await page.close();
+    }
+  }, 60_000);
+
+  it("routes controller taps to the pack and recipe book and keeps D-pad navigation inside the pack", async () => {
+    const page = await open("screen=hud&inworld", { device: "pad" });
+    const result = await page.evaluate(() => {
+      const { ui, hub, log } = (window as any).sheet;
+      ui.play();
+      const poll = (press = -1) => {
+        hub.pad.source = () => ({ axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, n) => ({ pressed: press === n, value: Number(press === n) })) });
+        hub.update(0.016);
+      };
+      const tap = (n: number) => { poll(n); poll(); };
+      poll();
+      const looks = document.querySelector(".oc-brush .oc-cap")?.textContent;
+      tap(3);
+      const pack = !!document.querySelector(".oc-packwrap");
+      tap(13); tap(1);
+      const closed = !document.querySelector(".oc-packwrap");
+      tap(2);
+      const book = document.querySelector(".oc-booktoggle")?.getAttribute("aria-pressed");
+      return { looks, pack, closed, book, dropped: log.some((s: string) => s.includes("dropStack")) };
+    });
+    expect(result).toEqual({ looks: "D-pad ↑", pack: true, closed: true, book: "true", dropped: false });
+    await page.close();
+  }, 60_000);
+
+  it("opens the shared world signals with T or D-pad right without sleeping or throwing an item", async () => {
+    const page = await open("screen=online&inworld", { device: "keyboard" });
+    await page.evaluate(() => (window as any).sheet.hub.keys.bind("rest", "Mouse3"));
+    await page.keyboard.press("t");
+    expect(await page.locator(".oc-ui").getAttribute("data-screen")).toBe("signals");
+    await page.evaluate(() => {
+      const { hub, ui } = (window as any).sheet;
+      ui.close();
+      for (const n of [-1, 15, -1]) {
+        hub.pad.source = () => ({ axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: n === i, value: Number(n === i) })) });
+        hub.update(.016);
+      }
+    });
+    expect(await page.locator(".oc-ui").getAttribute("data-screen")).toBe("signals");
+    expect(await page.evaluate(() => (window as any).sheet.log.some((s: string) => /"rest"|"dropStack"/.test(s)))).toBe(false);
+    const resting = await page.evaluate(() => {
+      const { ui, hub, log } = (window as any).sheet;
+      ui.close();
+      hub.mouse.setCode("Mouse3", true);
+      hub.mouse.setCode("Mouse3", false);
+      return log.some((s: string) => s.includes('"rest"'));
+    });
+    expect(resting).toBe(true);
+    await page.close();
+  }, 60_000);
+
   it("a mouse that lets go beside the bar can pick the next slot at once", async () => {
     const page = await sheet("screen=hud&device=keyboard"), slot = () => page.evaluate(() => (window as any).sheet.hub.slot as number), at = (n: number) => middle(page, `.oc-bar .oc-slot:nth-of-type(${n})`);
     const two = await at(2), six = await at(6);
@@ -277,7 +354,7 @@ describe.skipIf(!there)("the hands on the page", () => {
 
   it("the sheet for the controller names what holding a button does", async () => {
     const page = await sheet("screen=help&device=pad"), rows = await page.evaluate(() => [...document.querySelectorAll(".oc-help section:first-child li")].map((li) => li.textContent));
-    for (const row of ["Hold XEat", "Hold YThrow", "Hold ViewControls", "Hold R3Lie down or get up"]) expect(rows).toContain(row);
+    for (const row of ["Hold XEat", "YPack", "XRecipe book", "D-pad ↓Throw", "Hold YSwap with the off hand", "Hold ViewControls", "Hold R3Lie down or get up"]) expect(rows).toContain(row);
     await page.close();
   }, 300_000);
 });

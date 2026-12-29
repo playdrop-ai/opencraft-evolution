@@ -354,7 +354,7 @@
     "help.t.camera": "在畫風裡選擇第一人稱或第三人稱，也可以在設定的畫面頁切換。",
     "help.p.walk": "左搖桿",
     "help.p.look": "右搖桿",
-    "help.p.looks": "方向鍵 ↑ ↓",
+    "help.p.looks": "方向鍵 ↑",
     "help.pointer": "滑鼠",
     "help.trackpad": "用觸控板時，按 {dig} 挖掘，按 {place} 放置，用方向鍵環顧。按住 {place} 沿視線放置一排。建柱子時，可以從側面搭，或邊上升邊搭。",
     "help.p.rows": "按住 {place} 可沿視線放置一排。",

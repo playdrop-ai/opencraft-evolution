@@ -1,0 +1,32 @@
+name: Report a slowdown
+description: Help us find a slow load, a stutter or a drop in frame rate.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep account details, invite links and room codes out of public posts and screenshots.
+        [Report security problems privately](https://github.com/playdrop-ai/opencraft-evolution/security/advisories/new).
+  - type: textarea
+    id: action
+    attributes:
+      label: Where does the game slow down?
+      description: Tell us what you were doing, how often it happens and whether switching looks helps.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Device and browser
+      placeholder: Laptop with Chrome, iPad with Safari, Android app, or another setup
+  - type: input
+    id: scene
+    attributes:
+      label: World and graphics settings
+      description: Include the graphics look and quality setting, solo or multiplayer, and the world seed if known.
+      placeholder: Survival, solo, Voxel, Medium
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Any timings or comparisons?
+      description: Loading time, frame rate, resolution or a comparison with an earlier version can help. Estimates are fine.
